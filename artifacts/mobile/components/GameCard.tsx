@@ -708,7 +708,7 @@ function Footer({
       {modelLine && (
         <View
           accessible
-          accessibilityLabel="On The House model line. No sportsbook line yet."
+          accessibilityLabel="House Money model line. No sportsbook line yet."
           style={[styles.noLinePill, { backgroundColor: c.alpha(c.accent, 0.14) }]}
         >
           <MaterialCommunityIcons name="chart-bell-curve-cumulative" size={11} color={c.accent} />

@@ -1,0 +1,46 @@
+appId: com.dmfeuerman.mobile
+name: C3 favorite teams persistence and notification display preferences
+---
+- launchApp:
+    stopApp: false
+- tapOn: Favorite Teams & Game Reminders
+- assertVisible: Remove Atlanta Falcons
+- assertVisible: Remove Baltimore Ravens
+- assertVisible: Remove Buffalo Bills
+- assertVisible: Remove Carolina Panthers
+- takeScreenshot: /Users/dylanfeuerman/Documents/School/new folder/sportdrip/docs/qa-runs/2026-11-25-device/screenshots/c3_teams_persisted
+- tapOn: Remove Atlanta Falcons
+- tapOn: Remove Baltimore Ravens
+- tapOn: Remove Buffalo Bills
+- tapOn: Remove Carolina Panthers
+- tapOn: Save teams
+- tapOn: Favorite Teams & Game Reminders
+- assertNotVisible: Remove Atlanta Falcons
+- assertNotVisible: Remove Baltimore Ravens
+- assertNotVisible: Remove Buffalo Bills
+- assertNotVisible: Remove Carolina Panthers
+- tapOn: Done
+- tapOn: "Decimal (2.31x)"
+- tapOn: Friends banners muted
+- assertVisible: Friends banners on
+- tapOn: Payouts banners on
+- assertVisible: Payouts banners muted
+- tapOn: Payouts banners muted
+- tapOn: Live games banners on
+- assertVisible: Live games banners muted
+- tapOn: Live games banners muted
+- tapOn: Leagues banners on
+- assertVisible: Leagues banners muted
+- tapOn: Leagues banners muted
+- tapOn: Bank banners on
+- assertVisible: Bank banners muted
+- tapOn: Bank banners muted
+- tapOn: Other banners on
+- assertVisible: Other banners muted
+- tapOn: Other banners muted
+- scrollUntilVisible:
+    element: Quiet Hours
+    direction: DOWN
+    speed: 50
+    centerElement: true
+- takeScreenshot: /Users/dylanfeuerman/Documents/School/new folder/sportdrip/docs/qa-runs/2026-11-25-device/screenshots/c3_alerts_persisted

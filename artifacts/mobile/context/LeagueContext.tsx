@@ -136,7 +136,7 @@ interface LeagueContextType {
   /** Bets and picks made on this phone that the server hasn't echoed back yet. */
   optimisticBets: LeagueBet[];
   optimisticPicks: LeaguePick[];
-  /** Chat rows written by a server call (taunts), shown at once until the listener has them. */
+  /** Chat rows written by a server call (dance moves), shown at once until the listener has them. */
   optimisticMessages: Array<LeagueMessage & { leagueId: string }>;
   /** Shows a chat row now; returns how to settle it (`false` takes it back off). */
   showMessage: (leagueId: string, message: LeagueMessage) => (ok: boolean) => void;
@@ -151,7 +151,8 @@ interface LeagueContextType {
    * Instant create: the league exists in the app at once under the returned id
    * (open its screen straight away); `done` resolves to an error message or null.
    */
-  startLeague: (input: CreateLeagueInput) => { leagueId: string; done: Promise<string | null> };
+  /** practice: the tutorial's league — kept on this device only, never sent to the server. */
+  startLeague: (input: CreateLeagueInput, opts?: { practice?: boolean }) => { leagueId: string; done: Promise<string | null> };
   /**
    * `source` is analytics only: where the code came from. With `preview` (from
    * the invite lookup) the league screen can be opened before this resolves.
@@ -501,7 +502,7 @@ export function LeagueProvider({ children, uid }: { children: React.ReactNode; u
   }, []);
 
   const startLeague = useCallback(
-    (input: CreateLeagueInput): { leagueId: string; done: Promise<string | null> } => {
+    (input: CreateLeagueInput, opts?: { practice?: boolean }): { leagueId: string; done: Promise<string | null> } => {
       const key = api.newIdempotencyKey();
       // Same id the server derives (functions/src/callable/leagues.ts createLeague).
       const leagueId = `lg_${(uid ?? "").slice(0, 8)}_${key}`;
@@ -557,6 +558,11 @@ export function LeagueProvider({ children, uid }: { children: React.ReactNode; u
             payoutStatus: "none",
           }
         : null;
+
+      if (opts?.practice) {
+        if (draft) setDrafts((p) => ({ ...p, [leagueId]: { ...draft, code: "PRACTICE" } }));
+        return { leagueId, done: Promise.resolve(null) };
+      }
 
       const attempt = async (): Promise<string | null> => {
         if (draft) {
@@ -942,7 +948,7 @@ export function useLeagueDetail(league: League | undefined): LeagueDetail {
   const [rawMessages, setMessages] = useState<LeagueMessage[]>([]);
   const blockedUids = useBlockedUids();
   // Blocked players' chat is hidden (their bets still count in standings). Rows sent from
-  // this phone through a server call (taunts) show at once, newest first like the listener.
+  // this phone through a server call (dance moves) show at once, newest first like the listener.
   const messages = useMemo(() => {
     const visible = blockedUids.size ? rawMessages.filter((m) => !m.uid || !blockedUids.has(m.uid)) : rawMessages;
     const mine = optimisticMessages.filter((m) => m.leagueId === league?.id && !rawMessages.some((x) => x.id === m.id));

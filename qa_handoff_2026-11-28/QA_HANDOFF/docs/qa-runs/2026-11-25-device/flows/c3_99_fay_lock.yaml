@@ -1,0 +1,37 @@
+appId: com.dmfeuerman.mobile
+name: C3 creator locks shared group ticket
+---
+- launchApp:
+    stopApp: false
+- runFlow:
+    when:
+      visible: Skip tutorial
+    commands:
+      - tapOn: Skip tutorial
+- assertVisible: "QA Fay. Open your player card"
+- tapOn:
+    point: "61%, 94%"
+- extendedWaitUntil:
+    visible: "QA-20261125-C2 H2H.*"
+    timeout: 15000
+- tapOn: "QA-20261125-C2 H2H.*"
+- extendedWaitUntil:
+    visible: Info
+    timeout: 15000
+- tapOn: Bets
+- assertVisible: "2-leg parlay.*"
+- tapOn:
+    text: Lock Ticket
+    retryTapIfNoChange: false
+- assertVisible: LOCKED
+- assertNotVisible: Lock Ticket
+- takeScreenshot: /Users/dylanfeuerman/Documents/School/new folder/sportdrip/docs/qa-runs/2026-11-25-device/screenshots/c3_fay_ticket_locked
+- openLink: sportdrip://messages
+- tapOn: "QA Ben.*"
+- assertVisible: "Open QA Ben's profile"
+- scrollUntilVisible:
+    element: ".*Countered loan terms: 200 credits at 15%.*"
+    direction: UP
+    speed: 25
+    centerElement: true
+- takeScreenshot: /Users/dylanfeuerman/Documents/School/new folder/sportdrip/docs/qa-runs/2026-11-25-device/screenshots/c3_fay_counter_readback

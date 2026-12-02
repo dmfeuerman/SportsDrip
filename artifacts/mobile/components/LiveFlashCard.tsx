@@ -350,7 +350,7 @@ function LiveFlashCard({
               <Text style={{ color: "#FCE092", fontFamily: "Inter_800ExtraBold" }}>+{ridingReward.toLocaleString()}</Text>
             </Text>
             {onOpenGame ? (
-              <Pressable onPress={() => onOpenGame(game)} hitSlop={8}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Open game details" onPress={() => onOpenGame(game)} hitSlop={8}>
                 <MaterialCommunityIcons name="chevron-right" size={18} color={c.mutedForeground} />
               </Pressable>
             ) : null}
@@ -489,7 +489,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
-  tierText: { color: "#FCE092", fontSize: 10.5, fontFamily: "Inter_800ExtraBold", letterSpacing: 0.4 },
+  tierText: { color: "#FCE092", fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 0.4 },
 
   scoreboard: {
     flexDirection: "row",
@@ -532,7 +532,7 @@ const styles = StyleSheet.create({
   customAvail: { fontSize: 11, fontFamily: "Inter_600SemiBold", fontVariant: ["tabular-nums"] },
 
   pickBlock: { gap: 7 },
-  promptLabel: { fontSize: 10.5, fontFamily: "Inter_800ExtraBold", letterSpacing: 1.1, textAlign: "center" },
+  promptLabel: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 1.1, textAlign: "center" },
   btnRow: { flexDirection: "row", gap: 8 },
   pickBtn: {
     borderWidth: 1.5,

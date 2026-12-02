@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { haptic as buzz } from "@/lib/motion";
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/fx/Tap";
 import { TourTarget } from "@/components/tour/TourTarget";
@@ -41,6 +41,10 @@ export default function CheckoutScreen() {
   const showcaseRef = useRef<React.ComponentRef<typeof View>>(null);
   const { from } = useLocalSearchParams<{ from?: CartOrigin }>();
   const [phase, setPhase] = useState<Phase>("review");
+  const [showcaseUp, setShowcaseUp] = useState(false);
+  useEffect(() => {
+    if (phase !== "done") setShowcaseUp(false);
+  }, [phase]);
   const [failed, setFailed] = useState<string[]>([]);
   const [bought, setBought] = useState<Array<{ id: string; name: string; price: number }>>([]);
   const [lookSaved, setLookSaved] = useState(true);
@@ -141,8 +145,18 @@ export default function CheckoutScreen() {
           {lookSaved ? (
             <LiquidGlass variant="hero" radius={24} style={styles.showcase}>
               <View ref={showcaseRef} collapsable={false} style={[styles.showcaseInner, { backgroundColor: c.positiveSoft }]}>
-                <AvatarDisplay avatar={profile?.avatar} equipped={profile?.equipped} catalog={byId} size="lg" interactive={false} focus="reaction" reaction={{ kind: "win", id: 1 }} />
-                <Burst colors={[c.positive, c.accent, "#FFFFFF", "#FFC83D"]} trigger={1} count={40} originY={0.35} />
+                {/* The celebration starts once the character is fully drawn, not while it's loading. */}
+                <AvatarDisplay
+                  avatar={profile?.avatar}
+                  equipped={profile?.equipped}
+                  catalog={byId}
+                  size="lg"
+                  interactive={false}
+                  focus="reaction"
+                  reaction={showcaseUp ? { kind: "win", id: 1 } : null}
+                  onReady={() => setShowcaseUp(true)}
+                />
+                {showcaseUp ? <Burst colors={[c.positive, c.accent, "#FFFFFF", "#FFC83D"]} trigger={1} count={40} originY={0.35} /> : null}
               </View>
             </LiquidGlass>
           ) : (
@@ -182,7 +196,7 @@ export default function CheckoutScreen() {
                   void shareViewOrText({
                     viewRef: showcaseRef,
                     kind: "purchase",
-                    message: `New fit just dropped: ${bought.map((i) => i.name).join(", ")} — on On The House`,
+                    message: `New fit just dropped: ${bought.map((i) => i.name).join(", ")} — on House Money`,
                   })
                 }
                 style={styles.stretch}
@@ -459,7 +473,7 @@ const styles = StyleSheet.create({
   note: { fontSize: 12, lineHeight: 17, fontFamily: "Inter_400Regular" },
 
   footer: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingTop: 12 },
-  footLabel: { fontSize: 10, fontFamily: "Inter_800ExtraBold", letterSpacing: 1.2 },
+  footLabel: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 1.2 },
   footTotal: { flexDirection: "row", alignItems: "center", gap: 2 },
   footValue: { fontSize: 20, fontFamily: "Inter_800ExtraBold", fontVariant: ["tabular-nums"] },
 

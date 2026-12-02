@@ -1,9 +1,10 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.admobReward = exports.claimAdReward = void 0;
+exports.doublePrizeBox = exports.admobReward = exports.claimAdReward = void 0;
 exports.utcDay = utcDay;
 exports.parseCustomData = parseCustomData;
 exports.grantAdReward = grantAdReward;
+exports.doubleBox = doubleBox;
 const firebase_functions_1 = require("firebase-functions");
 const https_1 = require("firebase-functions/v2/https");
 const economy_1 = require("../lib/economy");
@@ -143,5 +144,62 @@ exports.admobReward = (0, https_1.onRequest)({ region: "us-central1", invoker: "
         firebase_functions_1.logger.error("admobReward: grant failed", { uid: params.userId, err: String(err) });
         res.status(500).send("error");
     }
+});
+async function doubleBox(uid, tier, nonce, now = Date.now()) {
+    const userRef = economy_1.db.collection("users").doc(uid);
+    const adsRef = userRef.collection("private").doc("ads");
+    const boxRef = userRef.collection("prizeBoxes").doc(tier);
+    const key = `ad_${nonce}`;
+    const day = utcDay(now);
+    return economy_1.db.runTransaction(async (tx) => {
+        const [user, ads, box, prior] = await Promise.all([tx.get(userRef), tx.get(adsRef), tx.get(boxRef), tx.get(userRef.collection("ledger").doc(key))]);
+        if (!user.exists)
+            return { result: "no_user", credits: 0 };
+        if (!box.exists || box.get("state") !== "claimed")
+            return { result: "not_claimed", credits: 0 };
+        if (box.get("doubled") === true)
+            return { result: "already_doubled", credits: 0 };
+        const base = box.get("baseCredits") ?? box.get("rewardCredits") ?? 0;
+        if (base <= 0)
+            return { result: "not_claimed", credits: 0 };
+        // The SSV callback for this same view usually lands first and has already
+        // counted it (and paid the standard bonus). Top that up to the double
+        // instead of rejecting it as a duplicate.
+        if (prior.exists) {
+            const paid = Math.max(0, prior.get("delta") ?? 0);
+            const topUp = Math.max(0, base - paid);
+            if (topUp > 0) {
+                const balance = await (0, economy_1.applyCredits)(tx, uid, { delta: topUp, type: "prize_box_double", idempotencyKey: `double_${nonce}`, ref: tier, note: `${tier} box doubled (video)` });
+                if (balance === null)
+                    return { result: "duplicate", credits: 0 };
+            }
+            tx.update(boxRef, { doubled: true, doubledCredits: base, updatedAt: economy_1.FieldValue.serverTimestamp() });
+            return { result: "granted", credits: base };
+        }
+        const sameDay = ads.exists && ads.get("day") === day;
+        const count = sameDay ? (ads.get("count") ?? 0) : 0;
+        if (count >= economy_1.AD_REWARD.dailyLimit)
+            return { result: "capped", credits: 0 };
+        const lastAt = ads.get("lastAt") ?? 0;
+        if (now - lastAt < economy_1.AD_REWARD.minGapMs)
+            return { result: "too_soon", credits: 0 };
+        const balance = await (0, economy_1.applyCredits)(tx, uid, { delta: base, type: "prize_box_double", idempotencyKey: key, ref: tier, note: `${tier} box doubled (video)` });
+        if (balance === null)
+            return { result: "duplicate", credits: 0 };
+        tx.set(adsRef, { day, count: count + 1, lastAt: now, lastKey: key, updatedAt: economy_1.FieldValue.serverTimestamp() });
+        tx.update(boxRef, { doubled: true, doubledCredits: base, updatedAt: economy_1.FieldValue.serverTimestamp() });
+        return { result: "granted", credits: base };
+    });
+}
+exports.doublePrizeBox = (0, https_1.onCall)({ region: "us-central1" }, async (req) => {
+    const uid = (0, economy_1.requireAuth)(req.auth);
+    const d = (req.data ?? {});
+    const tier = String(d.tier ?? "");
+    const nonce = String(d.nonce ?? "");
+    if (!["bronze", "silver", "gold"].includes(tier))
+        throw new https_1.HttpsError("invalid-argument", "Bad box.");
+    if (!NONCE.test(nonce))
+        throw new https_1.HttpsError("invalid-argument", "Bad reward id.");
+    return doubleBox(uid, tier, nonce);
 });
 //# sourceMappingURL=adReward.js.map

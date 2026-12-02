@@ -363,7 +363,7 @@ function ResultPopup({
                     viewRef: cardRef,
                     kind: "result_popup",
                     id: n.id,
-                    message: `${n.title} — ${n.body} on On The House`,
+                    message: `${n.title} — ${n.body} on House Money`,
                   });
                 }}
               />
@@ -385,7 +385,7 @@ function ResultPopup({
           {bet && (won || lost) ? <SocialFollowUp n={n} won={won} friend={friend} onDismiss={onDismiss} /> : null}
           {won && widgetPromo ? (
             <Text style={[styles.widgetPromo, { color: c.mutedForeground }]}>
-              Tip: add the On The House widget to your Home Screen to see your week at a glance.
+              Tip: add the House Money widget to your Home Screen to see your week at a glance.
             </Text>
           ) : null}
           {waiting > 0 && (
@@ -498,7 +498,7 @@ const styles = StyleSheet.create({
   slip: { marginHorizontal: 16, marginTop: 12, borderRadius: 16, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, gap: 6 },
   slipHead: { flexDirection: "row", alignItems: "center", gap: 7 },
   slipDot: { width: 9, height: 9, borderRadius: 4.5 },
-  slipKicker: { flex: 1, fontSize: 10, fontFamily: "Inter_800ExtraBold", letterSpacing: 1 },
+  slipKicker: { flex: 1, fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 1 },
   oddsPill: { borderRadius: 8, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 2 },
   slipOdds: { fontSize: 12, fontFamily: "Inter_800ExtraBold", fontVariant: ["tabular-nums"] },
   slipPick: { fontSize: 17, fontFamily: "Inter_900Black", letterSpacing: -0.3 },

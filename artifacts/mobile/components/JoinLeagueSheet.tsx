@@ -18,6 +18,8 @@ export default function JoinLeagueSheet({
   balance,
   onClose,
   onJoin,
+  isMember,
+  onOpen,
 }: {
   visible: boolean;
   initialCode?: string;
@@ -25,6 +27,9 @@ export default function JoinLeagueSheet({
   onClose: () => void;
   /** `preview` is what the invite lookup found, so the league can be opened before the join finishes. */
   onJoin: (code: string, preview?: { leagueId: string; name: string }) => Promise<string | null>;
+  /** Already in this league: the sheet says so and offers to open it instead of joining. */
+  isMember?: (leagueId: string) => boolean;
+  onOpen?: (leagueId: string) => void;
 }) {
   const c = useColors();
   const [code, setCode] = useState(initialCode ?? "");
@@ -64,9 +69,14 @@ export default function JoinLeagueSheet({
   }, [code]);
 
   const found = preview && preview !== "missing" ? preview : null;
-  const short = found ? found.buyIn > balance : false;
+  const already = !!found?.leagueId && !!isMember?.(found.leagueId);
+  const short = found && !already ? found.buyIn > balance : false;
 
   async function submit() {
+    if (already && found?.leagueId) {
+      onOpen?.(found.leagueId);
+      return;
+    }
     setBusy(true);
     setError(null);
     const err = await onJoin(code.trim().toUpperCase(), found?.leagueId ? { leagueId: found.leagueId, name: found.leagueName } : undefined);
@@ -101,9 +111,11 @@ export default function JoinLeagueSheet({
           <MaterialCommunityIcons name="trophy-outline" size={20} color={c.league} />
           <View style={{ flex: 1 }}>
             <Text style={[styles.pName, { color: c.foreground }]}>{found.leagueName}</Text>
-            <Text style={[styles.pSub, { color: c.mutedForeground }]}>{found.buyIn > 0 ? "Buy-in, paid into the prize pot" : "Free to join"}</Text>
+            <Text style={[styles.pSub, { color: already ? c.positive : c.mutedForeground }]}>
+              {already ? "You're already in this league." : found.buyIn > 0 ? "Buy-in, paid into the prize pot" : "Free to join"}
+            </Text>
           </View>
-          {found.buyIn > 0 ? <Amount value={found.buyIn} size="sm" /> : null}
+          {found.buyIn > 0 && !already ? <Amount value={found.buyIn} size="sm" /> : null}
         </View>
       ) : preview === "missing" ? (
         <Text style={[styles.pSub, { color: c.negative }]}>No league uses that code.</Text>
@@ -115,7 +127,7 @@ export default function JoinLeagueSheet({
         </Text>
       ) : null}
       <Button
-        label={found && found.buyIn > 0 ? `Pay ${found.buyIn.toLocaleString()} & join` : "Join league"}
+        label={already ? "Open league" : found && found.buyIn > 0 ? `Pay ${found.buyIn.toLocaleString()} & join` : "Join league"}
         size="lg"
         onPress={submit}
         loading={busy}

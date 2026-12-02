@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import TeamCrest from "@/components/TeamCrest";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useEffect } from "react";
-import { AccessibilityInfo, Modal, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/fx/Tap";
 import Animated, {
   Easing,
@@ -65,8 +65,7 @@ export default function BetLockedOverlay({ bet, onDone }: { bet: BetLockedInput;
   }));
 
   return (
-    <Modal visible transparent animationType="none" onRequestClose={onDone} statusBarTranslucent>
-      <Animated.View entering={FadeIn.duration(140)} exiting={FadeOut.duration(160)} style={[styles.scrim, { backgroundColor: c.overlay }]}>
+    <Animated.View entering={FadeIn.duration(140)} exiting={FadeOut.duration(160)} style={[StyleSheet.absoluteFill, styles.scrim, { backgroundColor: c.overlay }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onDone} accessibilityRole="button" accessibilityLabel="Dismiss" />
         <Burst colors={[bet.teamColor, tint, "#FFFFFF", "#FFC83D"]} count={48} power={1.25} trigger={1} />
         <Animated.View pointerEvents="none" style={[styles.ticket, { backgroundColor: c.elevated, borderColor: tint, shadowColor: tint }, cardStyle]}>
@@ -104,14 +103,13 @@ export default function BetLockedOverlay({ bet, onDone }: { bet: BetLockedInput;
             <MaterialCommunityIcons name="lock-check" size={18} color={tint} />
             <Text style={[styles.stampText, { color: tint }]}>{bet.test ? "TEST LOCKED IN" : "LOCKED IN"}</Text>
           </Animated.View>
-        </Animated.View>
       </Animated.View>
-    </Modal>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  scrim: { flex: 1, alignItems: "center", justifyContent: "center", padding: 28 },
+  scrim: { alignItems: "center", justifyContent: "center", padding: 28, zIndex: 3000, elevation: 40 },
   ticket: {
     width: "100%",
     maxWidth: 340,

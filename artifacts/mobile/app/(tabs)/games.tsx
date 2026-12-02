@@ -171,7 +171,7 @@ export default function GamesScreen() {
       if (!pendingBig && !pendingThin) return;
       const last = out[out.length - 1];
       if (last && last.kind !== "ad" && last.kind !== "thin") {
-        if (pendingBig && adsOn && deferredSport === ALL && ads < AD_POLICY.boardMax) {
+        if (pendingBig && adsOn && ads < AD_POLICY.boardMax) {
           out.push({ kind: "ad", id: `ad-${ads}` });
           ads += 1;
         } else if (pendingThin && thinOn) out.push({ kind: "thin", id: `thin-${seen}` });
@@ -184,7 +184,7 @@ export default function GamesScreen() {
       out.push({ kind: "game", id: g.id, game: g });
       seen += 1;
       const slot = seen - AD_POLICY.boardFirstAfter;
-      if (adsOn && deferredSport === ALL && slot >= 0 && slot % AD_POLICY.boardEvery === 0) pendingBig = true;
+      if (adsOn && slot >= 0 && slot % AD_POLICY.boardEvery === 0) pendingBig = true;
       // Thin banner after games 3, 7, 10, 14, 17… (every 3 or 4 games).
       if (thinOn && (seen % 7 === 3 || seen % 7 === 0)) pendingThin = true;
     };
@@ -210,10 +210,24 @@ export default function GamesScreen() {
   const listRef = useRef<FlatList<Row>>(null);
   const tourScroll = useTourScroll(listRef);
   const parlay = useParlay();
-  const touring = !!useTourState().tour;
+  const { tour: tourNow, ended: tourEnded } = useTourState();
+  const touring = !!tourNow;
+  // A tutorial ended while its bet slip / game sheet was open: close them, or the
+  // slip's transparent modal stays up over the screen and swallows every touch.
+  const lastEnded = useRef(tourEnded?.n ?? 0);
+  useEffect(() => {
+    const n = tourEnded?.n ?? 0;
+    if (n === lastEnded.current) return;
+    lastEnded.current = n;
+    setPending(null);
+    setQuickGame(null);
+  }, [tourEnded]);
   const [firstGameId, secondGameId] = useMemo(() => {
     const games = rows.filter((r): r is Extract<Row, { kind: "game" }> => r.kind === "game").map((r) => r.game);
-    const open = games.filter((g) => g.status === "upcoming" && g.priced && !g.disrupted);
+    // Only games that are still open to bet with time to spare: a game can still read
+    // "upcoming" for a moment after kickoff, and the tutorial's bet would then be refused.
+    const cutoff = Date.now() + 10 * 60_000;
+    const open = games.filter((g) => g.status === "upcoming" && g.priced && !g.disrupted && g.startsAt > cutoff);
     return [open[0]?.id, open[1]?.id];
   }, [rows]);
 
@@ -225,6 +239,11 @@ export default function GamesScreen() {
 
   // The game of the day steps aside while searching or filtering to Live.
   const featuredShown = !!featured && !deferredQuery.trim() && deferredSport !== LIVE_ONLY;
+  // A new array every render makes the list re-measure its sticky headers mid-scroll.
+  const stickyIdx = useMemo(
+    () => rows.map((r, i) => (r.kind === "section" ? i + (featuredShown ? 1 : 0) : -1)).filter((i) => i >= 0),
+    [rows, featuredShown]
+  );
 
   const openBetSheet = useCallback(
     (game: Game, side: Side, friend?: boolean, market?: Market, selection?: Selection) => {
@@ -416,8 +435,16 @@ export default function GamesScreen() {
           walletLabel: w?.label,
           leagueId: walletId === "credits" ? undefined : walletId,
           gameId: pending.game.id,
+          side: m === "ml" ? (q.side ?? pending.side) : undefined,
+          challengeSent: !!extras?.challengeStake,
           hidden: !!extras?.hidden,
         });
+        if (extras?.challengeStake && walletId !== "credits" && m === "ml") {
+          const chSide = q.side ?? pending.side;
+          void api
+            .postSideOffer({ leagueId: walletId, gameId: pending.game.id, side: chSide, stake: extras.challengeStake, idempotencyKey: api.newIdempotencyKey() })
+            .catch((e) => show({ id: `ch_fail_${pending.key}`, kind: "warning", title: "Challenge not sent", body: api.friendlyError(e) }));
+        }
       }
       setPending(null);
     },
@@ -597,11 +624,11 @@ export default function GamesScreen() {
           scrollEventThrottle={tourScroll.scrollEventThrottle}
           data={rows}
           keyExtractor={(r) => r.id}
-          ListFooterComponent={deferredSport !== ALL && rows.length ? <SponsoredCard style={{ marginVertical: 12 }} /> : undefined}
+          ListFooterComponent={rows.length ? <SponsoredCard style={{ marginVertical: 12 }} /> : undefined}
           // Child 0 is the featured header when there is one, so section rows sit one further down.
-          stickyHeaderIndices={rows
-            .map((r, i) => (r.kind === "section" ? i + (featuredShown ? 1 : 0) : -1))
-            .filter((i) => i >= 0)}
+          stickyHeaderIndices={stickyIdx}
+          // Ads load in after their row is laid out; keep what you're looking at still when one pops in above.
+          maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
           ListHeaderComponent={
             featuredShown ? (
               <TourTarget id="games.featured"><FeaturedGameCard game={featured} sides={boardSides.get(featured.id) ?? []} onOpen={setDetail} /></TourTarget>

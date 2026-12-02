@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// On the House Firestore rules.
+// House Money Firestore rules.
 //
 // Principle: anything that affects the economy (balance, inventory, bets,
 // prize boxes, ledger) is written ONLY by Cloud Functions using the Admin SDK,
@@ -361,6 +361,12 @@ service cloud.firestore {
     // ---------------------------------------------------------------------
     // challenges/{challengeId}
     // ---------------------------------------------------------------------
+    // sideOffers/{offerId}: open "take the other side" offers, readable by the league they were posted to.
+    match /sideOffers/{offerId} {
+      allow read: if signedIn() && request.auth.uid in resource.data.audience;
+      allow write: if false;
+    }
+
     match /challenges/{challengeId} {
       allow get: if signedIn() && request.auth.uid in resource.data.participants;
       allow list: if signedIn() && request.auth.uid in resource.data.participants;

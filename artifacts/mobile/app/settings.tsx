@@ -141,7 +141,7 @@ export default function SettingsScreen() {
 
           <Button label="Sign Out" icon="logout" variant="destructive" onPress={() => setConfirmOut(true)} style={{ marginTop: 8 }} />
           <Button label="Delete Account" icon="account-remove-outline" variant="ghost" onPress={() => setConfirmDelete(true)} />
-          {version ? <Text style={[styles.version, { color: c.subtleForeground }]}>On The House v{version}</Text> : null}
+          {version ? <Text style={[styles.version, { color: c.subtleForeground }]}>House Money v{version}</Text> : null}
         </ScrollView>
       )}
 
@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
   heroCard: { padding: 16, gap: 12 },
   heroTop: { flexDirection: "row", alignItems: "center", gap: 12 },
   avatarBadge: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  kicker: { fontSize: 10, fontFamily: "Inter_900Black", letterSpacing: 1.4 },
+  kicker: { fontSize: 11, fontFamily: "Inter_900Black", letterSpacing: 1.4 },
   heroName: { fontSize: 20, fontFamily: "Inter_900Black", letterSpacing: -0.3 },
   heroHandle: { fontSize: 13, fontFamily: "Inter_500Medium" },
   creditsBanner: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1 },

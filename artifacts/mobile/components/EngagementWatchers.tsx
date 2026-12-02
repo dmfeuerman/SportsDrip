@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useApp } from "@/context/AppContext";
 import { useLeague, useLeagueSummaries } from "@/context/LeagueContext";
+import { useNotifications } from "@/context/NotificationContext";
 import { useToast } from "@/context/ToastContext";
 import { useGames } from "@/hooks/useGames";
 import { useLatestActivity } from "@/hooks/useLatestActivity";
@@ -148,13 +149,14 @@ function useBetBeforeKickoff() {
 function useLocalReminders() {
   const { profile, bets } = useApp();
   const { games } = useGames();
+  const { pushStatus } = useNotifications();
   const now = useNow(10 * 60_000);
   const uid = profile?.uid;
   const name = profile?.displayName?.trim() || profile?.username || "Hey";
   const streak = profile?.streak?.count ?? 0;
   const lastDay = profile?.streak?.lastDay;
   useEffect(() => {
-    if (!uid) return;
+    if (!uid || pushStatus !== "granted") return;
     const today = nyDayOf(now);
     const startOf = new Map(games.map((g) => [g.id, g.startsAt]));
     const followed = new Set(profile?.teamReminders ? (profile.favoriteTeams ?? []).map((t) => `${t.sport}:${t.abbr}`) : []);
@@ -175,7 +177,7 @@ function useLocalReminders() {
       teamGames,
     });
     void syncReminders(plan);
-  }, [uid, name, bets, games, streak, lastDay, now, profile?.teamReminders, profile?.favoriteTeams]);
+  }, [uid, pushStatus, name, bets, games, streak, lastDay, now, profile?.teamReminders, profile?.favoriteTeams]);
 }
 
 /** A popup whenever a new trophy lands on the shelf (league finishes, achievements, punishments). */

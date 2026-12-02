@@ -1,0 +1,7 @@
+appId: com.dmfeuerman.mobile
+name: Login with email
+---
+- launchApp:
+    clearState: true
+- runFlow: _login.yaml
+- assertVisible: "Home"

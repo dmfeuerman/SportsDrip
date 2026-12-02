@@ -218,15 +218,6 @@ export async function setFeaturedTrophy(input: {
   return { ok: true, trophyId: input.trophyId ?? null };
 }
 
-export async function setMuteTaunts(input: { mute: boolean }): Promise<{ ok: true }> {
-  const { db, uid } = ctx();
-  await updateDoc(doc(db, "users", uid), {
-    muteTaunts: Boolean(input.mute),
-    updatedAt: serverTimestamp(),
-  });
-  return { ok: true };
-}
-
 export async function acceptTerms(input: { version: number }): Promise<{ ok: true; version: number }> {
   const { db, uid } = ctx();
   await updateDoc(doc(db, "users", uid), {

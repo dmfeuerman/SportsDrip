@@ -105,6 +105,8 @@ exports.createProfile = (0, https_1.onCall)({ region: "us-central1" }, async (re
             equipped: {},
             stats: { betsPlaced: 0, betsWon: 0, betsLost: 0, betsPush: 0, creditsWon: 0, creditsStaked: 0 },
             onboarded: true,
+            // Live sweat alerts are on by default; Settings turns them off.
+            sweatAlerts: true,
             createdAt: economy_1.FieldValue.serverTimestamp(),
             updatedAt: economy_1.FieldValue.serverTimestamp(),
         });

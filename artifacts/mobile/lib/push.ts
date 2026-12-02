@@ -69,6 +69,25 @@ export async function pushPermissionStatus(): Promise<PushStatus> {
 }
 
 /**
+ * Prompts for iOS notification permission on first install/launch if not yet asked.
+ * Safe to call before sign-in so the system prompt appears on install.
+ */
+export async function requestPushPermissionOnInstall(): Promise<PushStatus> {
+  if (Platform.OS !== "ios" || !Device.isDevice || DEMO) return "unsupported";
+  try {
+    let perm = await Notifications.getPermissionsAsync();
+    if (toStatus(perm) === "undetermined") {
+      perm = await Notifications.requestPermissionsAsync({
+        ios: { allowAlert: true, allowBadge: true, allowSound: true },
+      });
+    }
+    return toStatus(perm);
+  } catch {
+    return "undetermined";
+  }
+}
+
+/**
  * Gets (and optionally asks for) permission, then registers this device's
  * Expo token with the server. `prompt: false` only refreshes a token the user
  * already allowed, so it is safe to run on every launch and foreground.

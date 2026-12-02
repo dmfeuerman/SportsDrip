@@ -14,7 +14,8 @@
  *  - what equipping an item takes off
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.isHexColor = exports.HAIR_MODE_PRIORITY = exports.TEMPLATE_INFO = exports.DEFAULT_AVATAR = exports.FACE_STYLE_IDS = exports.MOUTH_SHAPE_IDS = exports.NOSE_SHAPE_IDS = exports.FACIAL_HAIR_IDS = exports.EYEBROW_IDS = exports.EYE_SHAPE_IDS = exports.FACE_SHAPE_IDS = exports.HAIR_STYLE_IDS = exports.EYE_COLORS = exports.HAIR_COLORS = exports.SKIN_TONES = exports.LEGACY_BASE = exports.DEFAULT_BASE = exports.BASE_MODELS = exports.SLOT_LAYER = exports.BODY_REGIONS = exports.HAIR_MODES = exports.BODY_FRAME_IDS = exports.SLOTS = void 0;
+exports.isHexColor = exports.HAIR_MODE_PRIORITY = exports.TEMPLATE_INFO = exports.DEFAULT_AVATAR = exports.FACE_STYLE_IDS = exports.MOUTH_SHAPE_IDS = exports.NOSE_SHAPE_IDS = exports.FACIAL_HAIR_IDS = exports.EYEBROW_IDS = exports.EYE_SHAPE_IDS = exports.FACE_SHAPE_IDS = exports.HAIR_STYLE_IDS = exports.EYE_COLORS = exports.HAIR_COLORS = exports.SKIN_TONES = exports.LEGACY_BASE = exports.DEFAULT_BASE = exports.BASE_MODELS = exports.TATTOO_INKS = exports.TATTOO_WRAP_DESIGNS = exports.TATTOO_DESIGN_IDS = exports.TATTOO_LIMB_SPOTS = exports.TATTOO_SPOT_IDS = exports.SLOT_LAYER = exports.BODY_REGIONS = exports.HAIR_MODES = exports.BODY_FRAME_IDS = exports.SLOTS = void 0;
+exports.cleanTattoos = cleanTattoos;
 exports.templateFor = templateFor;
 exports.hairModeOf = hairModeOf;
 exports.hidesOf = hidesOf;
@@ -34,6 +35,35 @@ exports.BODY_REGIONS = [
 ];
 /** Draw order of worn layers, inner → outer (a depth bias between coincident surfaces). */
 exports.SLOT_LAYER = { shoes: 1, bottom: 2, top: 3, outerwear: 4, hat: 5, eyewear: 5, accessory: 5 };
+/** Where a tattoo can go. Limb spots also take the designs that wrap all the way round. */
+exports.TATTOO_SPOT_IDS = ["forearmL", "forearmR", "upperArmL", "upperArmR", "chest", "neck", "calfL", "calfR"];
+exports.TATTOO_LIMB_SPOTS = ["forearmL", "forearmR", "upperArmL", "upperArmR", "calfL", "calfR"];
+exports.TATTOO_DESIGN_IDS = ["star", "heart", "bolt", "crown", "flame", "paw", "ball", "band", "tribal"];
+/** Bands that wrap round a limb: only on limb spots. */
+exports.TATTOO_WRAP_DESIGNS = ["band", "tribal"];
+exports.TATTOO_INKS = ["#1B1B1B", "#1F3A93", "#B71C1C", "#1B5E20", "#6A1B9A", "#E65100", "#00838F", "#C9A227"];
+/** A tattoo map as a valid one, in spot order (so equal looks compare equal), or undefined when empty or invalid. */
+function cleanTattoos(v) {
+    if (!v || typeof v !== "object" || Array.isArray(v))
+        return undefined;
+    const x = v;
+    const out = {};
+    let n = 0;
+    for (const spot of exports.TATTOO_SPOT_IDS) {
+        const t = x[spot];
+        if (!t || typeof t !== "object")
+            continue;
+        if (typeof t.design !== "string" || !exports.TATTOO_DESIGN_IDS.includes(t.design))
+            continue;
+        if (exports.TATTOO_WRAP_DESIGNS.includes(t.design) && !exports.TATTOO_LIMB_SPOTS.includes(spot))
+            continue;
+        if (typeof t.ink !== "string" || !/^#[0-9a-f]{6}$/i.test(t.ink))
+            continue;
+        out[spot] = { design: t.design, ink: t.ink.toUpperCase() };
+        n++;
+    }
+    return n ? out : undefined;
+}
 /**
  * Base characters a saved look may name. Older keys stay valid (documents
  * written before them must still pass validation) and render as their
@@ -92,6 +122,11 @@ exports.TEMPLATE_INFO = {
     hat_crown: { slot: "hat", hairMode: null, excludes: [], hides: [] },
     hat_headband: { slot: "hat", hairMode: "banded", excludes: [], hides: [] },
     eyewear_shades: { slot: "eyewear", hairMode: null, excludes: [], hides: [] },
+    eyewear_aviator: { slot: "eyewear", hairMode: null, excludes: [], hides: [] },
+    eyewear_round: { slot: "eyewear", hairMode: null, excludes: [], hides: [] },
+    eyewear_wayfarer: { slot: "eyewear", hairMode: null, excludes: [], hides: [] },
+    eyewear_shield: { slot: "eyewear", hairMode: null, excludes: [], hides: [] },
+    eyewear_cateye: { slot: "eyewear", hairMode: null, excludes: [], hides: [] },
     top_tee: { slot: "top", hairMode: null, excludes: [], hides: ["shoulders", "chest", "abdomen", "upperArms"] },
     top_longsleeve: { slot: "top", hairMode: null, excludes: [], hides: ["shoulders", "chest", "abdomen", "upperArms", "elbows"] },
     top_jersey: { slot: "top", hairMode: null, excludes: [], hides: [] },
@@ -120,6 +155,11 @@ exports.TEMPLATE_INFO = {
     acc_chain_dogtag: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
     acc_chain_cuban: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
     acc_watch: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+    acc_watch_digital: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+    acc_watch_diver: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+    acc_watch_chrono: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+    acc_watch_dress: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+    acc_watch_rugged: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
     acc_bracelet: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
     acc_headphones: { slot: "accessory", hairMode: "banded", excludes: ["hat"], hides: [] },
 };
@@ -300,7 +340,14 @@ function appearanceErrors(a) {
         errs.push("faceStyle");
     if (x.base !== undefined && !inList(x.base, exports.BASE_MODELS))
         errs.push("base");
-    const known = ["height", "bodyType", "bodyFrame", "skinTone", "hairStyle", "hairColor", "faceShape", "eyeColor", "eyeShape", "eyebrows", "eyebrowColor", "facialHair", "facialHairColor", "noseShape", "mouthShape", "faceStyle", "base"];
+    if (x.tattoos !== undefined && x.tattoos !== null) {
+        const raw = x.tattoos;
+        const clean = cleanTattoos(raw);
+        const given = raw && typeof raw === "object" && !Array.isArray(raw) ? Object.keys(raw).length : -1;
+        if (given < 0 || given !== (clean ? Object.keys(clean).length : 0))
+            errs.push("tattoos");
+    }
+    const known = ["height", "bodyType", "bodyFrame", "skinTone", "hairStyle", "hairColor", "faceShape", "eyeColor", "eyeShape", "eyebrows", "eyebrowColor", "facialHair", "facialHairColor", "noseShape", "mouthShape", "faceStyle", "base", "tattoos"];
     for (const k of Object.keys(x))
         if (!known.includes(k))
             errs.push(k);
@@ -316,6 +363,7 @@ function sanitizeAppearance(a) {
     const d = exports.DEFAULT_AVATAR;
     const eyebrowColor = colorIn(x.eyebrowColor, exports.HAIR_COLORS);
     const facialHairColor = colorIn(x.facialHairColor, exports.HAIR_COLORS);
+    const tattoos = cleanTattoos(x.tattoos);
     return {
         height: unit(x.height) ?? d.height,
         bodyType: unit(x.bodyType) ?? d.bodyType,
@@ -337,6 +385,7 @@ function sanitizeAppearance(a) {
             const b = inList(x.base, exports.BASE_MODELS) ?? exports.DEFAULT_BASE;
             return exports.LEGACY_BASE[b] ?? b;
         })(),
+        ...(tattoos ? { tattoos } : {}),
     };
 }
 //# sourceMappingURL=avatarRules.js.map

@@ -346,4 +346,64 @@ const NEW = [
   item("hat_heather_beanie", "Heather Beanie", "hat", "hat_beanie", 14000, "common", "#9E9E9E", "#616161", "Everyday heather knit.", pat("heather", { color2: "#BDBDBD" })),
 ];
 
-export const CATALOG = [...BASE.map((it) => (REWORK[it.id] ? { ...it, ...REWORK[it.id] } : it)), ...NEW];
+/*
+ * New frame and case styles, each in the same run of colourways as the
+ * originals: one template per style, `color` / `secondaryColor` / pattern /
+ * metal make each one its own item.
+ *
+ * Eyewear: `color` is the frame, `secondaryColor` the rivets / studs
+ * (wayfarer, cat-eye). Watches: `color` is the strap (and the rugged case),
+ * `secondaryColor` the accent part of each case — the digital's case, the
+ * diver's bezel, the chrono's sub-dials, the dress watch's dial, the rugged's
+ * bezel — and `metalColor` the steel.
+ */
+const EYEWEAR_STYLES = [
+  { model: "eyewear_aviator", key: "aviator", name: "Aviators", blurb: "Teardrop lenses, wire frame, double bridge." },
+  { model: "eyewear_round", key: "round", name: "Round Specs", blurb: "Perfectly round lenses on a thin wire frame." },
+  { model: "eyewear_wayfarer", key: "wayfarer", name: "Wayfarers", blurb: "Thick square frames with corner rivets." },
+  { model: "eyewear_shield", key: "shield", name: "Shield Visor", blurb: "One wraparound lens, brow bar on top." },
+  { model: "eyewear_cateye", key: "cateye", name: "Cat-Eyes", blurb: "Upswept wings with studded corners." },
+];
+const EYEWEAR_COLOURS = [
+  { key: "black", name: "Blackout", price: 30000, rarity: "uncommon", color: "#0A0A0A", secondary: "#C0C0C0", note: "Matte black." },
+  { key: "red", name: "Red Line", price: 16000, rarity: "common", color: "#D50000", secondary: "#FFFFFF", note: "Red." },
+  { key: "white", name: "Whiteout", price: 18000, rarity: "common", color: "#FAFAFA", secondary: "#212121", note: "Glossy white." },
+  { key: "tortoise", name: "Tortoise", price: 28000, rarity: "uncommon", color: "#A1662F", secondary: "#E0B070", note: "Classic tortoiseshell.", extra: pat("tortoise", { color: "#3E2723", color2: "#E0B070" }) },
+  { key: "ice", name: "Ice Blue", price: 32000, rarity: "uncommon", color: "#4FC3F7", secondary: "#FFFFFF", note: "Cool blue." },
+  { key: "neon", name: "Neon", price: 65000, rarity: "rare", color: "#C6FF00", secondary: "#111111", note: "Volt." },
+  { key: "amethyst", name: "Amethyst", price: 70000, rarity: "rare", color: "#7E57C2", secondary: "#E1BEE7", note: "Violet." },
+  { key: "chrome", name: "Chrome", price: 140000, rarity: "epic", color: "#B0BEC5", secondary: "#FFFFFF", note: "Polished chrome." },
+  { key: "rose", name: "Rose Gold", price: 160000, rarity: "epic", color: "#E8A598", secondary: "#FFF3E0", note: "Rose gold." },
+  { key: "gold", name: "Gold", price: 380000, rarity: "legendary", color: "#FFD700", secondary: "#FFFFFF", note: "Solid gold, diamond studs." },
+];
+
+const WATCH_STYLES = [
+  { model: "acc_watch_digital", key: "digital", name: "Digital Watch", blurb: "Square sports digital with steel pushers." },
+  { model: "acc_watch_diver", key: "diver", name: "Diver Watch", blurb: "Big steel case, notched dive bezel." },
+  { model: "acc_watch_chrono", key: "chrono", name: "Chronograph", blurb: "Three sub-dials, pushers by the crown." },
+  { model: "acc_watch_dress", key: "dress", name: "Dress Watch", blurb: "Slim case, clean dial, thin strap." },
+  { model: "acc_watch_rugged", key: "rugged", name: "Rugged Watch", blurb: "Chunky octagonal case with steel studs." },
+];
+const WATCH_COLOURS = [
+  { key: "navy", name: "Navy", price: 9000, rarity: "common", color: "#1A237E", secondary: "#ECEFF1", note: "Navy strap, white accents." },
+  { key: "court", name: "Court", price: 18000, rarity: "common", color: "#FAFAFA", secondary: "#424242", note: "White strap, charcoal accents." },
+  { key: "stealth", name: "Stealth", price: 38000, rarity: "uncommon", color: "#212121", secondary: "#9E9E9E", note: "All black, grey accents.", extra: { metalColor: "#9E9E9E" } },
+  { key: "redzone", name: "Red Zone", price: 32000, rarity: "uncommon", color: "#D50000", secondary: "#212121", note: "Red strap, black steel.", extra: { metalColor: BLACK_METAL } },
+  { key: "camo", name: "Camo", price: 36000, rarity: "uncommon", color: "#7C8B4E", secondary: "#33691E", note: "Woodland camo, gunmetal.", extra: { metalColor: "#5F6368", ...pat("camo", { color2: "#4E342E", scale: 0.3 }) } },
+  { key: "ice", name: "Ice", price: 34000, rarity: "uncommon", color: "#4FC3F7", secondary: "#FFFFFF", note: "Ice-blue strap, white accents." },
+  { key: "volt", name: "Volt", price: 66000, rarity: "rare", color: "#C6FF00", secondary: "#111111", note: "Volt strap, black accents." },
+  { key: "royal", name: "Royal", price: 72000, rarity: "rare", color: "#7E57C2", secondary: "#FFD700", note: "Purple strap, gold accents.", extra: { metalColor: GOLD } },
+  { key: "rose", name: "Rose Gold", price: 150000, rarity: "epic", color: "#E8A598", secondary: "#FFF3E0", note: "Blush strap, rose gold case.", extra: { metalColor: ROSE } },
+  { key: "gold", name: "Solid Gold", price: 360000, rarity: "legendary", color: "#FFD700", secondary: "#111111", note: "Gold everything, black accents.", extra: { metalColor: GOLD } },
+];
+
+const STYLED = [
+  ...EYEWEAR_STYLES.flatMap((st) =>
+    EYEWEAR_COLOURS.map((c) => item(`eyewear_${st.key}_${c.key}`, `${c.name} ${st.name}`, "eyewear", st.model, c.price, c.rarity, c.color, c.secondary, `${st.blurb} ${c.note}`, c.extra ?? {}))
+  ),
+  ...WATCH_STYLES.flatMap((st) =>
+    WATCH_COLOURS.map((c) => item(`accessory_${st.key}_watch_${c.key}`, `${c.name} ${st.name}`, "accessory", st.model, c.price, c.rarity, c.color, c.secondary, `${st.blurb} ${c.note}`, c.extra ?? {}))
+  ),
+];
+
+export const CATALOG = [...BASE.map((it) => (REWORK[it.id] ? { ...it, ...REWORK[it.id] } : it)), ...NEW, ...STYLED];

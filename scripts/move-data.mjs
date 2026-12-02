@@ -15,6 +15,7 @@ const move = (id, name, price, rarity, description) => ({ id, name, price: price
 export const MOVES = [
   move("two_step", "Two-Step", 1500, "common", "Step, touch, step, touch — loose arms, easy groove."),
   move("hype_clap", "Hype Clap", 1800, "common", "Bounce and clap, then take it over your head."),
+  move("shiver", "Shiver", 2000, "common", "Huddle up, teeth chattering, and shake it off."),
   move("shoulder_shimmy", "Shoulder Shimmy", 3200, "uncommon", "Low stance, fists up, shoulders popping on the beat."),
   move("raise_the_roof", "Raise the Roof", 3800, "uncommon", "Palms up and push it — every beat."),
   move("the_dab", "The Dab", 4500, "uncommon", "Two bounces, hit it right, switch, hit it left."),

@@ -1,0 +1,34 @@
+appId: com.dmfeuerman.mobile
+name: C3 incoming and outgoing context menus preserve draft
+---
+- launchApp:
+    stopApp: false
+- assertVisible: QA-C3-preserve-draft
+- longPressOn: "QA Fay,.*BEN2 reply received.*"
+- takeScreenshot: /Users/dylanfeuerman/Documents/School/new folder/sportdrip/docs/qa-runs/2026-11-25-device/screenshots/c3_context_after_open
+- scrollUntilVisible:
+    element: Report message
+    direction: UP
+    speed: 20
+    centerElement: true
+- assertVisible: Reply to message
+- tapOn: Report message
+- assertVisible: Harassment or bullying
+- tapOn: Cancel
+- assertVisible: QA-C3-preserve-draft
+- scrollUntilVisible:
+    element: "QA-20261125-1228-DM-FAY1 valid friendship,.*"
+    direction: UP
+    speed: 20
+    centerElement: true
+- longPressOn: "QA-20261125-1228-DM-FAY1 valid friendship,.*"
+- scrollUntilVisible:
+    element: Reply to message
+    direction: UP
+    speed: 20
+    centerElement: true
+- assertNotVisible: Report message
+- assertVisible: QA-C3-preserve-draft
+- takeScreenshot: /Users/dylanfeuerman/Documents/School/new folder/sportdrip/docs/qa-runs/2026-11-25-device/screenshots/c3_outgoing_actions_draft
+- tapOn: Reply to message
+- takeScreenshot: /Users/dylanfeuerman/Documents/School/new folder/sportdrip/docs/qa-runs/2026-11-25-device/screenshots/c3_reply_draft

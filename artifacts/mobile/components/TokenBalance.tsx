@@ -12,7 +12,7 @@ import { openMyPlayerCard } from "@/lib/myPlayerCard";
 interface Props {
   tokens: number;
   size?: "sm" | "md" | "lg";
-  /** Show the watch-a-video "+100" pill beside the balance. */
+  /** Show the watch-a-video "+500" pill beside the balance. */
   earn?: boolean;
   /** Render the balance capsule with Obsidian Liquid Glass styling. */
   glass?: boolean;

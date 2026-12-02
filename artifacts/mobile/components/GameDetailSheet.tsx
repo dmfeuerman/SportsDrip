@@ -258,7 +258,7 @@ export default function GameDetailSheet({ game, onClose, onBet, onChallenge, bet
                   {priced && game.oddsSource === "model" ? (
                     <Row
                       label="Line source"
-                      value="On The House Model"
+                      value="House Money Model"
                       hint={`No sportsbook line yet. Built from team ratings and results${game.model ? ` · ${game.model.confidence} confidence` : ""}. Updates as results come in.`}
                       c={c}
                     />
@@ -672,7 +672,7 @@ const styles = StyleSheet.create({
 
   topBar: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 },
   sportPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, borderWidth: 1, maxWidth: "60%" },
-  sportPillText: { fontSize: 10, fontFamily: "Inter_900Black", letterSpacing: 1.2 },
+  sportPillText: { fontSize: 11, fontFamily: "Inter_900Black", letterSpacing: 1.2 },
   broadcast: { fontSize: 11, fontFamily: "Inter_600SemiBold", flexShrink: 1 },
 
   scrollWrap: { flexShrink: 1 },
@@ -685,9 +685,9 @@ const styles = StyleSheet.create({
   teamRecord: { fontSize: 11, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
   centre: { alignItems: "center", gap: 4, paddingTop: 14 },
   statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, borderWidth: 1 },
-  at: { fontSize: 10, fontFamily: "Inter_800ExtraBold", letterSpacing: 1 },
+  at: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 1 },
   kickoff: { fontSize: 12, fontFamily: "Inter_800ExtraBold" },
-  countdown: { fontSize: 10, fontFamily: "Inter_600SemiBold", textAlign: "center" },
+  countdown: { fontSize: 11, fontFamily: "Inter_600SemiBold", textAlign: "center" },
   venue: { fontSize: 11, fontFamily: "Inter_500Medium", textAlign: "center" },
   teamName: { fontSize: 13, fontFamily: "Inter_700Bold", textAlign: "center" },
   bigScore: { fontSize: 26, fontFamily: "Inter_900Black", fontVariant: ["tabular-nums"] },
@@ -697,7 +697,7 @@ const styles = StyleSheet.create({
   calloutText: { flex: 1, fontSize: 12, fontFamily: "Inter_600SemiBold" },
 
   section: { gap: 6 },
-  sectionTitle: { fontSize: 10, fontFamily: "Inter_900Black", letterSpacing: 1.3, paddingLeft: 2 },
+  sectionTitle: { fontSize: 11, fontFamily: "Inter_900Black", letterSpacing: 1.3, paddingLeft: 2 },
   sectionBody: { paddingHorizontal: 14, paddingVertical: 4 },
   row: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8 },
   rowLabel: { fontSize: 13, fontFamily: "Inter_500Medium" },
@@ -705,7 +705,7 @@ const styles = StyleSheet.create({
   rowValue: { fontSize: 14, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
 
   footer: { gap: 8, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16, borderTopWidth: 1 },
-  groupLabel: { fontSize: 10, fontFamily: "Inter_900Black", letterSpacing: 1.2, marginBottom: -3 },
+  groupLabel: { fontSize: 11, fontFamily: "Inter_900Black", letterSpacing: 1.2, marginBottom: -3 },
   actionRow: { flexDirection: "row", gap: 10 },
   action: { paddingVertical: 10, alignItems: "center", gap: 2 },
   actionTeam: { fontSize: 15, fontFamily: "Inter_800ExtraBold" },

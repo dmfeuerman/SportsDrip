@@ -27,9 +27,9 @@ export const AD_POLICY = {
   interstitialMinGapMs: 6 * 60_000,
   interstitialMaxPerSession: 3,
   /** Games board: first sponsored card after this many games, then every N. */
-  boardFirstAfter: 6,
-  boardEvery: 10,
-  boardMax: 3,
+  boardFirstAfter: 4,
+  boardEvery: 8,
+  boardMax: 4,
   /** Feed-style lists (bets, crew feed, activity): first sponsored card after N rows, then every M. */
   listFirstAfter: 5,
   listEvery: 10,
@@ -50,7 +50,7 @@ export const BOOT_WINDOW = {
 
 /** Display mirror of AD_REWARD in functions/src/lib/economy.ts. The server decides. */
 export const AD_REWARD_DISPLAY = {
-  credits: 100,
+  credits: 500,
   dailyLimit: 5,
   customData: "credits",
 } as const;

@@ -1,3 +1,5 @@
+// import { useApp } from "@/context/AppContext";
+import { useTourState } from "@/lib/tour/store";
 import { usePathname } from "expo-router";
 import { useState } from "react";
 
@@ -31,8 +33,30 @@ export function isAdFreePath(pathname: string | null | undefined): boolean {
  * on top of it (no reload when the player comes back), and anything mounted
  * while a chat or league is showing never renders an ad.
  */
-export function useAdFreeHere(): boolean {
+/** Path-only check: chats and leagues. Used by the watch-for-credits offers, which new players may use. */
+export function useAdFreePath(): boolean {
   const pathname = usePathname();
   const [free] = useState(() => isAdFreePath(pathname));
   return free;
+}
+
+/** Banners and sponsored cards: ad-free paths, new players and tutorials. */
+export function useAdFreeHere(): boolean {
+  const free = useAdFreePath();
+  const newPlayer = useNewPlayer();
+  const touring = !!useTourState().tour;
+  return free || newPlayer || touring;
+}
+
+/**
+ * New-player ad holdback. Off for now: new and existing players see the same ads.
+ * To turn it on, uncomment the body below (no banners or sponsored cards until the
+ * account is more than 3 days old). The watch-for-credits video is never held back.
+ */
+function useNewPlayer(): boolean {
+  // const { profile } = useApp();
+  // if (!profile) return true;
+  // const created = (profile as { createdAt?: { seconds?: number } }).createdAt?.seconds;
+  // return !created || Date.now() / 1000 - created < 3 * 24 * 3600;
+  return false;
 }

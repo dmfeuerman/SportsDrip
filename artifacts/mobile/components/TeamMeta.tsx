@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
   tapeHead: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 8 },
   swatch: { width: 4, height: 14, borderRadius: 2 },
   tapeTeam: { flex: 1, fontSize: 13, fontFamily: "Inter_800ExtraBold" },
-  tapeTitle: { fontSize: 10, fontFamily: "Inter_800ExtraBold", letterSpacing: 1.2 },
+  tapeTitle: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 1.2 },
   tapeRow: { flexDirection: "row", alignItems: "center", paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth },
   tapeVal: { flex: 1, fontSize: 14, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
   tapeLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", textAlign: "center", minWidth: 96 },

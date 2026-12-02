@@ -1,0 +1,43 @@
+appId: com.dmfeuerman.mobile
+name: C3 Ben recipient loan repayment and group parlay participation
+---
+- launchApp:
+    stopApp: false
+- runFlow:
+    when:
+      visible: Skip tutorial
+    commands:
+      - tapOn: Skip tutorial
+- assertVisible: "QA Ben. Open your player card"
+- tapOn:
+    point: "61%, 94%"
+- tapOn: "QA-20261125-C2 H2H.*"
+- extendedWaitUntil:
+    visible: Info
+    timeout: 20000
+- tapOn: "Loans.*"
+- assertVisible: "55,200 league tokens"
+- scrollUntilVisible:
+    element: "2,200 / 2,200"
+    direction: DOWN
+    speed: 50
+    centerElement: true
+- assertVisible: Paid Off
+- takeScreenshot: /Users/dylanfeuerman/Documents/School/new folder/sportdrip/docs/qa-runs/2026-11-25-device/screenshots/c3_ben_peer_repaid
+- tapOn: Bets
+- scrollUntilVisible:
+    element: "Ride.*10.*"
+    direction: DOWN
+    speed: 35
+    centerElement: true
+- tapOn:
+    text: "Ride.*10.*"
+    retryTapIfNoChange: false
+- assertVisible: "55,190 league tokens"
+- takeScreenshot: /Users/dylanfeuerman/Documents/School/new folder/sportdrip/docs/qa-runs/2026-11-25-device/screenshots/c3_ben_riding
+- tapOn:
+    text: "[+] BRU ML"
+    retryTapIfNoChange: false
+- assertVisible: "2-leg parlay.*"
+- assertNotVisible: Lock Ticket
+- takeScreenshot: /Users/dylanfeuerman/Documents/School/new folder/sportdrip/docs/qa-runs/2026-11-25-device/screenshots/c3_ben_added_leg

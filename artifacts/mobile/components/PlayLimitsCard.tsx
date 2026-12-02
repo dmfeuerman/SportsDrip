@@ -33,7 +33,6 @@ export default function PlayLimitsCard() {
 
   const sweat = !!profile?.sweatAlerts;
   const quiet = profile?.quietHours !== false;
-  const taunts = !profile?.muteTaunts;
 
   return (
     <Card style={styles.card} accessibilityLabel="Alerts and limits">
@@ -67,17 +66,6 @@ export default function PlayLimitsCard() {
         value={quiet}
         onChange={(v) => {
           writeProfile({ quietHours: v }, () => api.setAlertPrefs({ quietHours: v }));
-          haptic.tick();
-        }}
-      />
-      <Divider />
-      <ToggleRow
-        icon="human-handsup"
-        title="Taunts"
-        sub="Let friends send you taunts"
-        value={taunts}
-        onChange={(v) => {
-          writeProfile({ muteTaunts: !v }, () => api.setMuteTaunts({ mute: !v }));
           haptic.tick();
         }}
       />

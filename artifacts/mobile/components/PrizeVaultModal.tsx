@@ -41,6 +41,7 @@ import SpinWheel from "@/components/SpinWheel";
 import { STREAK_BONUS_MAX_DAYS, STREAK_BONUS_PER_DAY } from "@/components/StreakBanner";
 import WinBackCard from "@/components/WinBackCard";
 import { recordXpReason } from "@/components/XpGainPopup";
+import { useBoxDouble } from "@/hooks/useBoxDouble";
 import { BOX_DISPLAY, BOX_ODDS, BOX_TIERS } from "@/constants/prizeTypes";
 import { useAds } from "@/context/AdsContext";
 import { useApp, type ClaimBoxResult, type PrizeBoxState } from "@/context/AppContext";
@@ -209,8 +210,8 @@ export default function PrizeVaultModal({ visible, initialView = "boxes", onClos
   const onPagerSize = useCallback(() => {
     const idx = pendingIdx.current;
     if (idx === null) return;
-    pendingIdx.current = null;
     pagerRef.current?.scrollTo({ x: idx * cardWidth, animated: false });
+    if (idx === 0) pendingIdx.current = null;
   }, [cardWidth]);
 
   // The visible page is the source of truth: keep activeIndex (chevrons, Start button) in
@@ -219,6 +220,10 @@ export default function PrizeVaultModal({ visible, initialView = "boxes", onClos
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       const idx = Math.max(0, Math.min(BOX_TIERS.length - 1, Math.round(e.nativeEvent.contentOffset.x / cardWidth)));
       visibleIdx.current = idx;
+      if (pendingIdx.current !== null) {
+        if (idx !== pendingIdx.current) return; // initial scrollTo not applied yet
+        pendingIdx.current = null;
+      }
       // Ignore in-flight frames of an arrow/button jump so the index doesn't flicker back.
       if (targetIdx.current !== null && idx !== targetIdx.current) return;
       targetIdx.current = null;
@@ -234,6 +239,7 @@ export default function PrizeVaultModal({ visible, initialView = "boxes", onClos
       if (clamped === targetIdx.current) return; // double tap while already heading there
       settledIdx.current = clamped;
       targetIdx.current = clamped;
+      pendingIdx.current = null;
       setActiveIndex(clamped);
       pagerRef.current?.scrollTo({ x: clamped * cardWidth, animated: true });
     },
@@ -302,6 +308,8 @@ export default function PrizeVaultModal({ visible, initialView = "boxes", onClos
     },
     [claimBox]
   );
+
+  const doubleOffer = useBoxDouble(spinning, reward?.baseCredits ?? null);
 
   const closeWheel = useCallback(async () => {
     const tier = spinning;
@@ -395,10 +403,25 @@ export default function PrizeVaultModal({ visible, initialView = "boxes", onClos
 
   const showPopup = visible && !spinning;
 
+  // Re-sync the horizontal pager whenever the vault modal re-mounts (e.g. after SpinWheel closes
+  // or after switching back from Odds/Free Bet) so activeIndex never drifts from the visible slide.
+  useEffect(() => {
+    if (!showPopup || subView !== "boxes") return;
+    pendingIdx.current = activeIndex;
+    settledIdx.current = activeIndex;
+    targetIdx.current = null;
+    requestAnimationFrame(() => {
+      pagerRef.current?.scrollTo({ x: activeIndex * cardWidth, animated: false });
+      if (activeIndex === 0) pendingIdx.current = null;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showPopup, subView]);
+
   return (
     <>
+      {showPopup ? (
       <Modal
-        visible={showPopup}
+        visible
         transparent
         animationType="fade"
         onRequestClose={handleClose}
@@ -568,11 +591,21 @@ export default function PrizeVaultModal({ visible, initialView = "boxes", onClos
                   <ScrollView
                     ref={pagerRef}
                     horizontal
-                    pagingEnabled
+                    // Snap to exact slide widths: the pager is 2px narrower than a slide (card border),
+                    // so pagingEnabled drifted and stopped between boxes.
+                    snapToInterval={cardWidth}
+                    snapToAlignment="start"
+                    decelerationRate="fast"
+                    disableIntervalMomentum
+                    onScrollBeginDrag={() => {
+                      pendingIdx.current = null;
+                      targetIdx.current = null;
+                    }}
                     showsHorizontalScrollIndicator={false}
                     onMomentumScrollEnd={onMomentumEnd}
                     onScroll={onPagerScroll}
                     onContentSizeChange={onPagerSize}
+                    onLayout={onPagerSize}
                     scrollEventThrottle={16}
                     bounces={false}
                   >
@@ -595,7 +628,7 @@ export default function PrizeVaultModal({ visible, initialView = "boxes", onClos
                       accessibilityRole="button"
                       accessibilityLabel={`Previous box: ${BOX_DISPLAY[BOX_TIERS[activeIndex - 1]!].label}`}
                       hitSlop={10}
-                      onPress={() => jumpTo((targetIdx.current ?? visibleIdx.current) - 1)}
+                      onPress={() => jumpTo(activeIndex - 1)}
                       style={({ pressed }) => [styles.navArrow, styles.navArrowLeft, { opacity: pressed ? 0.65 : 1 }]}
                     >
                       <MaterialCommunityIcons name="chevron-left" size={20} color="rgba(255,255,255,0.88)" />
@@ -607,7 +640,7 @@ export default function PrizeVaultModal({ visible, initialView = "boxes", onClos
                       accessibilityRole="button"
                       accessibilityLabel={`Next box: ${BOX_DISPLAY[BOX_TIERS[activeIndex + 1]!].label}`}
                       hitSlop={10}
-                      onPress={() => jumpTo((targetIdx.current ?? visibleIdx.current) + 1)}
+                      onPress={() => jumpTo(activeIndex + 1)}
                       style={({ pressed }) => [styles.navArrow, styles.navArrowRight, { opacity: pressed ? 0.65 : 1 }]}
                     >
                       <MaterialCommunityIcons name="chevron-right" size={20} color="rgba(255,255,255,0.88)" />
@@ -714,6 +747,7 @@ export default function PrizeVaultModal({ visible, initialView = "boxes", onClos
         </View>
         <TourModalLayer />
       </Modal>
+      ) : null}
 
       {spinning ? (
         <SpinWheel
@@ -726,6 +760,7 @@ export default function PrizeVaultModal({ visible, initialView = "boxes", onClos
           streakDays={reward?.streakDays ?? 0}
           error={reward === null && !busy && !charging ? error : null}
           onClose={closeWheel}
+          doubleOffer={reward ? doubleOffer : null}
         />
       ) : null}
     </>
@@ -916,7 +951,7 @@ const styles = StyleSheet.create({
   },
   counterLabel: {
     color: "rgba(226, 232, 240, 0.62)",
-    fontSize: 10.5,
+    fontSize: 11,
     fontFamily: "Inter_700Bold",
     letterSpacing: 1.2,
     fontVariant: ["tabular-nums"],

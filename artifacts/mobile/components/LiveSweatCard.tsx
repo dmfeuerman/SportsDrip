@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
   tileFull: { width: "100%" },
   tileTop: { flexDirection: "row", alignItems: "center", gap: 6 },
   typePill: { borderRadius: 6, borderWidth: 1, paddingHorizontal: 6, paddingVertical: 2 },
-  typeText: { fontSize: 10, fontFamily: "Inter_800ExtraBold", letterSpacing: 0.5 },
+  typeText: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 0.5 },
   scoreRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 8 },
   score: { fontSize: 16, fontFamily: "Inter_800ExtraBold", fontVariant: ["tabular-nums"], flexShrink: 1 },
   clock: { fontSize: 11, fontFamily: "Inter_700Bold" },
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
   pick: { fontSize: 12, fontFamily: "Inter_700Bold", flexShrink: 1 },
   meta: { fontSize: 11, fontFamily: "Inter_600SemiBold", fontVariant: ["tabular-nums"] },
   pos: { flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 999, borderWidth: 1 },
-  posText: { fontSize: 10, letterSpacing: 0.6, fontFamily: "Inter_800ExtraBold" },
+  posText: { fontSize: 11, letterSpacing: 0.6, fontFamily: "Inter_800ExtraBold" },
   dots: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 5 },
   pageDot: { width: 6, height: 6, borderRadius: 3 },
 });

@@ -1,0 +1,30 @@
+appId: com.dmfeuerman.mobile
+name: C3 existing QA account sign in
+---
+- launchApp:
+    stopApp: false
+- tapOn: Email address
+- inputText: ${QA_EMAIL}
+- tapOn: Password
+- inputText: ${QA_PASSWORD}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Not Now|Home"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: Not Now
+    commands:
+      - tapOn: Not Now
+- extendedWaitUntil:
+    visible: "${QA_NAME}. Open your player card"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: Skip tutorial
+    timeout: 10000
+    optional: true
+- runFlow:
+    when:
+      visible: Skip tutorial
+    commands:
+      - tapOn: Skip tutorial

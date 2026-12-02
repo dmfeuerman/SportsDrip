@@ -38,7 +38,17 @@ export class Timestamp {
   }
 }
 
-const clone = <T>(v: T): T => (v === undefined ? v : structuredClone(v));
+/** Deep copy that keeps Timestamps as Timestamps (structuredClone drops the class). */
+function clone<T>(v: T): T {
+  if (v instanceof Timestamp) return new Timestamp(v.seconds, v.nanoseconds) as T;
+  if (Array.isArray(v)) return v.map((x) => clone(x)) as T;
+  if (v && typeof v === "object" && !(v instanceof Sentinel)) {
+    const out: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(v as Record<string, unknown>)) out[k] = clone(x);
+    return out as T;
+  }
+  return v;
+}
 
 function getPath(obj: unknown, path: string): unknown {
   let cur: unknown = obj;
@@ -199,6 +209,9 @@ export class DocRef {
   get id() {
     return this.path.split("/").pop()!;
   }
+  get parent() {
+    return new CollectionRef(this._db, this.path.split("/").slice(0, -1).join("/"));
+  }
   collection(id: string) {
     return new CollectionRef(this._db, `${this.path}/${id}`);
   }
@@ -286,6 +299,13 @@ export class Query {
 export class CollectionRef extends Query {
   constructor(db: FakeDb, public path: string) {
     super(db, { collection: path });
+  }
+  get id() {
+    return this.path.split("/").pop()!;
+  }
+  get parent(): DocRef | null {
+    const parts = this.path.split("/");
+    return parts.length > 1 ? new DocRef(this._db, parts.slice(0, -1).join("/")) : null;
   }
   doc(id?: string) {
     return new DocRef(this._db, `${this.path}/${id ?? `auto${++autoId}`}`);

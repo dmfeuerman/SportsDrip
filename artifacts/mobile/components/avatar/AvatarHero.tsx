@@ -7,6 +7,7 @@ import { ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } fr
 import { Pressable } from "@/components/fx/Tap";
 import Animated, { FadeIn, FadeOut, ZoomIn } from "react-native-reanimated";
 import AvatarDisplay from "@/components/AvatarDisplay";
+import { markHomeHeroReady } from "@/lib/avatar3d/stageHold";
 import type { StageInsets } from "@/components/avatar/AvatarStage";
 import { useBackdropCam, ZoomingBackdrop } from "@/components/avatar/AvatarBackdrop";
 import { Pill } from "@/components/ui";
@@ -181,6 +182,7 @@ export default function AvatarHero({
           insets={stageInsets}
           onTap={onTapCharacter}
           loadingSpinner={loadingSpinner}
+          onReady={markHomeHeroReady}
         />
       </View>
       </View>

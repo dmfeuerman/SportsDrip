@@ -1,0 +1,19 @@
+appId: com.dmfeuerman.mobile
+name: C3 late group rider denied and switch to creator
+---
+- launchApp:
+    stopApp: false
+- tapOn:
+    text: "Ride.*250.*"
+    retryTapIfNoChange: false
+- takeScreenshot: /Users/dylanfeuerman/Documents/School/new folder/sportdrip/docs/qa-runs/2026-11-25-device/screenshots/c3_late_ride_attempt
+- openLink: sportdrip://settings
+- scrollUntilVisible:
+    element: Sign Out
+    direction: DOWN
+    speed: 70
+- tapOn: Sign Out
+- tapOn: Sign Out
+- extendedWaitUntil:
+    visible: Email address
+    timeout: 20000

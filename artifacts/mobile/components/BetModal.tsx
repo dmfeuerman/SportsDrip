@@ -53,8 +53,10 @@ export interface BetWallet {
 
 /** League-only options on a slip. */
 export interface SlipExtras {
-  /** Lock of the Week (one per member per week, per league). */
+  /** Lock of the Week: retired, always false. */
   lock: boolean;
+  /** Send to league chat as a challenge: credits each side puts in (held from your balance now). Null: no challenge. */
+  challengeStake: number | null;
   /** Keep it off chat and hidden from the league until kickoff. */
   hidden: boolean;
 }
@@ -115,6 +117,15 @@ type Mode = "book" | "friend";
 
 const MIN_STAKE = 10;
 
+/**
+ * First-bet tutorial only: example leagues shown in "Pay with" so a new player
+ * sees what a league wallet looks like. Display-only, never selectable, never saved.
+ */
+const DEMO_LEAGUE_WALLETS: BetWallet[] = [
+  { id: "demo:sunday-sweats", label: "Sunday Sweats", balance: 1000, kind: "league" },
+  { id: "demo:office-picks", label: "Office Picks", balance: 2500, kind: "league" },
+];
+
 function pickWallet(wallets: BetWallet[], preferred?: string): string {
   return preferred && wallets.some((w) => w.id === preferred) ? preferred : wallets[0]?.id ?? "credits";
 }
@@ -168,7 +179,8 @@ export default function BetModal({
   useEffect(() => setBlocked(null), [amount]);
   const [walletId, setWalletId] = useState(() => pickWallet(wallets, defaultWallet));
   const [focused, setFocused] = useState(false);
-  const [lockPick, setLockPick] = useState(false);
+  const [toChat, setToChat] = useState(false);
+  const [chStake, setChStake] = useState(250);
   const [hidePick, setHidePick] = useState(false);
 
   // Friend mode
@@ -195,7 +207,8 @@ export default function BetModal({
       const initialWallet = pickWallet(wallets, defaultWallet);
       setWalletId(initialWallet);
       setAmount(tourPractice() || tourStake() != null ? "" : prefillStakeFor(wallets, initialWallet, defaultStake));
-      setLockPick(false);
+      setToChat(false);
+      setChStake(250);
       setHidePick(false);
       setMode(canChallenge && (challenge?.initial || unpriced) ? "friend" : "book");
       setFriendUid(challenge?.friendUid ?? null);
@@ -264,12 +277,15 @@ export default function BetModal({
   const isLeague = wallet?.kind === "league";
   const tint = isLeague ? c.league : c.primary;
   const unit = isLeague ? "tokens" : "credits";
-  const lockAlreadyUsed = isLeague && !!wallet && !!lockUsed?.[wallet.id];
+  // League challenges settle on who wins, so only winner (moneyline) picks can be sent.
+  const canLeagueChallenge = market === "ml" && !!game && !!side;
 
   const stake = Number.parseInt(amount, 10) || 0;
   const { tour: tourOn, step: tourStep } = useTourState();
   // First-bet tutorial: the stake is fixed; only its quick button works.
   const lockedStake = tourOn ? tourStake() : null;
+  // Tutorial: real wallets plus example leagues (only if the player isn't in a league yet).
+  const pickerWallets = lockedStake != null && !wallets.some((w) => w.kind === "league") ? [...wallets, ...DEMO_LEAGUE_WALLETS] : wallets;
   useEffect(() => {
     if (!visible || !tourOn) return;
     if (tourStake() != null && stake === tourStake()) Keyboard.dismiss();
@@ -315,7 +331,7 @@ export default function BetModal({
     buzz.tick();
     const keepTyping = inputRef.current?.isFocused() ?? false;
     setWalletId(id);
-    setLockPick(false);
+    setToChat(false);
     setAmount(prefillStakeFor(wallets, id));
     if (keepTyping) requestAnimationFrame(() => inputRef.current?.focus());
   }
@@ -342,8 +358,9 @@ export default function BetModal({
     rememberStake(wallet.id, stake);
     trackEvent("slip_confirmed", { wallet: wallet.id === "credits" ? "credits" : "league" });
     await onConfirm(stake, wallet.id, {
-      lock: isLeague && !lockAlreadyUsed ? lockPick : false,
-      hidden: isLeague ? hidePick : false,
+      lock: false,
+      challengeStake: isLeague && canLeagueChallenge && toChat && chStake >= 10 ? chStake : null,
+      hidden: isLeague && !(canLeagueChallenge && toChat) ? hidePick : false,
     });
   }
 
@@ -456,12 +473,13 @@ export default function BetModal({
           ]}
         />
 
-        <GlassModalSurface
-          id="betslip"
-          glowColor={friendMode ? c.accent : teamColor}
-          rimColor={c.alpha(friendMode ? c.accent : teamColor, 0.78)}
-          style={[styles.card, { width: cardWidth, maxHeight: maxCardHeight }]}
-        >
+        <TourTarget id="slip.card">
+          <GlassModalSurface
+            id="betslip"
+            glowColor={friendMode ? c.accent : teamColor}
+            rimColor={c.alpha(friendMode ? c.accent : teamColor, 0.78)}
+            style={[styles.card, { width: cardWidth, maxHeight: maxCardHeight }]}
+          >
           {/* Top utility bar */}
           <View style={styles.topBar}>
             <View style={styles.metaPill}>
@@ -590,14 +608,15 @@ export default function BetModal({
                 ) : null}
 
                 {/* Wallet Selector */}
-                {!friendMode && wallets.length > 1 && (
+                {!friendMode && pickerWallets.length > 1 && (
                   <TourTarget id="slip.wallets" style={{ gap: 6 }}>
                     <Text style={[styles.label, { color: isLeague ? c.league : c.mutedForeground }]}>
                       PAY WITH{isLeague ? " · LEAGUE TOKENS" : ""}
                     </Text>
                     <View style={styles.walletWrap}>
-                      {wallets.map((w) => {
+                      {pickerWallets.map((w) => {
                         const on = w.id === walletId;
+                        const demo = w.id.startsWith("demo:");
                         const wTint = w.kind === "league" ? c.league : c.primary;
                         return (
                           <Pressable
@@ -605,9 +624,9 @@ export default function BetModal({
                             accessibilityRole="radio"
                             accessibilityState={{ selected: on, disabled: submitting }}
                             accessibilityLabel={`${w.label}, ${w.balance.toLocaleString()} ${w.kind === "league" ? "league tokens" : "credits"} available`}
-                            disabled={submitting}
+                            disabled={submitting || demo}
                             onPress={() => selectWallet(w.id)}
-                            style={styles.walletBtnWrap}
+                            style={[styles.walletBtnWrap, demo ? { opacity: 0.75 } : null]}
                           >
                             <LiquidGlass
                               variant="tile"
@@ -734,22 +753,56 @@ export default function BetModal({
                 {/* League Extras */}
                 {!friendMode && isLeague && (
                   <LiquidGlass variant="tile" radius={16} contentStyle={styles.extrasBox}>
-                    <View style={styles.extraRow}>
-                      <MaterialCommunityIcons name="lock-check-outline" size={16} color={lockPick ? c.league : c.mutedForeground} />
-                      <View style={{ flex: 1 }}>
-                        <Text style={[styles.extraTitle, { color: c.foreground }]}>Lock of the Week</Text>
-                        <Text style={[styles.extraSub, { color: c.mutedForeground }]}>
-                          {lockAlreadyUsed ? "Already used this week" : "One per week · Lock leaderboard"}
-                        </Text>
-                      </View>
-                      <Switch
-                        value={lockPick && !lockAlreadyUsed}
-                        onValueChange={setLockPick}
-                        disabled={lockAlreadyUsed || busy}
-                        trackColor={{ false: c.border, true: c.league }}
-                      />
-                    </View>
-                    <View style={[styles.extraDivider, { backgroundColor: c.isDark ? "rgba(255,255,255,0.1)" : c.border }]} />
+                    {canLeagueChallenge ? (
+                      <>
+                        <View style={styles.extraRow}>
+                          <MaterialCommunityIcons name="sword-cross" size={16} color={toChat ? c.league : c.mutedForeground} />
+                          <View style={{ flex: 1 }}>
+                            <Text style={[styles.extraTitle, { color: c.foreground }]}>Send to Chat as Challenge</Text>
+                            <Text style={[styles.extraSub, { color: c.mutedForeground }]}>
+                              Dare the league to take the other side
+                            </Text>
+                          </View>
+                          <Switch
+                            value={toChat}
+                            onValueChange={(v) => {
+                              setToChat(v);
+                              if (v) setHidePick(false);
+                            }}
+                            disabled={busy}
+                            trackColor={{ false: c.border, true: c.league }}
+                          />
+                        </View>
+                        {toChat ? (
+                          <View style={{ gap: 8, paddingTop: 4 }}>
+                            <Text style={[styles.extraSub, { color: c.mutedForeground }]}>
+                              Your pick goes to the league chat as an open challenge. The first league-mate to take it gets the other team. You each put in{" "}
+                              <Text style={{ color: c.foreground, fontFamily: "Inter_700Bold" }}>{chStake.toLocaleString()} credits</Text>, winner takes{" "}
+                              <Text style={{ color: c.foreground, fontFamily: "Inter_700Bold" }}>{(chStake * 2).toLocaleString()}</Text>. Your {chStake.toLocaleString()} is held from your credits now and comes back if nobody takes it by kickoff or you withdraw it.
+                            </Text>
+                            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                              {[100, 250, 500, 1000, 2500].map((q) => {
+                                const on = q === chStake;
+                                return (
+                                  <Pressable
+                                    key={q}
+                                    accessibilityRole="radio"
+                                    accessibilityState={{ selected: on }}
+                                    onPress={() => setChStake(q)}
+                                    style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: on ? c.league : c.border, backgroundColor: on ? c.alpha(c.league, 0.2) : "transparent" }}
+                                  >
+                                    <Text style={[styles.extraSub, { color: on ? c.foreground : c.mutedForeground, fontFamily: "Inter_600SemiBold" }]}>{q.toLocaleString()}</Text>
+                                  </Pressable>
+                                );
+                              })}
+                            </View>
+                          </View>
+                        ) : null}
+                        {!toChat ? <View style={[styles.extraDivider, { backgroundColor: c.isDark ? "rgba(255,255,255,0.1)" : c.border }]} /> : null}
+                      </>
+                    ) : null}
+                    {/* A challenge is posted to chat, so it can't also be hidden. */}
+                    {!(canLeagueChallenge && toChat) ? (
                     <View style={styles.extraRow}>
                       <MaterialCommunityIcons name="eye-off-outline" size={16} color={hidePick ? c.league : c.mutedForeground} />
                       <View style={{ flex: 1 }}>
@@ -760,11 +813,15 @@ export default function BetModal({
                       </View>
                       <Switch
                         value={hidePick}
-                        onValueChange={setHidePick}
+                        onValueChange={(v) => {
+                          setHidePick(v);
+                          if (v) setToChat(false);
+                        }}
                         disabled={busy}
                         trackColor={{ false: c.border, true: c.league }}
                       />
                     </View>
+                    ) : null}
                   </LiquidGlass>
                 )}
 
@@ -910,7 +967,8 @@ export default function BetModal({
               </TourTarget>
             ) : null}
           </View>
-        </GlassModalSurface>
+          </GlassModalSurface>
+        </TourTarget>
       </KeyboardAvoidingView>
       <TourModalLayer />
     </Modal>
@@ -1012,7 +1070,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   marketPillText: {
-    fontSize: 10,
+    fontSize: 11,
     fontFamily: "Inter_800ExtraBold",
     letterSpacing: 0.9,
   },
@@ -1136,7 +1194,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   payoutKicker: {
-    fontSize: 10.5,
+    fontSize: 11,
     fontFamily: "Inter_800ExtraBold",
     letterSpacing: 0.9,
   },

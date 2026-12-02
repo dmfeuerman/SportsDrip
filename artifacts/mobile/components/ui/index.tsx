@@ -29,7 +29,7 @@ import { titleCase } from "@/lib/titleCase";
 export { titleCase };
 
 /**
- * On The House UI kit.
+ * House Money UI kit.
  *
  * Every screen was hand-rolling its own buttons, pills, headers and empty
  * states — forty StyleSheets with sizes that drifted a point or two apart and

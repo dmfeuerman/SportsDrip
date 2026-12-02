@@ -43,6 +43,7 @@ export const MOVE_LIBRARY: MoveInfo[] = [
   { id: "fist_pump", name: "Fist Pump", description: "A hop, arms in a V, then three big pumps.", icon: "arm-flex", rarity: "common", price: 0, seconds: 2.7 },
   { id: "two_step", name: "Two-Step", description: "Step, touch, step, touch — loose arms, easy groove.", icon: "shoe-sneaker", rarity: "common", price: 15000, seconds: 6 },
   { id: "hype_clap", name: "Hype Clap", description: "Bounce and clap, then take it over your head.", icon: "hand-clap", rarity: "common", price: 18000, seconds: 5 },
+  { id: "shiver", name: "Shiver", description: "Huddle up, teeth chattering, and shake it off.", icon: "snowflake", rarity: "common", price: 20000, seconds: 2.6 },
   { id: "shoulder_shimmy", name: "Shoulder Shimmy", description: "Low stance, fists up, shoulders popping on the beat.", icon: "music", rarity: "uncommon", price: 32000, seconds: 4.6 },
   { id: "raise_the_roof", name: "Raise the Roof", description: "Palms up and push it — every beat.", icon: "home-roof", rarity: "uncommon", price: 38000, seconds: 4.8 },
   { id: "the_dab", name: "The Dab", description: "Two bounces, hit it right, switch, hit it left.", icon: "lightning-bolt", rarity: "uncommon", price: 45000, seconds: 4.4 },

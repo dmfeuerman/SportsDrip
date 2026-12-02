@@ -18,7 +18,8 @@ exports.db = (0, firestore_1.getFirestore)();
 // Economy configuration. Single source of truth for anything that mints or
 // burns credits. Nothing here is readable or writable by the client.
 // ---------------------------------------------------------------------------
-exports.STARTING_BALANCE = 10_000;
+// export const STARTING_BALANCE = 10_000; // TEMP QA: uncomment to restore
+exports.STARTING_BALANCE = 10_000_000; // TEMP QA: 10 million for testing
 /** Items granted free at signup so a new user is never staring at a bare avatar. */
 exports.STARTER_ITEMS = ["tee_basic_white", "shorts_basic_navy", "shoes_basic_white"];
 exports.PRIZE_BOXES = {
@@ -62,7 +63,7 @@ exports.PRIZE_BOXES = {
  * artifacts/mobile/constants/ads.ts.
  */
 exports.AD_REWARD = {
-    credits: 100,
+    credits: 500,
     dailyLimit: 5,
     /** Must match the customData the app sets on the RewardedAd request. */
     customData: "credits",

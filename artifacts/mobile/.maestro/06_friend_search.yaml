@@ -1,0 +1,18 @@
+appId: com.dmfeuerman.mobile
+name: Friend search waits for results before "No one"
+---
+- launchApp
+- runFlow: _login.yaml
+- tapOn: "Leagues"
+- tapOn: "Friends"
+- tapOn: "Search by username"
+- inputText: "qa_fay"
+- assertNotVisible: "No one by that name"   # must not flash while searching
+- extendedWaitUntil:
+    visible: "QA Fay"
+    timeout: 10000
+- eraseText
+- inputText: "zz_nobody_zz"
+- extendedWaitUntil:
+    visible: "No one by that name"
+    timeout: 10000

@@ -76,6 +76,41 @@ export interface AvatarConfig {
   faceStyle?: FaceStyle;
   /** Base character asset id. Lets a future base ship without migrating anyone. */
   base?: string;
+  /** Tattoos by spot (TATTOO_SPOT_IDS): a design and an ink colour. Absent = none. */
+  tattoos?: Tattoos;
+}
+
+/* ── tattoos ── drawn on the skin by the renderer (lib/avatar3d/tattoos.ts) */
+export interface Tattoo {
+  design: string;
+  /** #RRGGBB */
+  ink: string;
+}
+export type Tattoos = Partial<Record<string, Tattoo>>;
+/** Where a tattoo can go. Limb spots also take the designs that wrap all the way round. */
+export const TATTOO_SPOT_IDS = ["forearmL", "forearmR", "upperArmL", "upperArmR", "chest", "neck", "calfL", "calfR"];
+export const TATTOO_LIMB_SPOTS = ["forearmL", "forearmR", "upperArmL", "upperArmR", "calfL", "calfR"];
+export const TATTOO_DESIGN_IDS = ["star", "heart", "bolt", "crown", "flame", "paw", "ball", "band", "tribal"];
+/** Bands that wrap round a limb: only on limb spots. */
+export const TATTOO_WRAP_DESIGNS = ["band", "tribal"];
+export const TATTOO_INKS = ["#1B1B1B", "#1F3A93", "#B71C1C", "#1B5E20", "#6A1B9A", "#E65100", "#00838F", "#C9A227"];
+
+/** A tattoo map as a valid one, in spot order (so equal looks compare equal), or undefined when empty or invalid. */
+export function cleanTattoos(v: unknown): Tattoos | undefined {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return undefined;
+  const x = v as Record<string, unknown>;
+  const out: Tattoos = {};
+  let n = 0;
+  for (const spot of TATTOO_SPOT_IDS) {
+    const t = x[spot] as Record<string, unknown> | undefined;
+    if (!t || typeof t !== "object") continue;
+    if (typeof t.design !== "string" || !TATTOO_DESIGN_IDS.includes(t.design)) continue;
+    if (TATTOO_WRAP_DESIGNS.includes(t.design) && !TATTOO_LIMB_SPOTS.includes(spot)) continue;
+    if (typeof t.ink !== "string" || !/^#[0-9a-f]{6}$/i.test(t.ink)) continue;
+    out[spot] = { design: t.design, ink: t.ink.toUpperCase() };
+    n++;
+  }
+  return n ? out : undefined;
 }
 
 export type Equipped = Partial<Record<Slot, string>>;
@@ -149,6 +184,11 @@ export const TEMPLATE_INFO: Record<string, TemplateInfo> = {
   hat_crown: { slot: "hat", hairMode: null, excludes: [], hides: [] },
   hat_headband: { slot: "hat", hairMode: "banded", excludes: [], hides: [] },
   eyewear_shades: { slot: "eyewear", hairMode: null, excludes: [], hides: [] },
+  eyewear_aviator: { slot: "eyewear", hairMode: null, excludes: [], hides: [] },
+  eyewear_round: { slot: "eyewear", hairMode: null, excludes: [], hides: [] },
+  eyewear_wayfarer: { slot: "eyewear", hairMode: null, excludes: [], hides: [] },
+  eyewear_shield: { slot: "eyewear", hairMode: null, excludes: [], hides: [] },
+  eyewear_cateye: { slot: "eyewear", hairMode: null, excludes: [], hides: [] },
   top_tee: { slot: "top", hairMode: null, excludes: [], hides: ["shoulders", "chest", "abdomen", "upperArms"] },
   top_longsleeve: { slot: "top", hairMode: null, excludes: [], hides: ["shoulders", "chest", "abdomen", "upperArms", "elbows"] },
   top_jersey: { slot: "top", hairMode: null, excludes: [], hides: [] },
@@ -177,6 +217,11 @@ export const TEMPLATE_INFO: Record<string, TemplateInfo> = {
   acc_chain_dogtag: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
   acc_chain_cuban: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
   acc_watch: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+  acc_watch_digital: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+  acc_watch_diver: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+  acc_watch_chrono: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+  acc_watch_dress: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+  acc_watch_rugged: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
   acc_bracelet: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
   acc_headphones: { slot: "accessory", hairMode: "banded", excludes: ["hat"], hides: [] },
 };
@@ -362,7 +407,13 @@ export function appearanceErrors(a: unknown): string[] {
   if (x.mouthShape !== undefined && !inList(x.mouthShape, MOUTH_SHAPE_IDS)) errs.push("mouthShape");
   if (x.faceStyle !== undefined && !inList(x.faceStyle, FACE_STYLE_IDS)) errs.push("faceStyle");
   if (x.base !== undefined && !inList(x.base, BASE_MODELS)) errs.push("base");
-  const known = ["height", "bodyType", "bodyFrame", "skinTone", "hairStyle", "hairColor", "faceShape", "eyeColor", "eyeShape", "eyebrows", "eyebrowColor", "facialHair", "facialHairColor", "noseShape", "mouthShape", "faceStyle", "base"];
+  if (x.tattoos !== undefined && x.tattoos !== null) {
+    const raw = x.tattoos as Record<string, unknown>;
+    const clean = cleanTattoos(raw);
+    const given = raw && typeof raw === "object" && !Array.isArray(raw) ? Object.keys(raw).length : -1;
+    if (given < 0 || given !== (clean ? Object.keys(clean).length : 0)) errs.push("tattoos");
+  }
+  const known = ["height", "bodyType", "bodyFrame", "skinTone", "hairStyle", "hairColor", "faceShape", "eyeColor", "eyeShape", "eyebrows", "eyebrowColor", "facialHair", "facialHairColor", "noseShape", "mouthShape", "faceStyle", "base", "tattoos"];
   for (const k of Object.keys(x)) if (!known.includes(k)) errs.push(k);
   return errs;
 }
@@ -377,6 +428,7 @@ export function sanitizeAppearance(a: unknown): AvatarConfig {
   const d = DEFAULT_AVATAR;
   const eyebrowColor = colorIn(x.eyebrowColor, HAIR_COLORS);
   const facialHairColor = colorIn(x.facialHairColor, HAIR_COLORS);
+  const tattoos = cleanTattoos(x.tattoos);
   return {
     height: unit(x.height) ?? d.height,
     bodyType: unit(x.bodyType) ?? d.bodyType,
@@ -398,5 +450,6 @@ export function sanitizeAppearance(a: unknown): AvatarConfig {
       const b = inList(x.base, BASE_MODELS) ?? DEFAULT_BASE;
       return LEGACY_BASE[b] ?? b;
     })(),
+    ...(tattoos ? { tattoos } : {}),
   };
 }

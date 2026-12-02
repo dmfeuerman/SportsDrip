@@ -146,7 +146,9 @@ export default function LeaguesScreen() {
           if (tourPractice()) {
             buzz.success();
             setShowCreate(false);
-            // The tutorial's next step opens the pretend league (app/tutorial-league.tsx).
+            // A local-only league on the real league screen; the tutorial's next steps tour it.
+            const { leagueId } = startLeague({ name, startingLeagueTokens, duration, sports, buyIn, prizeDistribution, bankLoanEnabled, bankInterestRate, bankInterestIntervalHours, mode, matchupsEnabled, matchupCadence, stimulusEnabled, bracketTemplateId, startsAt }, { practice: true });
+            router.push({ pathname: "/league/[id]", params: { id: leagueId, created: "1" } });
             tourEvent("league:created");
             return null;
           }
@@ -164,6 +166,11 @@ export default function LeaguesScreen() {
         initialCode={params.code}
         balance={balance}
         onClose={() => setShowJoin(false)}
+        isMember={(id) => leagues.some((l) => l.id === id)}
+        onOpen={(id) => {
+          setShowJoin(false);
+          router.push({ pathname: "/league/[id]", params: { id } });
+        }}
         onJoin={async (code, preview) => {
           const source = params.via === "link" ? "link" : params.via === "notification" ? "notification" : "code";
           if (preview) {

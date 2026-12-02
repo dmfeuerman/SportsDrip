@@ -29,6 +29,7 @@ export const MAX_LOADOUT = 4;
 export const DEFAULT_MOVE_LISTINGS: Record<string, { name: string; price: number }> = {
   two_step: { name: "Two-Step", price: 15000 },
   hype_clap: { name: "Hype Clap", price: 18000 },
+  shiver: { name: "Shiver", price: 20000 },
   shoulder_shimmy: { name: "Shoulder Shimmy", price: 32000 },
   raise_the_roof: { name: "Raise the Roof", price: 38000 },
   the_dab: { name: "The Dab", price: 45000 },

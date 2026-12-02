@@ -138,6 +138,8 @@ exports.resetPrizeBox = (0, https_1.onCall)({ region: "us-central1" }, async (re
         streakBonus: null,
         streakDays: null,
         claimedAt: null,
+        doubled: false,
+        doubledCredits: null,
         updatedAt: economy_1.FieldValue.serverTimestamp(),
     }, { merge: true });
     return { ok: true };

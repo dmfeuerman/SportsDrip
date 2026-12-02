@@ -69,6 +69,10 @@ export interface BetLockedInput {
   /** League wallet bets: offer "Post to league" after the stamp. */
   leagueId?: string;
   gameId?: string;
+  /** Moneyline side picked: enables the "take the other side" offer. */
+  side?: "home" | "away";
+  /** Sent to league chat as a challenge from the slip: don't offer to post it again. */
+  challengeSent?: boolean;
   /** Hide-until-kickoff picks are never offered for posting. */
   hidden?: boolean;
 }

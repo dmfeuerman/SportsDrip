@@ -2,8 +2,8 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { router, usePathname } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Image, Keyboard, Platform, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import Animated, { Easing, FadeIn, ZoomIn, useAnimatedStyle, useFrameCallback, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from "react-native-reanimated";
+import { Keyboard, Platform, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import Animated, { cancelAnimation, Easing, FadeIn, ZoomIn, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { Pressable } from "@/components/fx/Tap";
@@ -11,12 +11,16 @@ import TourMenu from "@/components/tour/TourMenu";
 import { useApp } from "@/context/AppContext";
 import { useCart } from "@/context/CartContext";
 import { useColors } from "@/hooks/useColors";
+import { useBreathe } from "@/hooks/useMotion";
 import { haptic as buzz } from "@/lib/motion";
 import { useOverlayTurn } from "@/lib/overlayTurns";
-import { endTour, getTarget, nextTourStep, popTourLayer, prevTourStep, pushTourLayer, startTour, tourDone, useTopTourLayer, useTourState, type TourCtx } from "@/lib/tour/store";
+import { endTour, skipTour, getTarget, nextTourStep, popTourLayer, prevTourStep, pushTourLayer, startTour, tourDone, useTopTourLayer, useTourState, type TourCtx } from "@/lib/tour/store";
 import * as api from "@/lib/api";
 import { CHARGE_MS } from "@/components/PrizeBox";
+import PrizeBoxArt, { PRIZE_BOX_THEME } from "@/components/PrizeBoxArt";
 import AvatarDisplay from "@/components/AvatarDisplay";
+import { coldStageSize, placeColdStage, stopColdStage, useColdStage } from "@/components/avatar/ColdStageHost";
+import { useHomeHeroReady } from "@/lib/avatar3d/stageHold";
 import { useCatalog } from "@/hooks/useCatalog";
 import { getFirstPick, setFirstPick } from "@/lib/settings";
 import { FIRST_BET_TOUR, STARTER_ITEMS, STARTER_TOUR } from "@/lib/tour/tours";
@@ -41,6 +45,26 @@ const SETTLE_MS = 500;
 /** The free 10-credit prize box is only for players who have never placed a bet (the server checks too). */
 const neverBet = (p: { stats?: { betsPlaced?: number } }, betCount: number) => betCount === 0 && (p.stats?.betsPlaced ?? 0) === 0;
 
+/**
+ * A player who isn't new (account over a day old, or past level 1) but hasn't
+ * done the first-run tutorials, e.g. after a reinstall: they may skip them.
+ * Brand-new players can't.
+ */
+function useReturningPlayer() {
+  const { profile } = useApp();
+  const created = (profile as { createdAt?: { seconds?: number } } | null)?.createdAt?.seconds;
+  const old = !!created && Date.now() / 1000 - created > 24 * 3600;
+  return old || (profile?.level ?? 1) > 1;
+}
+
+function SkipLink({ color }: { color: string }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Skip tutorial" hitSlop={10} onPress={skipTour}>
+      <Text style={[styles.end, { color }]}>Skip tutorial</Text>
+    </Pressable>
+  );
+}
+
 export default function TourHost() {
   const path = usePathname();
   const { tour, step, menu, ended } = useTourState();
@@ -61,10 +85,20 @@ export default function TourHost() {
   // bought, the first-bet tutorial follows — but only for an account that
   // hasn't had its tutorial prize box yet. Waits for the inventory to land.
   const autoChecked = useRef(false);
+  const heroUp = useHomeHeroReady();
+  const [heroWait, setHeroWait] = useState(0);
+  const homeSince = useRef(Date.now());
   const latest = useRef({ ctx, profile });
   latest.current = { ctx, profile };
   useEffect(() => {
     if (autoChecked.current || tour || !profile?.uid || !inventoryLoaded || path !== "/") return;
+    // No starter kit yet (a new player): the BRRRRR card goes up as soon as Home's own
+    // character has drawn (or after 10s, so it can never be held up for good).
+    const fresh = !STARTER_ITEMS.every((id) => ctx.owned.has(id));
+    if (fresh && !heroUp && Date.now() - homeSince.current < 10_000) {
+      const retry = setTimeout(() => setHeroWait((n) => n + 1), 500);
+      return () => clearTimeout(retry);
+    }
     const t = setTimeout(() => {
       autoChecked.current = true;
       const { ctx: now, profile: p } = latest.current;
@@ -77,9 +111,10 @@ export default function TourHost() {
           else startTour(FIRST_BET_TOUR, "/");
         });
       }
-    }, 2500);
+    }, fresh ? 3000 : 2500);
     return () => clearTimeout(t);
-  }, [tour, profile?.uid, inventoryLoaded, path]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tour, profile?.uid, inventoryLoaded, path, heroUp, heroWait]);
 
   // The starter kit tutorial hands straight on to the first bet.
   // Ending the first-bet tutorial before betting places the 10-credit bet for the player.
@@ -88,6 +123,7 @@ export default function TourHost() {
   useEffect(() => {
     if (!ended || ended.n === chained.current) return;
     chained.current = ended.n;
+    if (ended.skipped) return;
     if (ended.id === FIRST_BET_TOUR.id && !ended.finished && profile && neverBet(profile, ctx.betCount)) setAutoBet(true);
     if (ended.id === STARTER_TOUR.id && STARTER_ITEMS.every((id) => ctx.owned.has(id)) && profile && !profile.tutorialGiftAt && neverBet(profile, ctx.betCount)) {
       if (getFirstPick()) setTimeout(() => setAutoBet(true), 900);
@@ -115,8 +151,10 @@ export default function TourHost() {
   const layer = useTopTourLayer();
   const auto = tour?.id === FIRST_BET_TOUR.id || autoBet ? <AutoFirstBet run={autoBet} onDone={() => setAutoBet(false)} /> : null;
   if (!tour || !s) return <>{auto}{menu ? <TourMenu /> : null}</>;
-  if (!myTurn || layer) return auto;
-  return <>{auto}<TourOverlay /></>;
+  // A step can show the ? menu itself; its spotlight then draws inside the menu's modal.
+  const tourMenu = s.showMenu ? <TourMenu inTour /> : null;
+  if (!myTurn || layer) return <>{auto}{tourMenu}</>;
+  return <>{auto}{tourMenu}{tourMenu ? null : <TourOverlay />}</>;
 }
 
 /**
@@ -274,6 +312,7 @@ export function TourModalLayer() {
 
 /** The spotlight, glow and popup for the current step. */
 function TourOverlay() {
+  const returning = useReturningPlayer();
   const c = useColors();
   const { width: W, height: H } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -473,7 +512,9 @@ function TourOverlay() {
           <Text style={[styles.count, { color: c.primary }]}>
             {tour.title.toUpperCase()} · {step + 1}/{tour.steps.length}
           </Text>
-          {tour.hidden ? null : (
+          {tour.hidden ? (
+            returning ? <SkipLink color={c.mutedForeground} /> : null
+          ) : (
             <Pressable accessibilityRole="button" accessibilityLabel="End tutorial" hitSlop={10} onPress={() => endTour()}>
               <Text style={[styles.end, { color: c.mutedForeground }]}>End tutorial</Text>
             </Pressable>
@@ -565,7 +606,26 @@ function PressHint({ hole, below, color, fg, label }: { hole: Rect; below: boole
 
 function Scene({ scene, tourTitle, step, total }: { scene: "cold" | "prize" | "placed"; tourTitle: string; step: number; total: number }) {
   const firstRun = !!useTourState().tour?.hidden;
+  const returning = useReturningPlayer();
   const c = useColors();
+  // A card with a live character stays hidden (still loading underneath) until the character
+  // is drawn and already moving, so it never appears loading or mid-blend.
+  const needsAvatar = scene === "cold";
+  const [avatarUp, setAvatarUp] = useState(!needsAvatar);
+  const reveal = useSharedValue(needsAvatar ? 0 : 1);
+  useEffect(() => {
+    if (avatarUp) return;
+    const t = setTimeout(() => setAvatarUp(true), 8000); // never hold the tutorial forever
+    return () => clearTimeout(t);
+  }, [avatarUp]);
+  useEffect(() => {
+    if (!avatarUp) return;
+    reveal.value = withTiming(1, { duration: 160 });
+
+    if (needsAvatar) buzz.medium();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [avatarUp, reveal]);
+  const revealStyle = useAnimatedStyle(() => ({ opacity: reveal.value }));
   if (scene === "placed")
     return (
       <View style={[StyleSheet.absoluteFill, styles.sceneWrap, { backgroundColor: "rgba(4,10,24,0.92)" }]}>
@@ -573,26 +633,28 @@ function Scene({ scene, tourTitle, step, total }: { scene: "cold" | "prize" | "p
       </View>
     );
   return (
-    <View style={[StyleSheet.absoluteFill, styles.sceneWrap, { backgroundColor: "rgba(4,10,24,0.88)" }]}>
-      <Animated.View entering={FadeIn.duration(260)} style={[styles.sceneCard, { backgroundColor: c.elevated, borderColor: c.alpha(c.primary, 0.6) }]}>
+    <Animated.View style={[StyleSheet.absoluteFill, styles.sceneWrap, { backgroundColor: "rgba(4,10,24,0.88)" }, revealStyle]}>
+      <View style={[styles.sceneCard, { backgroundColor: c.elevated, borderColor: c.alpha(c.primary, 0.6) }]}>
         <View style={styles.row}>
           <Text style={[styles.count, { color: c.primary }]}>
             {tourTitle.toUpperCase()} · {step + 1}/{total}
           </Text>
-          {firstRun ? null : (
+          {firstRun ? (
+            returning ? <SkipLink color={c.mutedForeground} /> : null
+          ) : (
             <Pressable accessibilityRole="button" accessibilityLabel="End tutorial" hitSlop={10} onPress={() => endTour()}>
               <Text style={[styles.end, { color: c.mutedForeground }]}>End tutorial</Text>
             </Pressable>
           )}
         </View>
-        {scene === "cold" ? <ColdScene /> : <PrizeScene />}
-      </Animated.View>
-    </View>
+        {scene === "cold" ? <ColdScene onReady={() => setAvatarUp(true)} /> : <PrizeScene />}
+      </View>
+    </Animated.View>
   );
 }
 
 /** "BRRRRR" — the bare character shivering in the snow. */
-function ColdScene() {
+function ColdScene({ onReady }: { onReady: () => void }) {
   const c = useColors();
   const { profile } = useApp();
   const { byId } = useCatalog();
@@ -601,14 +663,28 @@ function ColdScene() {
   useEffect(() => {
     shake.value = withRepeat(withSequence(withTiming(1, { duration: 55 }), withTiming(-1, { duration: 55 })), -1, true);
     fall.value = withRepeat(withTiming(1, { duration: 2600, easing: Easing.linear }), -1, false);
-    buzz.medium();
   }, [shake, fall]);
-  // The character's own shiver (dances.ts), restarted before each run ends.
-  const [shiverMove, setShiverMove] = useState({ id: "shiver", n: 1 });
+  // The character's own shiver (dances.ts); it loops until the card closes.
+  const shiverMove = useMemo(() => ({ id: "shiver_loop", n: 1 }), []);
+  const pre = useColdStage();
+  const { width: W } = useWindowDimensions();
+  const boxSize = useMemo(() => coldStageSize(W), [W]);
+  const boxRef = useRef<React.ComponentRef<typeof View>>(null);
+  const placeBox = () => boxRef.current?.measureInWindow((x, y) => placeColdStage({ x, y }));
+  // The pre-built character reports ready on its own (often before the card even opens).
+  const readyRef = useRef(onReady);
+  readyRef.current = onReady;
   useEffect(() => {
-    const id = setInterval(() => setShiverMove((m) => ({ id: "shiver", n: m.n + 1 })), 11_000);
-    return () => clearInterval(id);
-  }, []);
+    if (pre.on && pre.ready) readyRef.current();
+  }, [pre.on, pre.ready]);
+  // Re-place after the card's layout settles; tear the stage down when the card closes.
+  useEffect(() => {
+    if (!pre.on) return;
+    const t = setTimeout(placeBox, 50);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pre.on]);
+  useEffect(() => () => stopColdStage(), []);
   const text = useAnimatedStyle(() => ({ transform: [{ translateX: -shake.value * 2 }, { translateY: shake.value }] }));
   const flakes = useAnimatedStyle(() => ({ transform: [{ translateY: fall.value * 260 - 40 }] }));
   return (
@@ -619,9 +695,14 @@ function ColdScene() {
             <MaterialCommunityIcons key={i} name="snowflake" size={f.s} color="#CFEAFF" style={{ position: "absolute", left: `${f.x}%`, top: f.y, opacity: 0.85 }} />
           ))}
         </Animated.View>
-        <View style={StyleSheet.absoluteFill}>
-          <AvatarDisplay avatar={profile?.avatar} equipped={{}} catalog={byId} size="lg" interactive={false} move={shiverMove} loadingSpinner />
-        </View>
+        {pre.on ? (
+          // Built since sign-up at the root (ColdStageHost): reserve its box and put it here.
+          <View ref={boxRef} collapsable={false} onLayout={placeBox} style={boxSize} />
+        ) : (
+          <View style={StyleSheet.absoluteFill}>
+            <AvatarDisplay avatar={profile?.avatar} equipped={{}} catalog={byId} size="lg" interactive={false} move={shiverMove} onReady={onReady} />
+          </View>
+        )}
       </View>
       <Animated.Text style={[styles.brr, { color: "#9AD4FF" }, text]}>BRRRRR</Animated.Text>
       <Text style={[styles.title, { color: c.foreground, textAlign: "center" }]}>You must be cold. Let's buy some clothes.</Text>
@@ -688,63 +769,78 @@ function CountUp({ to, color }: { to: number; color: string }) {
 
 function PrizeScene() {
   const c = useColors();
+  const reduced = useReducedMotion();
+  const theme = PRIZE_BOX_THEME.gold;
   const [phase, setPhase] = useState<"closed" | "opening" | "open" | "error" | "ineligible">("closed");
   const [credits, setCredits] = useState(0);
-  const bob = useSharedValue(0);
-  const burst = useSharedValue(0);
+  const idle = phase === "closed" || phase === "error";
+  const breathe = useBreathe(idle, 1700);
+  const pulse = useBreathe(phase === "opening", 900);
+  const rattle = useSharedValue(0);
+  const scale = useSharedValue(1);
   const glow = useSharedValue(0);
+
   useEffect(() => {
-    bob.value = withRepeat(withSequence(withTiming(-8, { duration: 500 }), withTiming(0, { duration: 500 })), -1);
     glow.value = withRepeat(withTiming(1, { duration: 1400, easing: Easing.inOut(Easing.quad) }), -1, true);
-  }, [bob, glow]);
-  // Same open as the Home prize boxes: a rattle that builds over CHARGE_MS with
-  // escalating haptic ticks, then the lid bursts.
-  const charge = useSharedValue(0);
-  const wob = useSharedValue(0);
-  const rattle = useFrameCallback((f) => {
-    wob.value += (f.timeSincePreviousFrame ?? 16) * (0.045 + 0.06 * charge.value);
-  }, false);
+  }, [glow]);
+
+  // Same opening rattle as SpinWheel's ChargingBox: snappy escalating left-right shakes
+  // over a pulsing radial glass energy ring, then a spring pop on reveal.
   useEffect(() => {
-    if (phase !== "opening") {
-      rattle.setActive(false);
-      charge.value = withTiming(0, { duration: 150 });
-      if (phase === "open") burst.value = withSequence(withTiming(1.35, { duration: 160 }), withSpring(1.1, { damping: 7 }));
-      return;
+    if (phase === "opening") {
+      scale.value = withSequence(withTiming(0.88, { duration: 80 }), withSpring(1.06, { damping: 11, stiffness: 170 }));
+      if (reduced) return;
+      let alive = true;
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      const t0 = Date.now();
+      const step = () => {
+        if (!alive) return;
+        const k = Math.min(1, (Date.now() - t0) / CHARGE_MS);
+        const amp = 4 + 14 * k;
+        rattle.value = withSequence(
+          withTiming(amp, { duration: 45 }),
+          withTiming(-amp, { duration: 90 }),
+          withTiming(0, { duration: 45 })
+        );
+        if (k > 0.4) buzz.tick();
+        timer = setTimeout(step, 190 - 90 * k);
+      };
+      step();
+      return () => {
+        alive = false;
+        if (timer) clearTimeout(timer);
+        cancelAnimation(rattle);
+      };
     }
-    charge.value = 0;
-    charge.value = withTiming(1, { duration: CHARGE_MS, easing: Easing.in(Easing.quad) });
-    rattle.setActive(true);
-    let t = 0;
-    let timer: ReturnType<typeof setTimeout>;
-    const step = () => {
-      const k = Math.min(1, t / CHARGE_MS);
-      (k > 0.75 ? buzz.heavy : k > 0.4 ? buzz.medium : buzz.light)();
-      const gap = 210 - 160 * k;
-      t += gap;
-      if (t < CHARGE_MS + 400) timer = setTimeout(step, gap);
-    };
-    step();
-    return () => {
-      clearTimeout(timer);
-      rattle.setActive(false);
-    };
-  }, [phase, charge, rattle, burst]);
-  const box = useAnimatedStyle(() => {
-    const amp = 2 + 11 * charge.value;
-    return {
-      transform: [
-        { translateY: phase === "closed" ? bob.value : 0 },
-        { translateX: Math.sin(wob.value * 1.7) * amp * 0.35 * charge.value },
-        { rotate: `${Math.sin(wob.value) * amp * (charge.value > 0.01 ? 1 : 0)}deg` },
-        { scale: phase === "open" ? burst.value : 1 + 0.12 * charge.value },
-      ],
-    };
-  });
-  const halo = useAnimatedStyle(() => ({
-    opacity: phase === "opening" ? 0.25 + 0.6 * charge.value : 0,
-    transform: [{ scale: 0.9 + 0.6 * charge.value }],
+    cancelAnimation(rattle);
+    rattle.value = withTiming(0, { duration: 150 });
+    if (phase === "open") {
+      scale.value = withSequence(withTiming(1.24, { duration: 160 }), withSpring(1.05, { damping: 8 }));
+    } else {
+      scale.value = withTiming(1, { duration: 150 });
+    }
+  }, [phase, reduced, rattle, scale]);
+
+  const box = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: idle ? -5 * breathe.value : 0 },
+      { scale: idle ? 1 + 0.03 * breathe.value : scale.value },
+      { rotate: `${rattle.value}deg` },
+    ],
   }));
-  const rays = useAnimatedStyle(() => ({ opacity: phase === "open" ? 0.35 + glow.value * 0.4 : 0, transform: [{ rotate: `${glow.value * 90}deg` }, { scale: 1 + glow.value * 0.15 }] }));
+  const idleHalo = useAnimatedStyle(() => ({
+    opacity: idle ? 0.34 + 0.28 * breathe.value : 0,
+    transform: [{ scale: 0.94 + 0.16 * breathe.value }],
+  }));
+  const chargeRing = useAnimatedStyle(() => ({
+    opacity: phase === "opening" ? 0.25 + 0.35 * pulse.value : 0,
+    transform: [{ scale: 0.92 + 0.22 * pulse.value }],
+  }));
+  const rays = useAnimatedStyle(() => ({
+    opacity: phase === "open" ? 0.35 + glow.value * 0.4 : 0,
+    transform: [{ rotate: `${glow.value * 90}deg` }, { scale: 1 + glow.value * 0.15 }],
+  }));
+
   const open = async () => {
     if (phase !== "closed" && phase !== "error") return;
     setPhase("opening");
@@ -764,11 +860,17 @@ function PrizeScene() {
     <View style={{ gap: 12, alignItems: "center" }}>
       <View style={styles.giftStage}>
         <Animated.View pointerEvents="none" style={[styles.rays, { backgroundColor: c.alpha(c.primary, 0.25) }, rays]} />
-        <Animated.View pointerEvents="none" style={[styles.rays, { borderRadius: 110, backgroundColor: c.alpha("#FFD54A", 0.35) }, halo]} />
+        <Animated.View pointerEvents="none" style={[styles.giftHalo, { backgroundColor: theme.glow }, idleHalo]} />
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.chargeRing, { borderColor: theme.accent, backgroundColor: theme.glow + "22" }, chargeRing]}
+        />
         {phase === "open" && credits ? COINS.map((k, i) => <Coin key={i} {...k} color={i % 2 ? c.primary : "#FFD54A"} />) : null}
-        <Animated.View style={[styles.giftBox, box]}>
-          <Image source={require("@/assets/images/starter-chest.png")} style={styles.chestImg} resizeMode="contain" />
-        </Animated.View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Open free bet box" disabled={!idle} onPress={open}>
+          <Animated.View style={box}>
+            <PrizeBoxArt tier="gold" size={156} />
+          </Animated.View>
+        </Pressable>
       </View>
       {phase === "open" ? (
         credits ? (
@@ -786,8 +888,8 @@ function PrizeScene() {
           : phase === "error"
             ? "Couldn't open it — check your connection and try again."
             : phase === "ineligible"
-              ? "This chest is only for players who haven't placed a bet yet."
-            : "Tap the chest to open it — your first bet is on the house."}
+              ? "This box is only for players who haven't placed a bet yet."
+              : "Tap the box to open it — your first bet is on the house."}
       </Text>
       <Pressable
         accessibilityRole="button"
@@ -830,6 +932,6 @@ const styles = StyleSheet.create({
   placedWin: { fontSize: 15, fontFamily: "Inter_800ExtraBold" },
   giftStage: { width: "100%", height: 200, alignItems: "center", justifyContent: "center" },
   rays: { position: "absolute", width: 220, height: 220, borderRadius: 40 },
-  giftBox: { width: 150, height: 150, borderRadius: 28, borderWidth: 2, alignItems: "center", justifyContent: "center" },
-  chestImg: { width: 150, height: 150 },
+  giftHalo: { position: "absolute", width: 120, height: 120, borderRadius: 60 },
+  chargeRing: { position: "absolute", width: 168, height: 168, borderRadius: 84, borderWidth: 1.5 },
 });

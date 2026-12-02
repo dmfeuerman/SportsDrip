@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, Modal, Platform, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, ActivityIndicator, Modal, Platform, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/fx/Tap";
 import Animated, {
   cancelAnimation,
@@ -63,6 +63,8 @@ interface Props {
   onClose: () => void;
   /** Opening: the box rattles in the middle of the overlay until the server's result is in. */
   charging?: boolean;
+  /** Watch-a-video-to-double offer shown on the reveal, above Collect. */
+  doubleOffer?: { label: string; bonusCredits?: number; doubled?: boolean; disabled: boolean; loading: boolean; onPress?: () => void; note?: string | null } | null;
 }
 
 const SIZE = 296;
@@ -107,6 +109,7 @@ export default function SpinWheel({
   streakDays = 0,
   error,
   onClose,
+  doubleOffer,
   charging = false,
 }: Props) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
@@ -553,41 +556,119 @@ export default function SpinWheel({
                 style={[
                   styles.prize,
                   {
-                    borderColor: look.color + "77",
-                    shadowColor: look.color,
-                    backgroundColor: "rgba(255, 255, 255, 0.06)",
+                    borderColor: doubleOffer?.doubled ? "#C084FC" : look.color + "77",
+                    shadowColor: doubleOffer?.doubled ? "#A855F7" : look.color,
+                    backgroundColor: doubleOffer?.doubled ? "rgba(168, 85, 247, 0.14)" : "rgba(255, 255, 255, 0.06)",
                   },
                 ]}
               >
-                <Text style={styles.prizeLabel}>YOU WON</Text>
+                <View style={styles.prizeLabelRow}>
+                  <Text style={styles.prizeLabel}>{doubleOffer?.doubled ? "2X VIDEO DOUBLED" : "YOU WON"}</Text>
+                  {doubleOffer?.doubled ? (
+                    <View style={styles.doubledTag}>
+                      <Text style={styles.doubledTagText}>2X</Text>
+                    </View>
+                  ) : null}
+                </View>
                 <View style={styles.prizeRow}>
-                  <MaterialCommunityIcons name="lightning-bolt" size={34} color={theme.accent} />
+                  <MaterialCommunityIcons name="lightning-bolt" size={34} color={doubleOffer?.doubled ? "#E9D5FF" : theme.accent} />
                   <RollingNumber
-                    value={shown}
+                    value={shown + (doubleOffer?.doubled ? (doubleOffer.bonusCredits ?? 0) : 0)}
                     style={styles.prizeValue}
                     duration={1100}
                     flash={false}
                     haptics
-                    accessibilityLabel={`${rewardCredits.toLocaleString()} credits`}
+                    accessibilityLabel={`${(rewardCredits + (doubleOffer?.doubled ? (doubleOffer.bonusCredits ?? 0) : 0)).toLocaleString()} credits`}
                   />
                 </View>
-                {streakBonus > 0 ? (
+                {streakBonus > 0 || doubleOffer?.doubled ? (
                   <View style={styles.bonusBreakdown}>
                     <Text style={styles.bonusBase}>
                       {(baseCredits ?? rewardCredits - streakBonus).toLocaleString()} box
                     </Text>
-                    <Text style={styles.bonusPlus}>+</Text>
-                    <View style={styles.bonusPill}>
-                      <MaterialCommunityIcons name="fire" size={14} color="#FF8A3D" />
-                      <Text style={styles.bonusPillText}>
-                        +{streakBonus.toLocaleString()} streak{streakDays > 0 ? ` (${streakDays}d)` : ""}
-                      </Text>
-                    </View>
+                    {streakBonus > 0 ? (
+                      <>
+                        <Text style={styles.bonusPlus}>+</Text>
+                        <View style={styles.bonusPill}>
+                          <MaterialCommunityIcons name="fire" size={14} color="#FF8A3D" />
+                          <Text style={styles.bonusPillText}>
+                            +{streakBonus.toLocaleString()} streak{streakDays > 0 ? ` (${streakDays}d)` : ""}
+                          </Text>
+                        </View>
+                      </>
+                    ) : null}
+                    {doubleOffer?.doubled && doubleOffer.bonusCredits ? (
+                      <>
+                        <Text style={styles.bonusPlus}>+</Text>
+                        <View style={styles.videoBonusPill}>
+                          <MaterialCommunityIcons name="play-circle" size={14} color="#E9D5FF" />
+                          <Text style={styles.videoBonusPillText}>
+                            +{doubleOffer.bonusCredits.toLocaleString()} 2X video
+                          </Text>
+                        </View>
+                      </>
+                    ) : null}
                   </View>
                 ) : null}
                 <Text style={styles.prizeNote}>credits · added to your balance</Text>
               </Animated.View>
 
+              {doubleOffer ? (
+                <Animated.View entering={FadeIn.delay(400)} style={{ alignSelf: "stretch", gap: 6 }}>
+                  <PressableScale
+                    accessibilityRole="button"
+                    accessibilityLabel={doubleOffer.label}
+                    accessibilityState={{ disabled: doubleOffer.disabled, busy: doubleOffer.loading }}
+                    scaleTo={0.96}
+                    disabled={doubleOffer.disabled}
+                    onPress={doubleOffer.onPress}
+                    style={[
+                      styles.doubleCard,
+                      doubleOffer.doubled ? styles.doubleCardDone : null,
+                      doubleOffer.disabled && !doubleOffer.doubled ? { opacity: 0.65 } : null,
+                    ]}
+                  >
+                    <LinearGradient
+                      colors={
+                        doubleOffer.doubled
+                          ? ["rgba(34, 197, 94, 0.28)", "rgba(16, 185, 129, 0.14)"]
+                          : ["rgba(168, 85, 247, 0.42)", "rgba(59, 130, 246, 0.28)", "rgba(250, 204, 21, 0.22)"]
+                      }
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                      style={StyleSheet.absoluteFill}
+                    />
+                    {!doubleOffer.disabled && !doubleOffer.doubled ? <Shimmer color="#FDE047" intensity={0.35} every={1900} /> : null}
+                    <View style={[styles.doubleBadge, doubleOffer.doubled ? styles.doubleBadgeDone : null]}>
+                      <Text style={[styles.doubleBadgeText, doubleOffer.doubled ? styles.doubleBadgeTextDone : null]}>
+                        {doubleOffer.doubled ? "✓ 2X" : "2X"}
+                      </Text>
+                    </View>
+                    <View style={styles.doubleCopy}>
+                      <Text style={styles.doubleTitle} numberOfLines={1}>
+                        {doubleOffer.label}
+                      </Text>
+                      {!doubleOffer.doubled && doubleOffer.bonusCredits ? (
+                        <Text style={styles.doubleSub} numberOfLines={1}>
+                          Bonus +{doubleOffer.bonusCredits.toLocaleString()} extra credits
+                        </Text>
+                      ) : null}
+                    </View>
+                    <View style={[styles.doublePlay, doubleOffer.doubled ? styles.doublePlayDone : null]}>
+                      {doubleOffer.loading ? (
+                        <ActivityIndicator size="small" color="#FFFFFF" />
+                      ) : (
+                        <MaterialCommunityIcons
+                          name={doubleOffer.doubled ? "check-bold" : "play"}
+                          size={18}
+                          color={doubleOffer.doubled ? "#052E16" : "#FFFFFF"}
+                        />
+                      )}
+                    </View>
+                  </PressableScale>
+                  {doubleOffer.note ? <Text style={[styles.prizeNote, { textAlign: "center" }]}>{doubleOffer.note}</Text> : null}
+                </Animated.View>
+              ) : null}
               <Animated.View entering={FadeIn.delay(450)} style={{ alignSelf: "stretch" }}>
                 <PressableScale
                   accessibilityRole="button"
@@ -769,7 +850,83 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 },
     elevation: 10,
   },
+  prizeLabelRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   prizeLabel: { color: "rgba(226, 232, 240, 0.68)", fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 1.4 },
+  doubledTag: { backgroundColor: "#A855F7", paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999 },
+  doubledTagText: { color: "#FFFFFF", fontSize: 10, fontFamily: "Inter_900Black", letterSpacing: 0.6 },
+  videoBonusPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: "rgba(168, 85, 247, 0.24)",
+    borderWidth: 1,
+    borderColor: "rgba(192, 132, 252, 0.65)",
+  },
+  videoBonusPillText: { color: "#E9D5FF", fontSize: 12, fontFamily: "Inter_800ExtraBold", fontVariant: ["tabular-nums"] },
+  doubleCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: "rgba(192, 132, 252, 0.78)",
+    backgroundColor: "rgba(30, 20, 52, 0.82)",
+    overflow: "hidden",
+  },
+  doubleCardDone: {
+    borderColor: "rgba(74, 222, 128, 0.72)",
+    backgroundColor: "rgba(12, 36, 24, 0.82)",
+  },
+  doubleBadge: {
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 10,
+    backgroundColor: "#FACC15",
+  },
+  doubleBadgeDone: {
+    backgroundColor: "#4ADE80",
+  },
+  doubleBadgeText: {
+    color: "#1E1033",
+    fontSize: 13,
+    fontFamily: "Inter_900Black",
+    letterSpacing: 0.4,
+  },
+  doubleBadgeTextDone: {
+    color: "#052E16",
+  },
+  doubleCopy: {
+    flex: 1,
+    gap: 1,
+  },
+  doubleTitle: {
+    color: "#FFFFFF",
+    fontSize: 14.5,
+    fontFamily: "Inter_800ExtraBold",
+    letterSpacing: -0.2,
+  },
+  doubleSub: {
+    color: "#FDE047",
+    fontSize: 12,
+    fontFamily: "Inter_700Bold",
+    fontVariant: ["tabular-nums"],
+  },
+  doublePlay: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: "rgba(168, 85, 247, 0.85)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  doublePlayDone: {
+    backgroundColor: "#4ADE80",
+  },
   prizeRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   prizeValue: { color: "#FFFFFF", fontSize: 46, fontFamily: "Inter_900Black", letterSpacing: -1.5, fontVariant: ["tabular-nums"] },
   bonusBreakdown: { flexDirection: "row", alignItems: "center", justifyContent: "center", flexWrap: "wrap", gap: 6, marginTop: 4, marginBottom: 2 },

@@ -18,6 +18,7 @@ import * as api from "@/lib/api";
 import { newIdempotencyKey } from "@/lib/api";
 import { openGameCenter } from "@/lib/gameCenter";
 import { quoteMarket, weekKey, type Market, type Selection } from "@/lib/markets";
+import { useTourState } from "@/lib/tour/store";
 import type { Game, Side } from "@/types/game";
 
 /**
@@ -68,6 +69,19 @@ export default function GameQuickView({
   }, [gameId]);
 
   const [showDetail, setShowDetail] = useState(true);
+  // A tutorial ended while this was open: close it (see games.tsx).
+  const { ended: tourEnded } = useTourState();
+  const lastEnded = useRef(tourEnded?.n ?? 0);
+  useEffect(() => {
+    const n = tourEnded?.n ?? 0;
+    if (n === lastEnded.current) return;
+    lastEnded.current = n;
+    if (gameId) {
+      setPending(null);
+      onClose();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tourEnded]);
   const [pending, setPending] = useState<{
     game: Game;
     side: Side;
@@ -270,8 +284,16 @@ export default function GameQuickView({
           walletLabel: w?.label,
           leagueId: walletId === "credits" ? undefined : walletId,
           gameId: pending.game.id,
+          side: Q.market === "ml" ? (quote.side ?? pending.side) : undefined,
+          challengeSent: !!extras.challengeStake,
           hidden: !!extras.hidden,
         });
+        if (extras.challengeStake && walletId !== "credits" && Q.market === "ml") {
+          const chSide = quote.side ?? pending.side;
+          void api
+            .postSideOffer({ leagueId: walletId, gameId: pending.game.id, side: chSide, stake: extras.challengeStake, idempotencyKey: api.newIdempotencyKey() })
+            .catch((e) => show({ id: `ch_fail_${pending.key}`, kind: "warning", title: "Challenge not sent", body: api.friendlyError(e) }));
+        }
       }
       setPending(null);
       onClose();

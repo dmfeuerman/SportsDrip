@@ -11,13 +11,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Redirect, router, Stack, useGlobalSearchParams, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import AppWalkthroughModal from "@/components/AppWalkthroughModal";
 import TourHost from "@/components/tour/TourHost";
+import ColdStageHost from "@/components/avatar/ColdStageHost";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import HouseLogo, { BRAND } from "@/components/brand/HouseLogo";
 import ConnectionGate from "@/components/ConnectionGate";
@@ -75,9 +76,9 @@ function useReferralLinkCode(): string | null {
 }
 
 function AppShell() {
-  const { profile, ready, needsOnboarding } = useApp();
+  const { profile, ready, needsOnboarding, inventory } = useApp();
   const { byId: catalog, loading: catalogLoading } = useCatalog();
-  const avatarReady = useAvatarGate(profile?.avatar, profile?.equipped, catalog, catalogLoading, ready);
+  const avatarReady = useAvatarGate(profile?.avatar, profile?.equipped, catalog, catalogLoading, ready, inventory);
   const segments = useSegments();
   const colors = useColors();
   const linkCode = useInviteLinkCode();
@@ -132,7 +133,7 @@ function AppShell() {
   return (
     <View style={{ flex: 1 }}>
     <LeagueProvider uid={uid}>
-      <NotificationProvider uid={uid} promptForPush={false}>
+      <NotificationProvider uid={uid} promptForPush={bootDone}>
         <ChallengeProvider uid={uid}>
           <AdsProvider uid={uid} active={!!uid && !needsOnboarding}>
             <CartProvider>
@@ -143,7 +144,7 @@ function AppShell() {
                   {/* No swipe-from-the-edge back: screens close only with their own buttons. */}
                   <Stack screenOptions={{ headerShown: false, gestureEnabled: false, fullScreenGestureEnabled: false, contentStyle: { backgroundColor: colors.background } }}>
                     <Stack.Screen name="login" options={{ headerShown: false, animation: "fade" }} />
-                    <Stack.Screen name="onboarding" options={{ headerShown: false, animation: "fade" }} />
+                    <Stack.Screen name="onboarding" options={{ headerShown: false, animation: "fade", gestureEnabled: false }} />
                     <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
                     <Stack.Screen name="messages" dangerouslySingular options={{ animation: "slide_from_right" }} />
                     <Stack.Screen name="bets" dangerouslySingular />
@@ -178,6 +179,7 @@ function AppShell() {
                   <ToastHost />
                   {uid && bootDone ? <GlobalHosts /> : null}
                   {uid && inMainApp ? <TourHost /> : null}
+                  {uid ? <ColdStageHost /> : null}
                   {uid && inMainApp ? <TermsGate /> : null}
                 </ChatProvider>
               </ParlayProvider>
@@ -197,11 +199,12 @@ function AppShell() {
   );
 }
 
+const SPLASH_IMAGE = require("@/assets/images/splash.png");
+
 function Splash() {
   return (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: BRAND.deepFelt }}>
-      <HouseLogo size={128} variant="dark" />
-      <ActivityIndicator color={BRAND.gold} style={{ marginTop: 32 }} />
+    <View style={{ flex: 1, backgroundColor: "#041610" }}>
+      <Image source={SPLASH_IMAGE} style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%" }} resizeMode="cover" />
     </View>
   );
 }
@@ -252,7 +255,13 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    if (fontsLoaded || fontError) SplashScreen.hideAsync();
+    if (!fontsLoaded && !fontError) return;
+    // BootScreen hides the native splash as soon as its identical background image loads;
+    // this fallback ensures it never stays up if BootScreen is skipped.
+    const t = setTimeout(() => {
+      void SplashScreen.hideAsync().catch(() => {});
+    }, 600);
+    return () => clearTimeout(t);
   }, [fontsLoaded, fontError]);
 
   if (!fontsLoaded && !fontError) return null;

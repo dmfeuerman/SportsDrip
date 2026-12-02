@@ -1239,7 +1239,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   fieldHeaderRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  fieldLabel: { fontSize: 10, fontFamily: "Inter_800ExtraBold", letterSpacing: 1 },
+  fieldLabel: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 1 },
   fieldHint: { fontSize: 11, fontFamily: "Inter_500Medium" },
   presetRow: { flexDirection: "row", gap: 6 },
   presetChip: {

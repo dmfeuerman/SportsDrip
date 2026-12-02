@@ -100,7 +100,9 @@ export default function CharacterDesigner({ avatar, onChange, catalog, displayNa
   const advance = (i: number) => {
     const next = i + 1 < steps.length ? i + 1 : "finale";
     // A different move every gap; the library ends on Champion Spin, saved for the finale.
-    const m = next === "finale" ? MOVE_LIBRARY[MOVE_LIBRARY.length - 1]! : MOVE_LIBRARY[i % (MOVE_LIBRARY.length - 1)]!;
+    // Celebrations only (no Shiver); the library ends on Champion Spin, saved for the finale.
+    const party = MOVE_LIBRARY.filter((x) => x.id !== "shiver");
+    const m = next === "finale" ? party[party.length - 1]! : party[i % (party.length - 1)]!;
     buzz.success();
     setMove({ id: m.id, n: ++moveN.current });
     if (next === "finale") {
@@ -129,13 +131,14 @@ export default function CharacterDesigner({ avatar, onChange, catalog, displayNa
           accessibilityRole="button"
           accessibilityLabel="Back"
           hitSlop={12}
-          disabled={phase.kind === "dance"}
+          disabled={phase.kind === "dance" || submitting}
           onPress={() => {
+            if (submitting) return;
             if (phase.kind === "finale") setPhase({ kind: "edit", i: steps.length - 1 });
             else if (phase.kind === "edit" && phase.i > 0) setPhase({ kind: "edit", i: phase.i - 1 });
             else if (phase.kind === "edit") onExit();
           }}
-          style={{ opacity: phase.kind === "dance" ? 0.3 : 1 }}
+          style={{ opacity: submitting ? 0 : phase.kind === "dance" ? 0.3 : 1 }}
         >
           <MaterialCommunityIcons name="arrow-left" size={24} color={c.foreground} />
         </Pressable>
@@ -209,9 +212,9 @@ export default function CharacterDesigner({ avatar, onChange, catalog, displayNa
               <Swatches label={step.color.label} options={step.color.options} value={String(avatar[step.color.key] ?? step.color.fallback)} onChange={(v) => set(step.color!.key, v)} />
             ) : null}
             <Button
-              label={picked.has(step.key) ? (phase.i + 1 < steps.length ? `Next: ${steps[phase.i + 1]!.title}` : "Finish") : "Make a pick"}
-              icon={picked.has(step.key) ? "arrow-right" : undefined}
-              disabled={!picked.has(step.key)}
+              // The shown default is a valid pick: no need to tap it first.
+              label={phase.i + 1 < steps.length ? `Next: ${steps[phase.i + 1]!.title}` : "Finish"}
+              icon="arrow-right"
               onPress={() => advance(phase.i)}
             />
             <Button

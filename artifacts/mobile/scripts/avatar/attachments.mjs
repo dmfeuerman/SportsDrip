@@ -214,7 +214,8 @@ export function attachmentSpecs() {
   }
   const chain = chainFits();
   for (const key of Object.keys(specs)) if (key.startsWith("acc_chain")) specs[key].with = chain;
-  specs.acc_watch.with = watchFits();
+  const watchFit = watchFits();
+  for (const key of Object.keys(specs)) if (key.startsWith("acc_watch")) specs[key].with = watchFit;
   return specs;
 }
 

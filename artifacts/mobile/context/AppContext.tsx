@@ -107,7 +107,6 @@ export interface Profile {
   /** Engagement pushes held 23:00–08:00 local unless false. */
   quietHours?: boolean;
   tz?: string;
-  muteTaunts?: boolean;
   achievementCount?: number;
   seasonXp?: Record<string, number>;
   ladder?: { tier: string; cohortId: string | null; week: string; lastResult?: "promoted" | "relegated" | "stayed"; lastRank?: number } | null;

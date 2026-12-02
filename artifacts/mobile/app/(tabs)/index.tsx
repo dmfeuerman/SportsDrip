@@ -25,6 +25,7 @@ import PrizeVaultModal from "@/components/PrizeVaultModal";
 import { STREAK_BONUS_MAX_DAYS, STREAK_BONUS_PER_DAY } from "@/components/StreakBanner";
 import SponsoredCard from "@/components/ads/SponsoredCard";
 import { Card, SectionHeader, useBottomPad, useTopPad } from "@/components/ui";
+import { useTourState } from "@/lib/tour/store";
 import { TourTarget, useTourScroll } from "@/components/tour/TourTarget";
 import { useApp } from "@/context/AppContext";
 import { useChallenges } from "@/context/ChallengeContext";
@@ -332,6 +333,23 @@ function FormSparkline({ points }: { points: number[] }) {
  *  - Asymmetric Bento Grid: LIVE NOW / UP NEXT spotlight, Prize Vault + My Action tiles, League Pulse strip
  *  - Below the fold: XP Challenges, Streak & Weekly Recap Bento pair, Bonus Credits, and Crew (when active)
  */
+/** Example live bet for the Home tutorial (never saved, never opened). */
+const DEMO_LIVE_SWEAT = [
+  {
+    bet: { key: "demo_live", label: "Bucks to win", teamAbbr: "MIL", side: "home", potentialPayout: 1850 },
+    game: {
+      id: "demo_live",
+      sport: "NBA",
+      period: "Q3",
+      clock: "4:12",
+      awayScore: 71,
+      homeScore: 76,
+      awayTeam: { abbreviation: "CHI", name: "Chicago Bulls", color: "#CE1141", altColor: "#000000" },
+      homeTeam: { abbreviation: "MIL", name: "Milwaukee Bucks", color: "#00471B", altColor: "#EEE1C6" },
+    },
+  },
+];
+
 export default function HomeScreen() {
   const c = useColors();
   const top = useTopPad();
@@ -490,6 +508,10 @@ export default function HomeScreen() {
       .map((b) => ({ bet: b, game: gameById.get(b.gameId) ?? null }))
       .filter((x): x is { bet: (typeof all)[number]; game: NonNullable<ReturnType<typeof gameById.get>> } => x.game?.status === "live");
   }, [openCredit, openLeague, gameById]);
+  // Home tutorial: with nothing live, show an example live bet so the "Live now" box is real.
+  const { tour: tourNow, step: tourStepNow } = useTourState();
+  const demoLive = tourNow?.id === "home" && liveSweats.length === 0 && tourNow.steps[tourStepNow]?.target === "home.next";
+  const sweatsShown = demoLive ? (DEMO_LIVE_SWEAT as unknown as typeof liveSweats) : liveSweats;
 
   // Biggest upcoming game when nothing is live
   const featured = useMemo(() => {
@@ -614,18 +636,18 @@ export default function HomeScreen() {
           {/* ABOVE-THE-FOLD 2026 LIQUID GLASS BENTO GRID */}
           <View style={styles.bentoSection}>
             {/* 1. Spotlight Slot: LIVE NOW (if live bets) or UP NEXT (quiet state) */}
-            {liveSweats.length > 0 || live.length > 0 || featured ? (
+            {sweatsShown.length > 0 || live.length > 0 || featured ? (
             <TourTarget id="home.next">
-            {liveSweats.length > 0 ? (
+            {sweatsShown.length > 0 ? (
               <View style={{ gap: 7 }}>
                 <Text style={[styles.kicker, { color: c.mutedForeground }]}>LIVE NOW</Text>
                 <ScrollView
                   horizontal
-                  pagingEnabled={liveSweats.length > 1}
+                  pagingEnabled={sweatsShown.length > 1}
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={{ gap: 10 }}
                 >
-                  {liveSweats.map(({ bet, game }) => {
+                  {sweatsShown.map(({ bet, game }) => {
                     const statusStr = [game.period, game.clock].filter(Boolean).join(" ") || "IN PLAY";
                     return (
                       <Pressable
@@ -634,7 +656,7 @@ export default function HomeScreen() {
                         accessibilityLabel={`Live bet ${bet.label ?? bet.teamAbbr}`}
                         onPress={() => {
                           buzz.tick();
-                          setQuickGame(game.id);
+                          if (game.id !== "demo_live") setQuickGame(game.id);
                         }}
                         style={({ pressed }) => [
                           styles.spotlightCard,
@@ -1120,6 +1142,7 @@ export default function HomeScreen() {
 
           {/* Asymmetric Streak + Weekly Recap Bento Pair (exact proportions & sheen of mockup) */}
           <View style={styles.bentoPair}>
+            <TourTarget id="home.streak" style={{ flex: 0.78, flexDirection: "row" }}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${streakCount}-day streak. Open Prize Vault`}
@@ -1131,7 +1154,7 @@ export default function HomeScreen() {
                 styles.lowerTile,
                 t.tile("orange"),
                 {
-                  flex: 0.78,
+                  flex: 1,
                   opacity: pressed ? 0.86 : 1,
                 },
               ]}
@@ -1155,7 +1178,9 @@ export default function HomeScreen() {
                 +{Math.max(1, streakDays) * STREAK_BONUS_PER_DAY.bronze} / +{Math.max(1, streakDays) * STREAK_BONUS_PER_DAY.silver} /{"\n"}+{Math.max(1, streakDays) * STREAK_BONUS_PER_DAY.gold} box{"\n"}bonus
               </Text>
             </Pressable>
+            </TourTarget>
 
+            <TourTarget id="home.recap" style={{ flex: 1.22, flexDirection: "row" }}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Weekly recap. Open settled bets"
@@ -1167,7 +1192,7 @@ export default function HomeScreen() {
                 styles.lowerTile,
                 t.tile("green"),
                 {
-                  flex: 1.22,
+                  flex: 1,
                   opacity: pressed ? 0.86 : 1,
                 },
               ]}
@@ -1193,9 +1218,11 @@ export default function HomeScreen() {
                 ) : null}
               </Text>
             </Pressable>
+            </TourTarget>
           </View>
 
           {/* Compact Bonus Credits Liquid Glass Strip (always visible) */}
+          <TourTarget id="home.bonus">
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Watch video for plus ${AD_REWARD_DISPLAY.credits} bonus credits`}
@@ -1220,6 +1247,7 @@ export default function HomeScreen() {
               {!bonusVideo.done ? <MaterialCommunityIcons name="chevron-right" size={14} color={t.muted} /> : null}
             </View>
           </Pressable>
+          </TourTarget>
 
           {/* Crew section — hidden completely when empty */}
           {hasCrew ? (

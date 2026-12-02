@@ -36,7 +36,7 @@ interface Props {
   /** lg only. Bet-result reaction, played once per new id. */
   reaction?: { kind: ReactionKind; id: number } | null;
   /** lg only. A loadout move (constants/moves.ts), played once per new `n`. */
-  move?: { id: string; n: number } | null;
+  move?: { id: string; n: number; loop?: boolean } | null;
   /** lg only. False while the screen is hidden, so it stops drawing. */
   active?: boolean;
   /** lg only. Drives a ZoomingBackdrop with the camera. */
@@ -47,6 +47,8 @@ interface Props {
   onTap?: () => void;
   /** lg only. Spinner while equipped clothes load. */
   loadingSpinner?: boolean;
+  /** lg: once the character is fully drawn and animating. Stills: right away. */
+  onReady?: () => void;
 }
 
 /**
@@ -55,7 +57,7 @@ interface Props {
  * falls back to a flat silhouette rather than taking the screen down.
  */
 const AvatarDisplay = forwardRef<AvatarStageHandle, Props>(function AvatarDisplay(
-  { avatar, equipped, catalog, size = "lg", interactive = true, controls, onGesture, autoRotate = false, focus, cheerSignal, reaction, move, active, backdropCam, insets, onTap, loadingSpinner },
+  { avatar, equipped, catalog, size = "lg", interactive = true, controls, onGesture, autoRotate = false, focus, cheerSignal, reaction, move, active, backdropCam, insets, onTap, loadingSpinner, onReady },
   ref
 ) {
   // By content: the server's copy of the same look arriving after a local change isn't a new look.
@@ -66,6 +68,12 @@ const AvatarDisplay = forwardRef<AvatarStageHandle, Props>(function AvatarDispla
   // Nothing to draw yet: no profile, or clothes on but the catalog that describes them hasn't
   // arrived. Drawing now would show a bare default body that then dresses itself.
   const waiting = !avatar || (catalog.size === 0 && Object.values(equipped ?? {}).some(Boolean));
+
+  const readyRef = React.useRef(onReady);
+  readyRef.current = onReady;
+  React.useEffect(() => {
+    if (size !== "lg") readyRef.current?.();
+  }, [size]);
 
   if (size !== "lg") {
     if (waiting)
@@ -99,6 +107,7 @@ const AvatarDisplay = forwardRef<AvatarStageHandle, Props>(function AvatarDispla
           onTap={onTap}
           loadingSpinner={loadingSpinner}
           waiting={waiting}
+          onReady={onReady}
         />
       </View>
     </GLBoundary>

@@ -813,7 +813,7 @@ const styles = StyleSheet.create({
   },
   sportsStripLabel: {
     color: "rgba(226, 232, 240, 0.72)",
-    fontSize: 10,
+    fontSize: 11,
     fontFamily: "Inter_800ExtraBold",
     letterSpacing: 0.9,
     textAlign: "center",
@@ -866,7 +866,7 @@ const styles = StyleSheet.create({
     borderColor: "#141821",
   },
   sportBadgeLabel: {
-    fontSize: 10.5,
+    fontSize: 11,
     fontFamily: "Inter_700Bold",
     fontVariant: ["tabular-nums"],
   },
@@ -936,7 +936,7 @@ const styles = StyleSheet.create({
   placedTitle: { fontSize: 14, fontFamily: "Inter_700Bold" },
   pager: { flexDirection: "row", alignItems: "center", gap: 6 },
   sheet: { gap: 14, paddingHorizontal: 18, paddingTop: 4, paddingBottom: 18 },
-  group: { fontSize: 10.5, letterSpacing: 1.6, fontFamily: "Inter_800ExtraBold", color: "rgba(245, 196, 81, 0.85)" },
+  group: { fontSize: 11, letterSpacing: 1.6, fontFamily: "Inter_800ExtraBold", color: "rgba(245, 196, 81, 0.85)" },
   option: { flex: 1, borderWidth: 1, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 8, alignItems: "center", gap: 3 },
   optionLabel: { fontSize: 14, fontFamily: "Inter_800ExtraBold" },
 });

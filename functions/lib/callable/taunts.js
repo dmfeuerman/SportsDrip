@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.setMuteTaunts = exports.sendTaunt = void 0;
+exports.sendTaunt = void 0;
 exports.tauntDocId = tauntDocId;
 const https_1 = require("firebase-functions/v2/https");
 const zod_1 = require("zod");
@@ -8,25 +8,23 @@ const economy_1 = require("../lib/economy");
 const moves_1 = require("../lib/moves");
 const streak_1 = require("../lib/streak");
 /**
- * Avatar taunts: a chat row of kind "taunt" that plays one of the sender's
- * dance moves. Server-posted so the checks hold:
- *   - the sender owns the move (free moves count)
- *   - the receiver hasn't muted taunts (users/{uid}.muteTaunts)
+ * Dance moves: a chat row of kind "taunt" (kept for existing rows) that plays
+ * one of the sender's dance moves. Server-posted so the sender must own the
+ * move (free moves count).
  * As many as you like: the app names each one (`clientId`), so the row it
  * shows straight away has the same id as the one written here, and a retry
  * of the same taunt is a no-op. (Builds without `clientId` keep the old
  * one-per-matchup-per-day id.)
- * League taunts target your H2H opponent in that week's matchup; DM taunts
- * target a friend, with matchupId naming the challenge/bet being rubbed in.
+ * League dance moves go to the whole league chat, optionally aimed at a
+ * member; DM dance moves go to a friend.
  */
 const ClientId = zod_1.z.string().regex(/^[A-Za-z0-9_-]{6,40}$/).optional();
 const Input = zod_1.z.discriminatedUnion("scope", [
     zod_1.z.object({
         scope: zod_1.z.literal("league"),
         leagueId: zod_1.z.string().min(1).max(64),
-        /** leagues/{id}/matchups/{week} doc id. */
-        matchupId: zod_1.z.string().min(1).max(64),
-        receiverUid: zod_1.z.string().min(1).max(128),
+        matchupId: zod_1.z.string().min(1).max(64).optional(),
+        receiverUid: zod_1.z.string().min(1).max(128).optional(),
         moveId: zod_1.z.string().regex(moves_1.MOVE_ID_RE),
         clientId: ClientId,
     }),
@@ -41,7 +39,7 @@ const Input = zod_1.z.discriminatedUnion("scope", [
 function tauntDocId(matchupId, uid, now, clientId) {
     if (clientId)
         return `taunt_${uid}_${clientId}`.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 120);
-    return `taunt_${matchupId}_${uid}_${(0, streak_1.nyDay)(now)}`.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 120);
+    return `taunt_${matchupId ?? "league"}_${uid}_${(0, streak_1.nyDay)(now)}`.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 120);
 }
 exports.sendTaunt = (0, https_1.onCall)({ region: "us-central1" }, async (req) => {
     const uid = (0, economy_1.requireAuth)(req.auth);
@@ -50,7 +48,7 @@ exports.sendTaunt = (0, https_1.onCall)({ region: "us-central1" }, async (req) =
         throw new https_1.HttpsError("invalid-argument", "Pick someone else.");
     const now = Date.now();
     const userRef = economy_1.db.collection("users").doc(uid);
-    const receiverRef = economy_1.db.collection("users").doc(input.receiverUid);
+    const receiverRef = input.receiverUid ? economy_1.db.collection("users").doc(input.receiverUid) : null;
     const id = tauntDocId(input.matchupId, uid, now, input.clientId);
     const msgRef = input.scope === "league"
         ? economy_1.db.collection("leagues").doc(input.leagueId).collection("messages").doc(id)
@@ -62,40 +60,33 @@ exports.sendTaunt = (0, https_1.onCall)({ region: "us-central1" }, async (req) =
     return economy_1.db.runTransaction(async (tx) => {
         const reads = await Promise.all([
             tx.get(userRef),
-            tx.get(receiverRef),
+            receiverRef ? tx.get(receiverRef) : null,
             tx.get(userRef.collection("moves").doc(input.moveId)),
             tx.get(msgRef),
             tx.get(economy_1.db.collection("moves").doc(input.moveId)),
             input.scope === "league"
                 ? tx.get(economy_1.db.collection("leagues").doc(input.leagueId))
                 : tx.get(economy_1.db.collection("friendships").doc((0, economy_1.pairId)(uid, input.receiverUid))),
-            input.scope === "league" ? tx.get(economy_1.db.collection("leagues").doc(input.leagueId).collection("matchups").doc(input.matchupId)) : null,
         ]);
-        const [me, receiver, owned, existing, move, scopeDoc, matchup] = reads;
+        const [me, receiver, owned, existing, move, scopeDoc] = reads;
         // Same clientId: this taunt already went through (a retry). Legacy ids: the old daily cap.
         if (existing.exists) {
             if (input.clientId)
                 return { ok: true, id };
-            throw new https_1.HttpsError("resource-exhausted", input.scope === "dm" ? "You already taunted them today." : "One taunt per matchup a day.");
+            throw new https_1.HttpsError("resource-exhausted", "You already sent that dance move today.");
         }
-        if (!me.exists || !receiver.exists)
+        if (!me.exists || (receiver && !receiver.exists))
             throw new https_1.HttpsError("not-found", "Player not found.");
         if (!(0, moves_1.isFreeMove)(input.moveId) && !owned.exists)
             throw new https_1.HttpsError("permission-denied", "You don't own that move.");
-        if (receiver.get("muteTaunts") === true)
-            throw new https_1.HttpsError("failed-precondition", "They've muted taunts.");
         if (input.scope === "league") {
             const memberIds = scopeDoc.get("memberIds") ?? [];
-            if (!scopeDoc.exists || !memberIds.includes(uid) || !memberIds.includes(input.receiverUid)) {
+            if (!scopeDoc.exists || !memberIds.includes(uid) || (input.receiverUid && !memberIds.includes(input.receiverUid))) {
                 throw new https_1.HttpsError("permission-denied", "You're not both in this league.");
             }
-            const pairs = matchup?.get("pairs") ?? [];
-            const paired = pairs.some((p) => (p.aUid === uid && p.bUid === input.receiverUid) || (p.bUid === uid && p.aUid === input.receiverUid));
-            if (!matchup?.exists || !paired)
-                throw new https_1.HttpsError("failed-precondition", "You can only taunt your matchup opponent.");
         }
         else if (!scopeDoc.exists) {
-            throw new https_1.HttpsError("permission-denied", "You can only taunt friends.");
+            throw new https_1.HttpsError("permission-denied", "You can only send dance moves to friends.");
         }
         const myName = me.get("displayName") ?? "Player";
         const moveName = move.get("name") ?? input.moveId.replace(/_/g, " ");
@@ -108,8 +99,8 @@ exports.sendTaunt = (0, https_1.onCall)({ region: "us-central1" }, async (req) =
                 kind: "taunt",
                 text,
                 moveId: input.moveId,
-                matchupId: input.matchupId,
-                receiverUid: input.receiverUid,
+                matchupId: input.matchupId ?? null,
+                receiverUid: input.receiverUid ?? null,
                 ...avatar,
                 at: now,
                 reactions: {},
@@ -123,7 +114,7 @@ exports.sendTaunt = (0, https_1.onCall)({ region: "us-central1" }, async (req) =
                 senderUid: uid,
                 senderName: myName,
                 recipientUid: input.receiverUid,
-                recipientName: receiver.get("displayName") ?? "Player",
+                recipientName: receiver?.get("displayName") ?? "Player",
                 kind: "taunt",
                 text,
                 moveId: input.moveId,
@@ -136,12 +127,5 @@ exports.sendTaunt = (0, https_1.onCall)({ region: "us-central1" }, async (req) =
         }
         return { ok: true, id };
     });
-});
-/** Opt out of receiving taunts. */
-exports.setMuteTaunts = (0, https_1.onCall)({ region: "us-central1" }, async (req) => {
-    const uid = (0, economy_1.requireAuth)(req.auth);
-    const { mute } = zod_1.z.object({ mute: zod_1.z.boolean() }).parse(req.data);
-    await economy_1.db.collection("users").doc(uid).update({ muteTaunts: mute, updatedAt: economy_1.FieldValue.serverTimestamp() });
-    return { ok: true };
 });
 //# sourceMappingURL=taunts.js.map

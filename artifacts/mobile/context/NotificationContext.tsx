@@ -18,6 +18,7 @@ import { usePolling } from "@/hooks/usePolling";
 import {
   configurePushPresentation,
   registerForPush,
+  requestPushPermissionOnInstall,
   routeFromResponse,
   setAppBadge,
   type PushStatus,
@@ -388,8 +389,19 @@ export function NotificationProvider({
     return s;
   }, [uid]);
 
-  // Register on sign-in, prompt once onboarding is behind the user, and refresh
-  // silently whenever the app comes back (they may have flipped it on in Settings).
+  // Ask for notification permission on install (even before sign-in).
+  useEffect(() => {
+    if (!promptForPush || Platform.OS !== "ios") return;
+    let alive = true;
+    void requestPushPermissionOnInstall().then((s) => {
+      if (alive) setPushStatus(s);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [promptForPush]);
+
+  // Register push token on sign-in and refresh whenever the app comes back to foreground.
   useEffect(() => {
     if (!enabled || !uid || Platform.OS !== "ios") return;
     let alive = true;

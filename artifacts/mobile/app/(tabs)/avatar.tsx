@@ -1,4 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import SponsoredCard from "@/components/ads/SponsoredCard";
 import { haptic as buzz } from "@/lib/motion";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -368,6 +369,7 @@ export default function LockerScreen() {
         </View>
         </TourTarget>
         </tourScroll.Provider>
+        <SponsoredCard compact style={{ marginTop: 12 }} />
       </ScrollView>
 
       <FavoriteTeamsSheet visible={editTeams} initial={favoriteTeams} initialReminders={!!profile?.teamReminders} uid={profile?.uid} onClose={() => setEditTeams(false)} />
@@ -407,7 +409,7 @@ const styles = StyleSheet.create({
   slotWrap: { width: "31.5%", flexGrow: 1 },
   slot: { padding: 10, gap: 4 },
   slotArt: { height: 52, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  slotLabel: { fontSize: 10.5, fontFamily: "Inter_700Bold", letterSpacing: 0.6 },
+  slotLabel: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 0.6 },
   slotValue: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
   wardrobe: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   wardrobeHead: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 8 },

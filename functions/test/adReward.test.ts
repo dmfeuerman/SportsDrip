@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { balance, call, clock, db, ledger, seedUser } from "./helpers";
 import { resetKeyCache, SsvError, verifySsv } from "../src/lib/admobSsv";
-import { claimAdReward, grantAdReward } from "../src/http/adReward";
+import { claimAdReward, doublePrizeBox, grantAdReward } from "../src/http/adReward";
 import { AD_REWARD } from "../src/lib/economy";
 
 const START = Date.UTC(2026, 9, 1, 12);
@@ -104,4 +104,21 @@ test("app claims respect the daily cap and the minimum gap", async () => {
   assert.equal((await claim("gap_99999")).result, "capped");
   assert.equal(balance("alice"), AD_REWARD.dailyLimit * AD_REWARD.credits);
   await assert.rejects(claim("x"));
+});
+
+test("watch-to-double pays a claimed box's base roll once, counts as a video, and its SSV callback pays nothing extra", async () => {
+  seedUser("alice", 0);
+  db.seed("users/alice/prizeBoxes/bronze", { state: "claimed", rewardCredits: 300, baseCredits: 250, openedAt: 1 });
+  const dbl = (tier: string, nonce: string) => call<{ result: string; credits: number }>(doublePrizeBox, "alice", { tier, nonce });
+  const r = await dbl("bronze", "dbl_00001");
+  assert.equal(r.result, "granted");
+  assert.equal(r.credits, 250);
+  assert.equal(balance("alice"), 250);
+  assert.equal(await grant(signedQuery({ custom_data: "credits:dbl_00001" })), "duplicate");
+  assert.equal(balance("alice"), 250);
+  assert.equal(db.read("users/alice/private/ads")!.count, 1);
+  clock.advanceHours(1);
+  assert.equal((await dbl("bronze", "dbl_00002")).result, "already_doubled");
+  assert.equal((await dbl("silver", "dbl_00003")).result, "not_claimed");
+  assert.equal(balance("alice"), 250);
 });

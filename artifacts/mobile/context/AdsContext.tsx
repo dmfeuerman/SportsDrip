@@ -30,7 +30,12 @@ interface AdsContextValue {
   rewardedStatus: RewardedStatus;
   loadRewarded: () => void;
   /** Resolves when the video closes. "earned" is display-only; the server credits via SSV. */
-  showRewarded: () => Promise<{ outcome: RewardOutcome; claim: Promise<ClaimResult> | null }>;
+  /**
+   * `onEarned`: claim this view for something else (e.g. doubling a prize box) instead of
+   * the standard bonus credits. Gets the view's nonce; its server call keys on the same id,
+   * so the SSV callback for this view pays nothing extra.
+   */
+  showRewarded: (onEarned?: (nonce: string) => Promise<ClaimResult>) => Promise<{ outcome: RewardOutcome; claim: Promise<ClaimResult> | null }>;
   /** A natural pause (a result dismissed, a box claimed). Shows an interstitial only if pacing allows. */
   breakpoint: (reason: string) => void;
 }
@@ -317,7 +322,7 @@ export function AdsProvider({ uid, active, children }: { uid: string | null; act
   }, [sdkReady, uid]);
 
   const showRewarded = useCallback(
-    () =>
+    (onEarned?: (nonce: string) => Promise<ClaimResult>) =>
       new Promise<{ outcome: RewardOutcome; claim: Promise<ClaimResult> | null }>((done) => {
         let claim: Promise<ClaimResult> | null = null;
         const resolve = (outcome: RewardOutcome) => done({ outcome, claim });
@@ -330,7 +335,9 @@ export function AdsProvider({ uid, active, children }: { uid: string | null; act
           earned = true;
           // SSV never fires for test units or units without a callback URL;
           // the claim covers those, and is a no-op if SSV already paid.
-          if (nonce) {
+          if (nonce && onEarned) {
+            claim = onEarned(nonce).catch(() => "failed" as const);
+          } else if (nonce) {
             claim = claimAdReward({ nonce })
               .then((r) => {
                 trace("ads", `reward claim: ${r.result}`);

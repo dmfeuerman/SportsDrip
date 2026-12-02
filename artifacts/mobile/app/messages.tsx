@@ -17,9 +17,10 @@ import { Pressable } from "@/components/fx/Tap";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ReplyComposerBar, type ReplyQuote } from "@/components/chat/ReplyThread";
 import BetChatCard from "@/components/chat/BetChatCard";
-import TauntCard from "@/components/chat/TauntCard";
-import TauntPicker from "@/components/chat/TauntPicker";
-import { useSendTaunt } from "@/hooks/useSendTaunt";
+import ChatPlusMenu from "@/components/chat/ChatPlusMenu";
+import DanceMoveCard from "@/components/chat/DanceMoveCard";
+import DanceMovePicker from "@/components/chat/DanceMovePicker";
+import { useSendDanceMove } from "@/hooks/useSendDanceMove";
 import FriendMoneyCard, { LeagueLoanChatCard, LoanNegotiateModal } from "@/components/chat/FriendMoneyCard";
 import FriendSendSheet from "@/components/chat/FriendSendSheet";
 import GameQuickView, { type FollowIntent } from "@/components/GameQuickView";
@@ -252,13 +253,17 @@ export default function MessagesScreen() {
   const params = useLocalSearchParams<{ uid?: string; name?: string; leagueId?: string }>();
   const { profile } = useApp();
   const { show: showToast } = useToast();
-  const sendTaunt = useSendTaunt();
-  /** Taunting a friend in DMs: pick the dance, and it's in the chat the moment you send. */
-  const [tauntFor, setTauntFor] = useState<{ uid: string; name: string } | null>(null);
-  const sendFriendTaunt = (moveId: string) => {
-    if (!tauntFor) return;
-    const why = sendTaunt({ scope: "dm", receiverUid: tauntFor.uid, receiverName: tauntFor.name }, moveId);
-    if (why) showToast({ kind: "warning", title: `Couldn't taunt ${tauntFor.name}`, body: why });
+  const sendDanceMove = useSendDanceMove();
+  const [plusOpen, setPlusOpen] = useState(false);
+  /** Dance move picker: a friend (DM) or the whole league chat. */
+  const [danceFor, setDanceFor] = useState<{ scope: "dm"; uid: string; name: string } | { scope: "league"; leagueId: string } | null>(null);
+  const sendDance = (moveId: string) => {
+    if (!danceFor) return;
+    const why =
+      danceFor.scope === "dm"
+        ? sendDanceMove({ scope: "dm", receiverUid: danceFor.uid, receiverName: danceFor.name }, moveId)
+        : sendDanceMove({ scope: "league", leagueId: danceFor.leagueId }, moveId);
+    if (why) showToast({ kind: "warning", title: "Couldn't send dance move", body: why });
   };
   const { byId } = useCatalog();
   const myUid = profile?.uid ?? "me";
@@ -490,21 +495,7 @@ export default function MessagesScreen() {
               </View>
             </Pressable>
           ) : null}
-          {mode === "dm" && activeFriend ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Taunt ${activeFriend.displayName} with a dance`}
-              onPress={() => {
-                buzz.tick();
-                setTauntFor({ uid: activeFriend.uid, name: activeFriend.displayName });
-              }}
-              hitSlop={8}
-              style={({ pressed }) => [styles.tauntBtn, { backgroundColor: c.primary, opacity: pressed ? 0.8 : 1 }]}
-            >
-              <MaterialCommunityIcons name="human-handsup" size={16} color={c.primaryForeground} />
-              <Text style={[styles.tauntText, { color: c.primaryForeground }]}>Taunt</Text>
-            </Pressable>
-          ) : mode === "dm" && activeFriend ? null : mode === "league" && activeLeague ? (
+          {mode === "dm" && activeFriend ? null : mode === "league" && activeLeague ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Open ${activeLeague.name}`}
@@ -772,13 +763,14 @@ export default function MessagesScreen() {
                                   borderTopLeftRadius: sameAsPrev ? 8 : 20,
                                   borderBottomLeftRadius: isLastInGroup ? 4 : 8,
                                 },
+                            m.kind === "taunt" && { backgroundColor: "transparent", borderWidth: 0, paddingHorizontal: 0 },
                           ]}
                         >
                           {m.replyTo ? (
                             <InlineReplyPreview quote={m.replyTo} mine={mine} isDark={c.isDark} />
                           ) : null}
 
-                          {m.kind === "taunt" ? <TauntCard taunt={m} /> : null}
+                          {m.kind === "taunt" ? <DanceMoveCard move={m} /> : null}
                           {m.kind === "gift" || m.kind === "money" || m.kind === "loan" ? (
                             <FriendMoneyCard
                               m={m}
@@ -995,6 +987,7 @@ export default function MessagesScreen() {
                                 borderTopLeftRadius: sameAsPrev ? 8 : 20,
                                 borderBottomLeftRadius: isLastInGroup ? 4 : 8,
                               },
+                          m.kind === "taunt" && { backgroundColor: "transparent", borderWidth: 0, paddingHorizontal: 0 },
                         ]}
                       >
                         {!mine && isFirstInGroup ? (
@@ -1005,7 +998,7 @@ export default function MessagesScreen() {
 
                         {quote ? <InlineReplyPreview quote={quote} mine={mine} isDark={c.isDark} /> : null}
 
-                        {m.kind === "taunt" ? <TauntCard taunt={m} /> : null}
+                        {m.kind === "taunt" ? <DanceMoveCard move={m} /> : null}
                         {m.kind === "bet" && activeLeague ? (
                           <BetChatCard
                             message={m}
@@ -1140,35 +1133,20 @@ export default function MessagesScreen() {
             },
           ]}
         >
-          {mode === "dm" && activeFriend ? (
+          {(mode === "dm" && activeFriend) || (mode === "league" && activeLeague) ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Send ${activeFriend.displayName} clothes, credits or a loan`}
+              accessibilityLabel="More: send a dance move or a loan"
               onPress={() => {
                 buzz.tick();
-                setSendOpen(true);
+                setPlusOpen(true);
               }}
               style={({ pressed }) => [
                 styles.plusBtn,
-                { backgroundColor: c.secondary, opacity: pressed ? 0.75 : 1 },
+                { backgroundColor: mode === "league" ? c.leagueSoft : c.secondary, opacity: pressed ? 0.75 : 1 },
               ]}
             >
-              <MaterialCommunityIcons name="plus" size={22} color="#007AFF" />
-            </Pressable>
-          ) : mode === "league" && activeLeague ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Request a loan in ${activeLeague.name}`}
-              onPress={() => {
-                buzz.tick();
-                setLeagueLoanModalOpen(true);
-              }}
-              style={({ pressed }) => [
-                styles.plusBtn,
-                { backgroundColor: c.leagueSoft, opacity: pressed ? 0.75 : 1 },
-              ]}
-            >
-              <MaterialCommunityIcons name="hand-coin-outline" size={20} color={c.league} />
+              <MaterialCommunityIcons name="plus" size={22} color={mode === "league" ? c.league : "#007AFF"} />
             </Pressable>
           ) : null}
 
@@ -1226,7 +1204,29 @@ export default function MessagesScreen() {
         friend={sendOpen && activeFriend ? { uid: activeFriend.uid, name: activeFriend.displayName } : null}
         onClose={() => setSendOpen(false)}
       />
-      <TauntPicker visible={!!tauntFor} targetName={tauntFor?.name ?? ""} onClose={() => setTauntFor(null)} onPick={sendFriendTaunt} />
+      <ChatPlusMenu
+        visible={plusOpen}
+        onClose={() => setPlusOpen(false)}
+        actions={
+          mode === "dm" && activeFriend
+            ? [
+                { key: "dance", label: "Send dance move", sub: `Your character dances for ${activeFriend.displayName}`, icon: "human-handsup", onPress: () => setDanceFor({ scope: "dm", uid: activeFriend.uid, name: activeFriend.displayName }) },
+                { key: "send", label: "Send gift, credits or loan", icon: "hand-coin-outline", onPress: () => setSendOpen(true) },
+              ]
+            : activeLeague
+              ? [
+                  { key: "dance", label: "Send dance move", sub: `Your character dances in ${activeLeague.name}`, icon: "human-handsup", onPress: () => setDanceFor({ scope: "league", leagueId: activeLeague.id }) },
+                  { key: "loan", label: "Request loan", icon: "hand-coin-outline", onPress: () => setLeagueLoanModalOpen(true) },
+                ]
+              : []
+        }
+      />
+      <DanceMovePicker
+        visible={!!danceFor}
+        targetName={danceFor?.scope === "dm" ? danceFor.name : undefined}
+        onClose={() => setDanceFor(null)}
+        onPick={sendDance}
+      />
 
       {activeLeague ? (
         <LoanNegotiateModal
@@ -1282,8 +1282,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginLeft: -4,
   },
-  tauntBtn: { flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
-  tauntText: { fontSize: 12, fontFamily: "Inter_700Bold" },
   contactCenter: {
     flex: 1,
     flexDirection: "row",
@@ -1422,7 +1420,7 @@ const styles = StyleSheet.create({
     alignSelf: "flex-end",
     marginBottom: -1,
   },
-  inlineTime: { fontSize: 10, fontFamily: "Inter_500Medium" },
+  inlineTime: { fontSize: 11, fontFamily: "Inter_500Medium" },
   actionTrayWrap: {
     marginTop: 6,
     marginBottom: 4,

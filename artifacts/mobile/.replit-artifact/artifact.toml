@@ -1,6 +1,6 @@
 kind = "mobile"
 previewPath = "/"
-title = "On The House"
+title = "House Money"
 version = "1.0.0"
 id = "artifacts/mobile"
 router = "expo-domain"

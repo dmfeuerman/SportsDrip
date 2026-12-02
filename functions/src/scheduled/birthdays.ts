@@ -47,7 +47,7 @@ export async function sendBirthdayGifts(now = Date.now()): Promise<number> {
           delta: BIRTHDAY_GIFT,
           type: "birthday_gift",
           idempotencyKey: `birthday_${year}`,
-          note: "Happy birthday from On The House",
+          note: "Happy birthday from House Money",
         });
         tx.update(b.ref, { lastGiftYear: year });
         if (balance === null) return 0;

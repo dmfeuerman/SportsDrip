@@ -1,0 +1,23 @@
+appId: com.dmfeuerman.mobile
+name: C3 trophy pin and locked trophy denial
+---
+- launchApp:
+    stopApp: false
+- tapOn: Level 25
+- assertVisible: Pin to Profile
+- tapOn:
+    text: Pin to Profile
+    retryTapIfNoChange: false
+- takeScreenshot: /Users/dylanfeuerman/Documents/School/new folder/sportdrip/docs/qa-runs/2026-11-25-device/screenshots/c3_trophy_pinned
+- runFlow:
+    when:
+      visible: Close
+    commands:
+      - tapOn: Close
+- tapOn: "First Win, locked"
+- assertNotVisible: Pin to Profile
+- takeScreenshot: /Users/dylanfeuerman/Documents/School/new folder/sportdrip/docs/qa-runs/2026-11-25-device/screenshots/c3_trophy_locked
+- tapOn: Close
+- openLink: sportdrip://settings
+- assertVisible: Settings
+- takeScreenshot: /Users/dylanfeuerman/Documents/School/new folder/sportdrip/docs/qa-runs/2026-11-25-device/screenshots/c3_settings_persisted

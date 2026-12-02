@@ -164,6 +164,8 @@ export const resetPrizeBox = onCall({ region: "us-central1" }, async (req) => {
       streakBonus: null,
       streakDays: null,
       claimedAt: null,
+      doubled: false,
+      doubledCredits: null,
       updatedAt: FieldValue.serverTimestamp(),
     },
     { merge: true }

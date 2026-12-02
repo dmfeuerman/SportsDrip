@@ -243,14 +243,16 @@ export interface LeagueMessage {
   id: string;
   uid: string;
   name: string;
-  kind: "text" | "bet" | "system" | "taunt" | "loan";
+  kind: "text" | "bet" | "system" | "taunt" | "loan" | "offer";
+  /** Side offer card when kind === "offer" (sideOffers/{offerId}). */
+  offerId?: string;
   text: string;
   at: number;
   /** Loan card metadata when kind === "loan". */
   loanId?: string;
   amount?: number;
   rate?: number;
-  /** Taunts: the move to play, sender avatar snapshot. */
+  /** Dance moves: the move to play, sender avatar snapshot. */
   moveId?: string;
   matchupId?: string;
   avatar?: import("@/types/avatar").AvatarConfig | null;

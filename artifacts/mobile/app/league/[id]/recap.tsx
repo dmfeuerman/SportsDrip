@@ -103,7 +103,7 @@ export default function LeagueRecapScreen() {
             <EmptyState
               icon="newspaper-variant-outline"
               title="No Weekly Report Yet"
-              body="Every Tuesday morning, On The House compiles the biggest hits, worst bad beats, climbers, fallers, and streaks from your league."
+              body="Every Tuesday morning, House Money compiles the biggest hits, worst bad beats, climbers, fallers, and streaks from your league."
             />
           ) : (
             <>
@@ -191,7 +191,7 @@ function StoryCard({
                 viewRef: cardRef,
                 kind: "league_report",
                 id: `${week}_${card.kind}`,
-                message: `${meta.badge}: ${card.headline || card.title} (${statLabel}) — ${card.detail} in ${leagueName} on On The House`,
+                message: `${meta.badge}: ${card.headline || card.title} (${statLabel}) — ${card.detail} in ${leagueName} on House Money`,
               });
             }}
           />

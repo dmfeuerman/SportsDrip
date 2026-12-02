@@ -30,7 +30,7 @@ export function useCrewFeed(perLeague = 15): CrewItem[] {
   const key = activeLeagues.map((l) => `${l.id}:${l.name}`).join("|");
 
   useEffect(() => {
-    if (DEMO || !key) {
+    if (DEMO || !key || perLeague <= 0) {
       setByLeague({});
       return;
     }

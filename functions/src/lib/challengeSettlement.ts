@@ -280,6 +280,9 @@ export async function settleChallengesForGame(gameId: string): Promise<number> {
 
 /** Game has kicked off: an unanswered challenge can't be accepted any more. */
 export async function expirePendingChallenges(gameId: string | null, now = Date.now()): Promise<number> {
+  // League challenges ("who's taking the other side?") nobody took: refund the poster.
+  const { expireSideOffers } = await import("../callable/sideOffers");
+  await expireSideOffers(gameId, now).catch((err) => logger.error("failed to expire side offers", { err }));
   let q = CHALLENGES().where("status", "==", "pending");
   if (gameId) q = q.where("gameId", "==", gameId);
   const pending = await q.limit(500).get();

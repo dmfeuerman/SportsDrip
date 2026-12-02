@@ -1,0 +1,16 @@
+appId: com.dmfeuerman.mobile
+name: C3 cancel reply and clear preserved QA draft
+---
+- launchApp:
+    stopApp: false
+- tapOn: Cancel reply
+- assertVisible: QA-C3-preserve-draft
+- tapOn: QA-C3-preserve-draft
+- eraseText
+- swipe:
+    start: "50%, 35%"
+    end: "50%, 65%"
+    duration: 700
+- assertVisible: iMessage…
+- tapOn: "Open QA Ben's profile"
+- takeScreenshot: /Users/dylanfeuerman/Documents/School/new folder/sportdrip/docs/qa-runs/2026-11-25-device/screenshots/c3_friend_profile

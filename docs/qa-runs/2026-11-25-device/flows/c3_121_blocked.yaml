@@ -1,0 +1,22 @@
+appId: com.dmfeuerman.mobile
+name: C3 blocked player session persistence and hidden thread
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "QA Fay. Open your player card"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: Skip tutorial
+    commands:
+      - tapOn: Skip tutorial
+- openLink: sportdrip://messages
+- takeScreenshot: /Users/dylanfeuerman/Documents/School/new folder/sportdrip/docs/qa-runs/2026-11-25-device/screenshots/c3_blocked_messages
+- openLink: sportdrip://leagues
+- extendedWaitUntil:
+    visible: "QA-20261125-C2 H2H.*"
+    timeout: 20000
+- tapOn: "QA-20261125-C2 H2H.*"
+- tapOn: Table
+- takeScreenshot: /Users/dylanfeuerman/Documents/School/new folder/sportdrip/docs/qa-runs/2026-11-25-device/screenshots/c3_blocked_league_table

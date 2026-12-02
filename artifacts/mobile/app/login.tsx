@@ -437,7 +437,7 @@ const s = StyleSheet.create({
     padding: 22,
     gap: 12,
   },
-  kicker: { fontSize: 10, fontFamily: "Inter_900Black", letterSpacing: 1.6 },
+  kicker: { fontSize: 11, fontFamily: "Inter_900Black", letterSpacing: 1.6 },
   cardTitle: { fontSize: 22, fontFamily: "Inter_900Black", letterSpacing: -0.4, marginBottom: 2 },
   ssoStack: { gap: 10 },
   ssoBtn: {

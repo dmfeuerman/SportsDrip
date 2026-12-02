@@ -5,7 +5,7 @@ import { useApp } from "@/context/AppContext";
 import { useAdRewardsToday } from "@/hooks/useAdRewardsToday";
 import { haptic as buzz } from "@/lib/motion";
 import sdk from "@/lib/ads/sdk";
-import { useAdFreeHere } from "@/lib/ads/zones";
+import { useAdFreePath } from "@/lib/ads/zones";
 import { showCreditsEarned } from "@/components/ads/CreditsEarnedPopup";
 
 const CONFIRM_TIMEOUT_MS = 20_000;
@@ -24,7 +24,7 @@ export function useBonusVideo() {
   const used = useAdRewardsToday(profile?.uid);
   const left = Math.max(0, AD_REWARD_DISPLAY.dailyLimit - (used ?? 0));
   // No "watch a video" offer inside a chat or a league either.
-  const adFree = useAdFreeHere();
+  const adFree = useAdFreePath();
   const available = !!sdk && enabled && !adFree;
 
   const [crediting, setCrediting] = useState<number | null>(null); // count before the view

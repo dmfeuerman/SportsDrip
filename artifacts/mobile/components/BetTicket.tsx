@@ -115,7 +115,7 @@ function BetTicket({ bet, walletLabel, game, busy, onCancel, onOpenGame, onOpen,
       viewRef: cardRef,
       kind: "bet_ticket",
       id: bet.id,
-      message: `${pickLabel} (${formatOdds(bet.odds, fmt)}) · ${bet.stake.toLocaleString()} → ${bet.potentialPayout.toLocaleString()} on On The House`,
+      message: `${pickLabel} (${formatOdds(bet.odds, fmt)}) · ${bet.stake.toLocaleString()} → ${bet.potentialPayout.toLocaleString()} on House Money`,
     });
   };
 
@@ -272,7 +272,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: 8 },
   title: { fontSize: 15, fontFamily: "Inter_800ExtraBold" },
   lockBadge: { flexDirection: "row", alignItems: "center", gap: 2, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 999, borderWidth: 1 },
-  lockText: { fontSize: 10, fontFamily: "Inter_800ExtraBold", letterSpacing: 0.3 },
+  lockText: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 0.3 },
   posPill: { flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, borderWidth: 1 },
   posText: { fontSize: 11, fontFamily: "Inter_700Bold" },
   shareBtn: { padding: 3 },
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
   legText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
   typeTag: { fontSize: 10, fontFamily: "Inter_800ExtraBold", letterSpacing: 0.5, borderRadius: 5, paddingHorizontal: 6, paddingVertical: 2, overflow: "hidden" },
   wallet: { flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, borderWidth: 1, maxWidth: 140 },
-  walletText: { flexShrink: 1, fontSize: 10, fontFamily: "Inter_700Bold" },
+  walletText: { flexShrink: 1, fontSize: 11, fontFamily: "Inter_700Bold" },
   coverTrack: { height: 5, borderRadius: 3, overflow: "hidden" },
   coverFill: { height: 5, borderRadius: 3 },
   coverText: { fontSize: 11, fontFamily: "Inter_400Regular" },

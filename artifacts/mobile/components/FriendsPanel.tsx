@@ -70,6 +70,8 @@ export default function FriendsPanel({ embedded = false }: { embedded?: boolean 
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PublicUser[]>([]);
   const [searching, setSearching] = useState(false);
+  /** The query the current results answer; the empty message waits until it matches what's typed. */
+  const [searchedFor, setSearchedFor] = useState("");
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
   const presence = usePresence(friends.map((f) => f.uid));
   const clock = useNow(60_000);
@@ -131,7 +133,10 @@ export default function FriendsPanel({ embedded = false }: { embedded?: boolean 
       } catch {
         if (!cancelled) setResults([]);
       } finally {
-        if (!cancelled) setSearching(false);
+        if (!cancelled) {
+          setSearching(false);
+          setSearchedFor(q);
+        }
       }
     }, 350);
     return () => {
@@ -247,7 +252,7 @@ export default function FriendsPanel({ embedded = false }: { embedded?: boolean 
           />
           {searching && <ActivityIndicator size="small" color={colors.mutedForeground} />}
           {query.length > 0 && !searching && (
-            <Pressable onPress={() => setQuery("")}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery("")}>
               <MaterialCommunityIcons name="close-circle" size={16} color={colors.mutedForeground} />
             </Pressable>
           )}
@@ -372,6 +377,8 @@ export default function FriendsPanel({ embedded = false }: { embedded?: boolean 
                         </Text>
                       </Pressable>
                       <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Decline friend request"
                         style={[styles.declineBtn, { borderColor: colors.alpha(colors.foreground, 0.25), backgroundColor: colors.secondary }]}
                         disabled={busy === r.id}
                         onPress={() => act(r.id, () => respond(r.from, false))}
@@ -447,7 +454,7 @@ export default function FriendsPanel({ embedded = false }: { embedded?: boolean 
                     badge={dmUnread || undefined}
                     onPress={() => router.push({ pathname: "/messages" as never, params: { uid: item.uid, name: item.displayName } })}
                   />
-                  <Pressable onPress={() => setSelectedUid(item.uid)} hitSlop={8}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Open ${item.displayName ?? "player"}'s profile`} onPress={() => setSelectedUid(item.uid)} hitSlop={8}>
                     <MaterialCommunityIcons name="chevron-right" size={20} color={colors.mutedForeground} />
                   </Pressable>
                 </View>
@@ -457,6 +464,8 @@ export default function FriendsPanel({ embedded = false }: { embedded?: boolean 
                 </View>
               ) : (
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Send friend request"
                   style={[styles.addBtn, { backgroundColor: colors.primary, opacity: busy === item.uid ? 0.5 : 1 }]}
                   disabled={busy === item.uid}
                   onPress={() => act(item.uid, () => sendRequest(item.uid))}
@@ -468,7 +477,7 @@ export default function FriendsPanel({ embedded = false }: { embedded?: boolean 
           );
         }}
         ListEmptyComponent={
-          loading ? (
+          loading || (searching_ui && (searching || searchedFor !== query.trim().toLowerCase())) ? (
             <ActivityIndicator color={colors.primary} style={{ marginTop: 32 }} />
           ) : (
             <View style={[styles.empty, { backgroundColor: colors.card, borderColor: colors.border }]}>

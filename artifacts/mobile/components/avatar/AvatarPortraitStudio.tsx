@@ -89,8 +89,11 @@ function startStudio(gl: THREE.WebGLRenderer, scene: THREE.Scene, shoot: Shoot) 
         throw new Error(`garments not loaded: ${job.outfit.pieces.filter((p) => !got.has(p.itemId)).map((p) => p.itemId).join(", ")}`);
       }
       rig.setBaseVisible(true);
+      // One rig draws everyone: apply this look after the outfit too, so nothing
+      // the outfit swapped in keeps the previous character's skin/hair colours.
       rig.setAppearance(job.avatar, parts);
       rig.setOutfit(job.outfit, garments);
+      rig.setAppearance(job.avatar, parts);
       rig.pose("idle", 0.6);
       rig.root.rotation.y = job.framing === "bust" ? 0.18 : job.framing === "hero" ? 0.22 : 0.3;
       scene.add(rig.root);

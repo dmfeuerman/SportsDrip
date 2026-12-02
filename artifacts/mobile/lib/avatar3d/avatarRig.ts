@@ -4,10 +4,11 @@ import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { AvatarConfig } from "../../types/avatar";
 import { mergeAttach, resolveAttach, type AttachSpec } from "./attach";
-import { BODY_REGIONS, SLOT_LAYER, type BodyRegion } from "./avatarRules";
+import { BODY_REGIONS, DEFAULT_AVATAR, SLOT_LAYER, type BodyRegion } from "./avatarRules";
 import { pieceLook, type OutfitPiece, type ResolvedOutfit } from "./outfit";
 import { applyPattern, PATTERN_MATERIALS, withPatternSpace, type PatternUniforms } from "./patterns";
-import { buildDanceClip, isDanceId, type DanceFace } from "./dances";
+import { applyTattoos, makeTattooUniforms, setTattooUniforms, TAT_ATTR, tattooAttribute, type TattooUniforms } from "./tattoos";
+import { buildDanceClip, isDanceId, LOOPING, prewarmDances, type DanceFace } from "./dances";
 import { buildReactionClips, type ReactionKind } from "./reactions";
 import type { HairMode } from "./spec";
 
@@ -252,6 +253,8 @@ export class AvatarRig {
   /** Instance copies of the asset materials, by source material (each mesh may carry its own normal map). */
   private mats = new Map<THREE.Material, THREE.MeshStandardMaterial>();
   private strandMats = new Map<THREE.Material, THREE.MeshStandardMaterial>();
+  /** Tattoo uniforms of every skin material of this instance (tattoos.ts). */
+  private tattooU = new Map<THREE.Material, TattooUniforms>();
   private hair: BoundPart | null = null;
   private facialHair: BoundPart | null = null;
   private garments = new Map<string, BoundGarment>();
@@ -274,7 +277,8 @@ export class AvatarRig {
   private face: Record<Expression, number> = { ...NEUTRAL };
   private faceOverride: Partial<Record<Expression, number>> = {};
   private blink = { next: 1.5 + Math.random() * 3, t: -1, double: false };
-  private reaction: { t: number; dur: number; kind: "cheer" | ReactionKind | "dance"; face?: DanceFace } | null = null;
+  private reaction: { t: number; dur: number; kind: "cheer" | ReactionKind | "dance"; face?: DanceFace; loop?: boolean } | null = null;
+  private cancelPrewarm: (() => void) | null = null;
   private reactionClips?: Record<ReactionKind, THREE.AnimationClip> | null;
   /** Dance clips, built on first use per move (null: this rig can't play it). */
   private danceClips = new Map<string, { clip: THREE.AnimationClip; face: DanceFace } | null>();
@@ -313,6 +317,43 @@ export class AvatarRig {
     }
     this.clips = base.animations;
     this.mixer = new THREE.AnimationMixer(this.model);
+    this.addTattooSpace();
+  }
+
+  /**
+   * Gives every skin mesh its tattoo coordinates (tattoos.ts), from its
+   * rest-pose positions. Once per geometry: the geometry is shared by every
+   * instance (and by the soft-abs copies made from it later).
+   */
+  private addTattooSpace() {
+    this.model.updateWorldMatrix(true, true);
+    const fromWorld = new THREE.Matrix4().copy(this.model.matrixWorld).invert();
+    for (const m of this.baseMeshes) {
+      if ((m.material as THREE.Material).name !== "skin" || m.geometry.getAttribute(TAT_ATTR)) continue;
+      const skinned = m as THREE.SkinnedMesh;
+      const posAttr = m.geometry.getAttribute("position") as THREE.BufferAttribute;
+      const place = (i: number, out: THREE.Vector3) => {
+        out.fromBufferAttribute(posAttr, i);
+        if (skinned.isSkinnedMesh) skinned.applyBoneTransform(i, out).applyMatrix4(skinned.bindMatrix);
+        else out.applyMatrix4(m.matrixWorld);
+        return out.applyMatrix4(fromWorld);
+      };
+      m.geometry.setAttribute(TAT_ATTR, tattooAttribute(posAttr.count, place));
+    }
+  }
+
+  /** Skin: warm subsurface scattering, plus the tattoo pass with this material's own uniforms. */
+  private skinShader(m: THREE.MeshStandardMaterial, extra?: (shader: THREE.WebGLProgramParametersWithUniforms) => void, key = "skinSSS") {
+    const u = makeTattooUniforms();
+    if (this.appearance) setTattooUniforms(u, this.appearance.tattoos);
+    this.tattooU.set(m, u);
+    m.onBeforeCompile = (shader) => {
+      applySkinSSS(shader);
+      applyTattoos(shader, u);
+      extra?.(shader);
+    };
+    m.customProgramCacheKey = () => `${key}_tat`;
+    m.needsUpdate = true;
   }
 
   /** The instance's copy of an asset material (shared by every mesh of this instance using it). */
@@ -321,6 +362,7 @@ export class AvatarRig {
     let mat = cache.get(src);
     if (!mat) {
       mat = upgradeMaterial(src, opts);
+      if (mat.name === "skin") this.skinShader(mat);
       cache.set(src, mat);
     }
     return mat;
@@ -359,7 +401,8 @@ export class AvatarRig {
     this.tint("stubble", (c) => c.copy(skin).lerp(beard, 0.55).multiplyScalar(0.85));
     // Facial hair a shade lighter than the head hair: it's finer and catches more light.
     this.tint("beard", (c) => c.copy(beard).lerp(skin, 0.12), (c, out) => out.copy(c));
-    if (a.eyeColor) this.tint("iris", (c) => c.set(a.eyeColor!));
+    this.tint("iris", (c) => c.set(a.eyeColor ?? DEFAULT_AVATAR.eyeColor!));
+    for (const u of this.tattooU.values()) setTattooUniforms(u, a.tattoos);
 
     // Build is a blendshape pair on everything skinned; height a uniform scale.
     const b = Math.max(-1, Math.min(1, (a.bodyType - 0.5) * 2));
@@ -414,6 +457,10 @@ export class AvatarRig {
     }
     this.danceClips.clear();
     this.reactionClips = undefined;
+    // Solve every move for this body in the background so presses play instantly.
+    this.cancelPrewarm?.();
+    const { rest: r, parents } = this.restSkeleton();
+    this.cancelPrewarm = prewarmDances(r, parents, ["shiver_loop"]);
   }
 
   /**
@@ -445,14 +492,16 @@ export class AvatarRig {
         };
         s = { geo: m.geometry, mat: m.material as THREE.Material, softGeo: smoothAbsShading(m.geometry, place), softMat: (m.material as THREE.MeshStandardMaterial).clone() };
         // The copy's vertex alpha (set by smoothAbsShading) scales the normal map per vertex, keeping skin SSS.
-        s.softMat.onBeforeCompile = (shader) => {
-          applySkinSSS(shader);
-          shader.fragmentShader = shader.fragmentShader.replace(
-            "#include <normal_fragment_maps>",
-            "#include <normal_fragment_maps>\n#if defined( USE_COLOR_ALPHA ) && defined( USE_NORMALMAP_TANGENTSPACE )\n  normal = normalize( mix( nonPerturbedNormal, normal, vColor.a ) );\n#endif"
-          );
-        };
-        s.softMat.customProgramCacheKey = () => "skinSSS_softAbs";
+        this.skinShader(
+          s.softMat,
+          (shader) => {
+            shader.fragmentShader = shader.fragmentShader.replace(
+              "#include <normal_fragment_maps>",
+              "#include <normal_fragment_maps>\n#if defined( USE_COLOR_ALPHA ) && defined( USE_NORMALMAP_TANGENTSPACE )\n  normal = normalize( mix( nonPerturbedNormal, normal, vColor.a ) );\n#endif"
+            );
+          },
+          "skinSSS_softAbs"
+        );
         // Registered with the instance's materials so skin-tone changes reach it.
         this.mats.set(s.softMat, s.softMat);
         this.absSoft.set(m, s);
@@ -760,7 +809,14 @@ export class AvatarRig {
    * dances.ts. Unknown ids — a move added server-side that this build has no
    * animation for — fall back to the cheer rather than doing nothing.
    */
-  playMove(id: string) {
+  /** Solves a move's clip now (shared across rigs) without playing it. */
+  warmMove(id: string) {
+    if (!isDanceId(id)) return;
+    const { rest, parents } = this.restSkeleton();
+    buildDanceClip(id, rest, parents);
+  }
+
+  playMove(id: string, loop = false) {
     if (id === "fist_pump") return this.react("win");
     if (!isDanceId(id)) return this.cheer();
     let built = this.danceClips.get(id);
@@ -770,6 +826,21 @@ export class AvatarRig {
       this.danceClips.set(id, built);
     }
     if (!built) return this.cheer();
+    if (loop || LOOPING.has(id)) {
+      const a = this.mixer.clipAction(built.clip);
+      if (this.current === a && a.isRunning()) return;
+      const prev = this.current;
+      // Straight into the pose, no blend: the character appears already in the loop.
+      if (prev && prev !== a) prev.stop();
+      this.idle?.stop();
+      a.reset();
+      a.setLoop(THREE.LoopRepeat, Infinity);
+      a.setEffectiveWeight(1);
+      a.play();
+      this.current = a;
+      this.reaction = { t: 0.3, dur: Infinity, kind: "dance", face: built.face, loop: true };
+      return;
+    }
     this.startOneShot(this.mixer.clipAction(built.clip), 0.25);
     this.reaction = { t: 0, dur: built.clip.duration, kind: "dance", face: built.face };
   }
@@ -937,10 +1008,14 @@ export class AvatarRig {
         const k = Math.min(1, Math.max(0, (x - a) / (c - a)));
         return k * k * (3 - 2 * k);
       };
-      const env = ease(u, 0.03, 0.2) * (1 - ease(u, 0.8, 1));
+      const env = r.loop ? Math.min(1, r.t / 0.3) : ease(u, 0.03, 0.2) * (1 - ease(u, 0.8, 1));
       if (r.kind === "loss") {
         sad = env;
         jaw = env * (0.12 + 0.1 * Math.max(0, Math.sin(r.t * Math.PI * 2 * 2.2)));
+      } else if (r.kind === "dance" && r.face === "cold") {
+        // Teeth chattering, brows pinched.
+        sad = env * 0.45;
+        jaw = env * (0.05 + 0.05 * Math.max(0, Math.sin(r.t * Math.PI * 2 * 7)));
       } else if (r.kind === "dance") {
         // Grin: open, laughing; smile: closed-mouth; cool: a smirk, mouth shut.
         grin = env * (r.face === "grin" ? 0.9 : r.face === "smile" ? 0.6 : 0.3);
@@ -1092,6 +1167,7 @@ export class AvatarRig {
   }
 
   dispose() {
+    this.cancelPrewarm?.();
     this.mixer.stopAllAction();
     for (const m of this.tears) {
       m.removeFromParent();

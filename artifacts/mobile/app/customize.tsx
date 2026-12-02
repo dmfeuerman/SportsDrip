@@ -53,18 +53,21 @@ import { useCart } from "@/context/CartContext";
 import { backgroundCartId, moveCartId, useCartItems } from "@/hooks/useCartItems";
 import { storeOrder, useCatalog } from "@/hooks/useCatalog";
 import { useColors } from "@/hooks/useColors";
-import { applyEquip } from "@/lib/avatar3d/avatarRules";
+import { applyEquip, cleanTattoos, TATTOO_INKS, TATTOO_LIMB_SPOTS, TATTOO_WRAP_DESIGNS, type Tattoo } from "@/lib/avatar3d/avatarRules";
+import { TATTOO_DESIGNS, TATTOO_SPOTS } from "@/lib/avatar3d/tattoos";
+import { prefetchItems } from "@/lib/avatar3d/prewarm";
 import type { Focus } from "@/lib/avatar3d/spec";
 import type { AvatarConfig, Equipped, Slot } from "@/types/avatar";
 import { RARITY_COLORS, SLOT_LABELS, type CatalogItem } from "@/types/catalog";
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>["name"];
-type CatId = "body" | "face" | "hair" | Slot | "moves" | "scenes" | "theme";
+type CatId = "body" | "face" | "hair" | "tattoos" | Slot | "moves" | "scenes" | "theme";
 
 const CATS: Array<{ id: CatId; label: string; icon: IconName; focus: Focus }> = [
   { id: "body", label: "Body", icon: "human", focus: "full" },
   { id: "face", label: "Face", icon: "emoticon-outline", focus: "head" },
   { id: "hair", label: "Hair", icon: "content-cut", focus: "head" },
+  { id: "tattoos", label: "Tattoos", icon: "needle", focus: "torso" },
   { id: "hat", label: "Hats", icon: "hat-fedora", focus: "head" },
   { id: "eyewear", label: "Glasses", icon: "sunglasses", focus: "head" },
   { id: "top", label: "Tops", icon: "tshirt-crew", focus: "torso" },
@@ -76,7 +79,9 @@ const CATS: Array<{ id: CatId; label: string; icon: IconName; focus: Focus }> = 
   { id: "scenes", label: "Scenes", icon: "image-filter-hdr", focus: "full" },
   { id: "theme", label: "Theme", icon: "palette-outline", focus: "full" },
 ];
-const isSlot = (c: CatId): c is Slot => !["body", "face", "hair", "moves", "scenes", "theme"].includes(c);
+const isSlot = (c: CatId): c is Slot => !["body", "face", "hair", "tattoos", "moves", "scenes", "theme"].includes(c);
+/** Where the camera looks while placing a tattoo. */
+const TATTOO_FOCUS: Record<string, Focus> = { neck: "head", calfL: "legs", calfR: "legs" };
 /** Old /shop?tab= values map onto these. */
 const TAB_CAT: Record<string, CatId> = { moves: "moves", backgrounds: "scenes" };
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -135,6 +140,7 @@ export default function CustomizeScreen() {
     return CATS.some((x) => x.id === want) ? (want as CatId) : "hat";
   });
   const activeCat = useDeferredValue(cat);
+  const [tatSpot, setTatSpot] = useState<string>(TATTOO_SPOTS[0]!.id);
   const [saving, setSaving] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [cheer, setCheer] = useState(0);
@@ -293,7 +299,12 @@ export default function CustomizeScreen() {
   };
 
   const save = async (look?: Equipped) => {
-    if (!dirty) return;
+    // Nothing to save: Save just closes the shop.
+    if (!dirty) {
+      buzz.tick();
+      close();
+      return;
+    }
     if (!look && unowned.length) {
       buzz.tick();
       setSaveAsk(true);
@@ -445,7 +456,11 @@ export default function CustomizeScreen() {
     for (const i of starterMissing) if (!cart.has(i.id)) cart.add(i.id);
   };
 
-  const focus = CATS.find((x) => x.id === cat)!.focus;
+  const focus = cat === "tattoos" ? (TATTOO_FOCUS[tatSpot] ?? "torso") : CATS.find((x) => x.id === cat)!.focus;
+  // Tattoos: one per spot, free. Wrap-around bands only go on arms and calves.
+  const tatNow = avatar.tattoos?.[tatSpot];
+  const tatDesigns = [{ id: "none", label: "None" }, ...TATTOO_DESIGNS.filter((d) => TATTOO_LIMB_SPOTS.includes(tatSpot) || !TATTOO_WRAP_DESIGNS.includes(d.id))];
+  const setTattoo = (t: Tattoo | null) => edit({ tattoos: cleanTattoos({ ...(avatar.tattoos ?? {}), [tatSpot]: t ?? undefined }) });
   const stageH = Math.max(280, Math.min(winH * 0.46, 520));
   const cols = winW >= 700 ? 5 : winW >= 420 ? 4 : 3;
   const svgScale = Math.max(winW / 100, stageH / 140);
@@ -502,11 +517,11 @@ export default function CustomizeScreen() {
           </LiquidGlass>
         </Pressable>
         <Button
-          label={saving ? "Saving" : dirty ? "Save" : "Saved"}
+          label={saving ? "Saving" : "Save"}
           size="sm"
           onPress={() => void save()}
           loading={saving}
-          disabled={!dirty || saving}
+          disabled={saving}
           accessibilityHint={unowned.length ? "Asks whether to buy the new items or save just your character" : undefined}
         />
         <TourTarget id="shop.cart"><CartButton from="customize" /></TourTarget>
@@ -635,6 +650,27 @@ export default function CustomizeScreen() {
             {equipped.hat ? (
               <Text style={[styles.note, { color: c.mutedForeground }]}>Your hat trims the hair to fit. Take it off to see the full style.</Text>
             ) : null}
+          </>
+        )}
+
+        {activeCat === "tattoos" && (
+          <>
+            <Chips
+              label="Placement"
+              options={TATTOO_SPOTS.map((x) => ({ id: x.id, label: avatar.tattoos?.[x.id] ? `${x.label} ●` : x.label }))}
+              value={tatSpot}
+              onChange={setTatSpot}
+            />
+            <Chips
+              label="Design"
+              options={tatDesigns}
+              value={tatNow?.design ?? "none"}
+              onChange={(design) => setTattoo(design === "none" ? null : { design, ink: tatNow?.ink ?? TATTOO_INKS[0]! })}
+            />
+            {tatNow ? <Swatches label="Ink" options={TATTOO_INKS} value={tatNow.ink} onChange={(ink) => setTattoo({ ...tatNow, ink })} /> : null}
+            <Text style={[styles.note, { color: c.mutedForeground }]}>
+              Tattoos are free — one per spot. Sleeves, pants and jackets cover the ones underneath.
+            </Text>
           </>
         )}
 
@@ -825,6 +861,8 @@ function SlotGrid({
     const store = items.filter((i) => i.slot === slot && !owned.has(i.id));
     return [...ownedHere.sort(storeOrder), ...store];
   }, [items, byId, owned, slot]);
+  // Try-ons are instant: read this category's garments in the background, top of the grid first.
+  useEffect(() => prefetchItems(list, byId), [list, byId]);
   const current = equipped[slot] ?? null;
   const w = `${100 / cols}%` as const;
 
@@ -958,7 +996,7 @@ const styles = StyleSheet.create({
   tile: { borderRadius: 14, padding: 8, alignItems: "center", gap: 4, overflow: "hidden" },
   tileArt: { width: 64, height: 64, alignItems: "center", justifyContent: "center" },
   tileName: { fontSize: 11, fontFamily: "Inter_600SemiBold", alignSelf: "stretch", textAlign: "center" },
-  tileNeeds: { fontSize: 10, fontFamily: "Inter_700Bold", alignSelf: "stretch", textAlign: "center", marginTop: -2 },
+  tileNeeds: { fontSize: 11, fontFamily: "Inter_700Bold", alignSelf: "stretch", textAlign: "center", marginTop: -2 },
   lockOverlay: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
   rarity: { position: "absolute", top: 0, left: 0, right: 0, height: 3 },
   badge: { position: "absolute", top: 7, right: 7, width: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center" },

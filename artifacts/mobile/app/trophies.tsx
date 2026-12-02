@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
   nameplateText: { color: "#4A2C05", fontSize: 11, letterSpacing: 2.5, fontFamily: "Inter_900Black" },
   glass: { borderRadius: 12, overflow: "hidden", paddingHorizontal: 8, paddingTop: 14, paddingBottom: 6, borderWidth: 2, borderColor: "rgba(0,0,0,0.5)" },
   spot: { position: "absolute", top: 0, left: "15%", right: "15%", height: 220, borderBottomLeftRadius: 200, borderBottomRightRadius: 200 },
-  shelfLabel: { color: "rgba(255,236,190,0.55)", fontSize: 10, letterSpacing: 2, fontFamily: "Inter_800ExtraBold", textAlign: "center", marginBottom: 6 },
+  shelfLabel: { color: "rgba(255,236,190,0.55)", fontSize: 11, letterSpacing: 2, fontFamily: "Inter_800ExtraBold", textAlign: "center", marginBottom: 6 },
   row: { flexDirection: "row", alignItems: "flex-end", paddingHorizontal: 4 },
   slot: { flex: 1, alignItems: "center" },
   slotPress: { alignItems: "center", paddingTop: 6, paddingHorizontal: 2, width: "100%" },

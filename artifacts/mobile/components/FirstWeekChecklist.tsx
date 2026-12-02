@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },
   compact: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 18, borderWidth: 1.5, padding: 12 },
   icon: { width: 42, height: 42, borderRadius: 13, alignItems: "center", justifyContent: "center" },
-  kicker: { fontSize: 10, letterSpacing: 1.2, fontFamily: "Inter_800ExtraBold" },
+  kicker: { fontSize: 11, letterSpacing: 1.2, fontFamily: "Inter_800ExtraBold" },
   title: { fontSize: 15, fontFamily: "Inter_800ExtraBold" },
   cta: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999 },
   ctaText: { fontSize: 13, fontFamily: "Inter_800ExtraBold" },

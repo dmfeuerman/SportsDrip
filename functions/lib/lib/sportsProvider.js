@@ -12,7 +12,7 @@
  * per sport per cycle for the whole user base — not one per device.
  *
  * Pricing: the feed's two-way moneyline when it has one (oddsSource "book").
- * When it doesn't, syncGames fills in the On The House model line
+ * When it doesn't, syncGames fills in the House Money model line
  * (lib/oddsModel.ts + lib/ratings.ts: shared per-team Elo ratings updated from
  * results, with a season-record prior), tagged oddsSource "model". A book line
  * always replaces a model one as soon as the feed carries it.

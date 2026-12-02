@@ -5,7 +5,7 @@
  * ever serve test ads.
  */
 const ATT_COPY =
-  "On The House uses this to show you more relevant sponsored content and keep the app free.";
+  "House Money uses this to show you more relevant sponsored content and keep the app free.";
 
 /**
  * Universal links. The app is iOS-only and has no web domain yet, so invites
@@ -26,18 +26,41 @@ const GOOGLE_URL_SCHEME = GOOGLE_IOS_CLIENT_ID
   ? `com.googleusercontent.apps.${GOOGLE_IOS_CLIENT_ID.replace(/\.apps\.googleusercontent\.com$/, "")}`
   : null;
 
+const EAS_PROJECT_ID =
+  process.env.EXPO_PUBLIC_EAS_PROJECT_ID?.trim() ||
+  process.env.EAS_PROJECT_ID?.trim() ||
+  null;
+
 module.exports = ({ config }) => ({
   ...config,
+  extra: {
+    ...(config.extra ?? {}),
+    ...(EAS_PROJECT_ID || config.extra?.eas?.projectId
+      ? { eas: { ...(config.extra?.eas ?? {}), projectId: EAS_PROJECT_ID || config.extra.eas.projectId } }
+      : {}),
+  },
   ios: {
     ...config.ios,
     ...(APP_LINK_DOMAIN ? { associatedDomains: [`applinks:${APP_LINK_DOMAIN}`] } : {}),
     usesAppleSignIn: true,
-    ...(process.env.ENABLE_APPLE_TARGETS === "1"
+    ...(process.env.ENABLE_PUSH_ENTITLEMENT === "1" || process.env.ENABLE_APPLE_TARGETS === "1"
       ? {
-          infoPlist: { ...(config.ios?.infoPlist ?? {}), NSSupportsLiveActivities: true },
-          entitlements: { ...(config.ios?.entitlements ?? {}), "com.apple.security.application-groups": ["group.com.dmfeuerman.mobile"] },
+          entitlements: {
+            ...(config.ios?.entitlements ?? {}),
+            ...(process.env.ENABLE_PUSH_ENTITLEMENT === "1"
+              ? { "aps-environment": process.env.APS_ENVIRONMENT || "development" }
+              : {}),
+            ...(process.env.ENABLE_APPLE_TARGETS === "1"
+              ? { "com.apple.security.application-groups": ["group.com.dmfeuerman.mobile"] }
+              : {}),
+          },
         }
       : {}),
+    infoPlist: {
+      ...(config.ios?.infoPlist ?? {}),
+      GADNativeAdValidatorEnabled: false,
+      ...(process.env.ENABLE_APPLE_TARGETS === "1" ? { NSSupportsLiveActivities: true } : {}),
+    },
   },
   plugins: [
     ...(config.plugins ?? []),

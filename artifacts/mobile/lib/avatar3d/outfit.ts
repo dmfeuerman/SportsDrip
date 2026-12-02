@@ -109,11 +109,14 @@ export function lookKey(avatar: AvatarConfig, outfit: ResolvedOutfit, framing: s
     avatar.base ?? "",
     Math.round(avatar.height * 100),
     Math.round(avatar.bodyType * 100),
+    avatar.bodyFrame ?? "masc",
     avatar.skinTone.toLowerCase(),
     avatar.hairStyle,
     avatar.hairColor.toLowerCase(),
     avatar.faceShape ?? "",
     `${avatar.eyeColor ?? ""}:${avatar.eyebrows ?? ""}:${avatar.eyebrowColor ?? ""}:${avatar.eyeShape ?? ""}:${avatar.facialHair ?? ""}:${avatar.facialHairColor ?? ""}:${avatar.noseShape ?? ""}:${avatar.mouthShape ?? ""}`,
+    // Only when inked, so portraits cached before tattoos existed keep their keys.
+    ...(avatar.tattoos ? [Object.entries(avatar.tattoos).map(([spot, t]) => `${spot}=${t?.design}/${t?.ink.toLowerCase()}`).join(",")] : []),
   ].join("|");
   const o = [...outfit.pieces]
     .sort((x, y) => x.slot.localeCompare(y.slot))

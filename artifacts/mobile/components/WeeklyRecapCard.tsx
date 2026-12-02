@@ -38,7 +38,7 @@ export default function WeeklyRecapCard({ bets, now, leagueLine }: { bets: Bet[]
   const dismiss = () => markItemsSeen("recap.weekly", [key]);
 
   const share = () => {
-    const text = [`My On The House week: ${w}-${l}, ${net >= 0 ? "+" : ""}${net.toLocaleString()} credits`, best ? `Best hit: ${best.label ?? best.teamName} +${(best.potentialPayout - best.stake).toLocaleString()}` : null, leagueLine].filter(Boolean).join("\n");
+    const text = [`My House Money week: ${w}-${l}, ${net >= 0 ? "+" : ""}${net.toLocaleString()} credits`, best ? `Best hit: ${best.label ?? best.teamName} +${(best.potentialPayout - best.stake).toLocaleString()}` : null, leagueLine].filter(Boolean).join("\n");
     Share.share({ message: text }).catch(() => {});
   };
 
@@ -85,6 +85,6 @@ const styles = StyleSheet.create({
   kicker: { flex: 1, fontSize: 11, letterSpacing: 1.2, fontFamily: "Inter_800ExtraBold" },
   stats: { flexDirection: "row" },
   value: { fontSize: 22, fontFamily: "Inter_900Black", fontVariant: ["tabular-nums"] },
-  label: { fontSize: 10, letterSpacing: 1, fontFamily: "Inter_700Bold" },
+  label: { fontSize: 11, letterSpacing: 1, fontFamily: "Inter_700Bold" },
   best: { fontSize: 12, fontFamily: "Inter_500Medium" },
 });

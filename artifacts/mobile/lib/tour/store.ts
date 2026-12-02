@@ -47,6 +47,8 @@ export interface TourStep {
   optional?: boolean;
   /** Glow these targets instead of the whole spotlight (the tap-to-pick buttons). */
   glow?: string[];
+  /** Show the ? menu of tutorials during this step (the spotlight draws over it). */
+  showMenu?: boolean;
 }
 
 export interface Tour {
@@ -73,7 +75,7 @@ interface State {
   /** Screen the tour was started from; ending it goes back there, scrolled to the top. */
   origin: string | null;
   /** Bumped when a tour ends (finished or ended early). */
-  ended: { id: string; finished: boolean; n: number } | null;
+  ended: { id: string; finished: boolean; n: number; skipped?: boolean } | null;
   /** The step is satisfied but waits for the keyboard to close before moving on. */
   pending: boolean;
 }
@@ -123,6 +125,18 @@ export function endTour(finished = false) {
       router.navigate(origin as never);
     } catch {}
   }
+  setTimeout(scrollAllToTop, 350);
+}
+
+/**
+ * A returning player skipped a first-run tutorial: it's marked done and nothing
+ * is done on their behalf (no auto-placed bet).
+ */
+export function skipTour() {
+  const id = state.tour?.id;
+  if (!id) return;
+  set({ tour: null, step: 0, origin: null, pending: false, ended: { id, finished: false, skipped: true, n: (state.ended?.n ?? 0) + 1 } });
+  void markTourDone(id);
   setTimeout(scrollAllToTop, 350);
 }
 

@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
   title: { flex: 1, fontSize: 16, fontFamily: "Inter_900Black" },
   today: { flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 999, borderWidth: 1 },
-  todayText: { fontSize: 10, letterSpacing: 0.6, fontFamily: "Inter_800ExtraBold" },
+  todayText: { fontSize: 11, letterSpacing: 0.6, fontFamily: "Inter_800ExtraBold" },
   bonus: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
   chips: { flexDirection: "row", gap: 6 },
   chip: { flex: 1, alignItems: "center", borderWidth: 1.5, borderRadius: 10, paddingVertical: 5 },

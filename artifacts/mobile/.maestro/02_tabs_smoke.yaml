@@ -1,0 +1,15 @@
+appId: com.dmfeuerman.mobile
+name: Every tab opens
+---
+- launchApp
+- runFlow: _login.yaml
+- tapOn: "Games"
+- assertNotVisible: "Something went wrong"
+- tapOn: "Leagues"
+- assertVisible: "QA Bankroll basic"
+- tapOn: "Locker"
+- assertNotVisible: "Something went wrong"
+- tapOn: "Home"
+- tapOn: "Chat"
+- assertVisible: "Messages"
+- back

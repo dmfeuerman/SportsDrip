@@ -6,7 +6,7 @@ setGlobalOptions({ region: "us-central1", maxInstances: 20 });
 // Moved on-device (direct Firestore + firestore.rules):
 //   checkUsername, setFeaturedTrophy, updateFavoriteTeams, setPlayLimits,
 //   setAlertPrefs, unblockUser, acceptTerms, setMoveLoadout, setBackground,
-//   setMuteTaunts, listFriends
+//   listFriends
 export { createProfile, updateAvatar, searchUsers } from "./callable/profile";
 export { saveAppearance } from "./callable/avatar";
 export { getPlayerProfile } from "./callable/players";
@@ -24,6 +24,7 @@ export {
 // Economy
 export { placeBet, cancelBet } from "./callable/bets";
 export { createChallenge, respondChallenge, cancelChallenge } from "./callable/challenges";
+export { postSideOffer, takeSideOffer, cancelSideOffer } from "./callable/sideOffers";
 export { purchaseItem, equipItem } from "./callable/shop";
 export { giftItem } from "./callable/gifts";
 export { offerFriendLoan, repayFriendLoan, requestFriendLoan, respondFriendLoan, sendCredits } from "./callable/friendMoney";
@@ -35,7 +36,7 @@ export { purchaseMove } from "./callable/moves";
 export { purchaseBackground } from "./callable/backgrounds";
 export { getReferralCode, checkReferralCode, syncProgression } from "./callable/referrals";
 export { openPrizeBox, claimPrizeBox, resetPrizeBox } from "./callable/prizes";
-export { admobReward, claimAdReward } from "./http/adReward";
+export { admobReward, claimAdReward, doublePrizeBox } from "./http/adReward";
 
 // Leagues — every league mutation goes through one of these.
 export {

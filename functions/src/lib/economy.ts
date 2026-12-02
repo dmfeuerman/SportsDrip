@@ -13,7 +13,8 @@ export type Tx = Transaction;
 // burns credits. Nothing here is readable or writable by the client.
 // ---------------------------------------------------------------------------
 
-export const STARTING_BALANCE = 10_000;
+// export const STARTING_BALANCE = 10_000; // TEMP QA: uncomment to restore
+export const STARTING_BALANCE = 10_000_000; // TEMP QA: 10 million for testing
 
 /** Items granted free at signup so a new user is never staring at a bare avatar. */
 export const STARTER_ITEMS = ["tee_basic_white", "shorts_basic_navy", "shoes_basic_white"];
@@ -68,7 +69,7 @@ export const PRIZE_BOXES: Record<BoxTier, PrizeBoxDef> = {
  * artifacts/mobile/constants/ads.ts.
  */
 export const AD_REWARD = {
-  credits: 100,
+  credits: 500,
   dailyLimit: 5,
   /** Must match the customData the app sets on the RewardedAd request. */
   customData: "credits",
@@ -104,6 +105,7 @@ export type LedgerType =
   | "league_refund"
   | "league_payout"
   | "ad_reward"
+  | "prize_box_double"
   | "challenge_escrow"
   | "challenge_payout"
   | "challenge_refund"

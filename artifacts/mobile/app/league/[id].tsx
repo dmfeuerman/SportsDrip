@@ -23,9 +23,10 @@ import BetChatCard from "@/components/chat/BetChatCard";
 import { LeagueLoanChatCard, LoanNegotiateModal } from "@/components/chat/FriendMoneyCard";
 import BracketFill from "@/components/BracketFill";
 import CoopGoalCard from "@/components/CoopGoalCard";
-import TauntCard from "@/components/chat/TauntCard";
-import TauntPicker from "@/components/chat/TauntPicker";
-import { useSendTaunt } from "@/hooks/useSendTaunt";
+import ChatPlusMenu from "@/components/chat/ChatPlusMenu";
+import DanceMoveCard from "@/components/chat/DanceMoveCard";
+import DanceMovePicker from "@/components/chat/DanceMovePicker";
+import { useSendDanceMove } from "@/hooks/useSendDanceMove";
 import GameQuickView, { type FollowIntent } from "@/components/GameQuickView";
 import TeamChips from "@/components/TeamChips";
 import { useChat } from "@/context/ChatContext";
@@ -91,6 +92,9 @@ import { inviteLink, inviteMessage } from "@/lib/invites";
 import { flatInterest, loanSnapshot, prizeSplit, type Standing } from "@/lib/loanMath";
 import { weekKey } from "@/lib/markets";
 import { formatOdds, type OddsFormat } from "@/lib/odds";
+import { TourTarget } from "@/components/tour/TourTarget";
+import { useTourState } from "@/lib/tour/store";
+import SideOfferChatCard from "@/components/chat/SideOfferChatCard";
 import { markChatSeen, useChatSeen, useOddsFormat, useUnseenCount } from "@/lib/settings";
 
 type Tab = "standings" | "bets" | "bank" | "feed" | "info";
@@ -111,6 +115,16 @@ export default function LeagueDetailScreen() {
   const readyMount = useDeferredMount();
   const params = useLocalSearchParams<{ id: string; tab?: Tab; created?: string }>();
   const { leagues, getLeague, pendingLeague, dismissPending, ready, uid, error, clearError } = useLeague();
+  // The tutorial's practice league lives only while its screen is open.
+  const practiceRef = useRef(false);
+  practiceRef.current = !!params.id && getLeague(params.id)?.code === "PRACTICE";
+  useEffect(() => {
+    const id = params.id;
+    return () => {
+      if (id && practiceRef.current) dismissPending(id);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.id]);
   const league = getLeague(params.id);
   // A join or create that is still running (or was refused) for this league.
   const waiting = pendingLeague(params.id);
@@ -129,6 +143,12 @@ export default function LeagueDetailScreen() {
     params.tab ?? (params.created || !league || !isLeagueStarted(league, Date.now()) ? "standings" : "feed")
   );
   const deferredTab = useDeferredValue(tab);
+  // Walkthrough steps aimed at "leaguetab.<tab>" open that tab first.
+  const { tour: tourNow, step: tourStep } = useTourState();
+  const tourTab = tourNow?.steps[tourStep]?.target?.startsWith("leaguetab.") ? (tourNow.steps[tourStep]!.target!.slice(10) as Tab) : null;
+  useEffect(() => {
+    if (tourTab) setTab(tourTab);
+  }, [tourTab]);
   const seenAt = useChatSeen(league?.id);
 
   const unreadFeed = useMemo(() => {
@@ -211,7 +231,7 @@ export default function LeagueDetailScreen() {
     Share.share({
       message: inviteMessage(league),
       url: inviteLink(league.code),
-      title: `Join ${league.name} on On The House`,
+      title: `Join ${league.name} on House Money`,
     }).catch(() => {});
   };
 
@@ -250,6 +270,7 @@ export default function LeagueDetailScreen() {
           />
         )}
         {!chatOpen && (
+        <TourTarget id="leaguescreen.stats">
         <View style={styles.hero}>
           <StatTile label="Rank">
             <Text style={[styles.heroRank, { color: me?.rank === 1 ? c.primary : c.foreground }]}>
@@ -279,7 +300,9 @@ export default function LeagueDetailScreen() {
             <Amount value={me && me.debt > 0 ? me.debt : myTokens} currency="league" size="sm" tone={me && me.debt > 0 ? "debt" : undefined} />
           </StatTile>
         </View>
+        </TourTarget>
         )}
+        <TourTarget id="leaguescreen.tabs">
         <TabStrip
           value={tab}
           onChange={setTab}
@@ -291,6 +314,7 @@ export default function LeagueDetailScreen() {
             { value: "info", label: "Info" },
           ]}
         />
+        </TourTarget>
       </ScreenHeader>
       <ErrorBanner message={error} onDismiss={clearError} />
 
@@ -299,6 +323,7 @@ export default function LeagueDetailScreen() {
           <ActivityIndicator color={c.mutedForeground} />
         </View>
       ) : deferredTab === "feed" ? (
+        <TourTarget id="leaguetab.feed" style={{ flex: 1 }}>
         <FeedTab
           league={league}
           activity={detail.activity}
@@ -311,6 +336,7 @@ export default function LeagueDetailScreen() {
           fmt={fmt}
           bottomPad={bottom}
         />
+        </TourTarget>
       ) : (
         <>
           <KeyboardAwareScrollViewCompat
@@ -348,6 +374,7 @@ export default function LeagueDetailScreen() {
             )}
             {deferredTab === "standings" && !closed && !league.optimistic && <CoopGoalCard league={league} uid={uid} />}
             {deferredTab === "standings" && (
+              <TourTarget id="leaguetab.standings">
               <StandingsTab
                 league={league}
                 standings={detail.standings}
@@ -358,8 +385,10 @@ export default function LeagueDetailScreen() {
                 closed={closed}
                 onInvite={invite}
               />
+              </TourTarget>
             )}
             {deferredTab === "bets" && (
+              <TourTarget id="leaguetab.bets">
               <BetsTab
                 league={league}
                 bets={detail.bets}
@@ -370,9 +399,10 @@ export default function LeagueDetailScreen() {
                 now={detail.now}
                 fmt={fmt}
               />
+              </TourTarget>
             )}
-            {deferredTab === "bank" && <BankTab league={league} loans={detail.loans} uid={uid} me={me} tokens={myTokens} now={detail.now} closed={closed} />}
-            {deferredTab === "info" && <InfoTab league={league} betsCount={detail.bets.length} audit={detail.audit} uid={uid} closed={closed} onInvite={invite} />}
+            {deferredTab === "bank" && <TourTarget id="leaguetab.bank"><BankTab league={league} loans={detail.loans} uid={uid} me={me} tokens={myTokens} now={detail.now} closed={closed} /></TourTarget>}
+            {deferredTab === "info" && <TourTarget id="leaguetab.info"><InfoTab league={league} betsCount={detail.bets.length} audit={detail.audit} uid={uid} closed={closed} onInvite={invite} /></TourTarget>}
           </KeyboardAwareScrollViewCompat>
 
           {!closed && (
@@ -382,6 +412,7 @@ export default function LeagueDetailScreen() {
               style={[styles.dock, { borderTopWidth: 1, borderTopColor: c.isDark ? c.alpha("#FFFFFF", 0.14) : c.border }]}
               contentStyle={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: bottom - 12 }}
             >
+              <TourTarget id="leaguescreen.bet">
               <Button
                 label={started ? `Bet with ${myTokens.toLocaleString()} league tokens` : `Betting opens ${startLabel}`}
                 icon={started ? "ticket-outline" : "lock-clock"}
@@ -390,6 +421,7 @@ export default function LeagueDetailScreen() {
                 disabled={!started}
                 onPress={() => router.navigate({ pathname: "/(tabs)/games", params: { wallet: league.id } })}
               />
+              </TourTarget>
             </LiquidGlass>
           )}
         </>
@@ -535,7 +567,6 @@ function StandingsTab({
         options={[
           { value: "table", label: "Standings" },
           { value: "matchups", label: league.mode === "matchups" ? "Matchups" : "H2H Matchups", badge: matchupsNew || undefined },
-          { value: "locks", label: "Locks 🔒" },
         ]}
       />
 
@@ -749,12 +780,12 @@ function StandingsTab({
 function MatchupsSection({ league, matchups, uid }: { league: League; matchups: LeagueMatchupDoc[]; uid: string | null }) {
   const c = useColors();
   const { show } = useToast();
-  const sendTaunt = useSendTaunt();
-  /** The matchup opponent being taunted: pick the dance, and it's in league chat at once. */
-  const [tauntFor, setTauntFor] = useState<{ matchupId: string; uid: string; name: string } | null>(null);
+  const sendDanceMove = useSendDanceMove();
+  /** The matchup opponent getting a dance move: pick the dance, and it's in league chat at once. */
+  const [danceFor, setDanceFor] = useState<{ matchupId: string; uid: string; name: string } | null>(null);
   const sendDance = (moveId: string) => {
-    if (!tauntFor) return;
-    const why = sendTaunt({ scope: "league", leagueId: league.id, matchupId: tauntFor.matchupId, receiverUid: tauntFor.uid, receiverName: tauntFor.name }, moveId);
+    if (!danceFor) return;
+    const why = sendDanceMove({ scope: "league", leagueId: league.id, matchupId: danceFor.matchupId, receiverUid: danceFor.uid, receiverName: danceFor.name }, moveId);
     if (why) show({ kind: "warning", title: "Couldn't send", body: why });
   };
   const nameOf = (id: string | null, fallback?: string) => {
@@ -813,7 +844,7 @@ function MatchupsSection({ league, matchups, uid }: { league: League; matchups: 
                   onPress={() => {
                     buzz.tick();
                     const other = p.aUid === uid ? p.bUid! : p.aUid;
-                    setTauntFor({ matchupId: w.week, uid: other, name: nameOf(other) });
+                    setDanceFor({ matchupId: w.week, uid: other, name: nameOf(other) });
                   }}
                 />
               ) : null}
@@ -821,7 +852,7 @@ function MatchupsSection({ league, matchups, uid }: { league: League; matchups: 
           ))}
         </Card>
       ))}
-      <TauntPicker visible={!!tauntFor} targetName={tauntFor?.name ?? ""} onClose={() => setTauntFor(null)} onPick={sendDance} />
+      <DanceMovePicker visible={!!danceFor} targetName={danceFor?.name ?? ""} onClose={() => setDanceFor(null)} onPick={sendDance} />
     </View>
   );
 }
@@ -2004,6 +2035,9 @@ function FeedTab({
   const [quickGame, setQuickGame] = useState<string | null>(null);
   const [follow, setFollow] = useState<FollowIntent | null>(null);
   const [loanModalOpen, setLoanModalOpen] = useState(false);
+  const [plusOpen, setPlusOpen] = useState(false);
+  const [danceOpen, setDanceOpen] = useState(false);
+  const sendDanceMove = useSendDanceMove();
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
 
   useEffect(() => {
@@ -2299,6 +2333,7 @@ function FeedTab({
                                 borderTopLeftRadius: sameAsPrev ? 8 : 20,
                                 borderBottomLeftRadius: isLastInGroup ? 4 : 8,
                               },
+                          m.kind === "taunt" && { backgroundColor: "transparent", borderWidth: 0, paddingHorizontal: 0 },
                         ]}
                       >
                         {!mine && isFirstInGroup ? (
@@ -2337,8 +2372,10 @@ function FeedTab({
                           </View>
                         ) : null}
 
-                        {m.kind === "taunt" ? (
-                          <TauntCard taunt={m} />
+                        {m.kind === "offer" && m.offerId ? (
+                          <SideOfferChatCard offerId={m.offerId} uid={uid} now={now} />
+                        ) : m.kind === "taunt" ? (
+                          <DanceMoveCard move={m} />
                         ) : m.kind === "bet" ? (
                           <BetChatCard
                             message={m}
@@ -2373,7 +2410,7 @@ function FeedTab({
                             {chatText(m.text)}
                           </Text>
                           <View style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-end", marginBottom: -1 }}>
-                            <Text style={{ fontSize: 10, fontFamily: "Inter_500Medium", color: mine ? "rgba(255,255,255,0.72)" : c.subtleForeground }}>
+                            <Text style={{ fontSize: 11, fontFamily: "Inter_500Medium", color: mine ? "rgba(255,255,255,0.72)" : c.subtleForeground }}>
                               {formatChatClock(m.at)}
                             </Text>
                             {mine ? (
@@ -2511,10 +2548,10 @@ function FeedTab({
           <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, paddingHorizontal: 10, paddingTop: 8 }}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Request a loan in ${league.name}`}
+              accessibilityLabel="More: send a dance move or request a loan"
               onPress={() => {
                 buzz.tick();
-                setLoanModalOpen(true);
+                setPlusOpen(true);
               }}
               style={({ pressed }) => ({
                 width: 34,
@@ -2527,7 +2564,7 @@ function FeedTab({
                 opacity: pressed ? 0.75 : 1,
               })}
             >
-              <MaterialCommunityIcons name="hand-coin-outline" size={20} color={c.league} />
+              <MaterialCommunityIcons name="plus" size={22} color={c.league} />
             </Pressable>
             <View
               style={{
@@ -2588,6 +2625,22 @@ function FeedTab({
         </View>
       )}
 
+      <ChatPlusMenu
+        visible={plusOpen}
+        onClose={() => setPlusOpen(false)}
+        actions={[
+          { key: "dance", label: "Send dance move", sub: `Your character dances in ${league.name}`, icon: "human-handsup", onPress: () => setDanceOpen(true) },
+          { key: "loan", label: "Request loan", icon: "hand-coin-outline", onPress: () => setLoanModalOpen(true) },
+        ]}
+      />
+      <DanceMovePicker
+        visible={danceOpen}
+        onClose={() => setDanceOpen(false)}
+        onPick={(moveId) => {
+          const why = sendDanceMove({ scope: "league", leagueId: league.id }, moveId);
+          if (why) setSendErr(why);
+        }}
+      />
       <LoanNegotiateModal
         visible={loanModalOpen}
         onClose={() => setLoanModalOpen(false)}
@@ -2691,7 +2744,7 @@ function InfoTab({
           <View style={{ flex: 1, gap: 6 }}>
             <Text style={[styles.cardTitle, { color: c.foreground }]}>Scan to Join</Text>
             <Text style={[styles.muted, { color: c.mutedForeground }]}>
-              Point a phone camera at this to open {league.name} in On The House{league.buyIn > 0 ? ` (${league.buyIn.toLocaleString()}-credit buy-in)` : ""}.
+              Point a phone camera at this to open {league.name} in House Money{league.buyIn > 0 ? ` (${league.buyIn.toLocaleString()}-credit buy-in)` : ""}.
             </Text>
             <Text style={[styles.qrCode, { color: c.foreground }]} selectable>
               {league.code}
@@ -2727,11 +2780,30 @@ function InfoTab({
       {isCreator && !closed && betsCount === 0 && (
         <Card style={{ gap: 10 }}>
           <Text style={[styles.cardTitle, { color: c.foreground }]}>Pre-season rules (before 1st bet)</Text>
-          <SegmentedControl
-            value={editMode}
-            onChange={setEditMode}
-            options={LEAGUE_MODES.map((m) => ({ value: m.value, label: m.label }))}
-          />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            {LEAGUE_MODES.map((m) => {
+              const on = editMode === m.value;
+              return (
+                <Pressable
+                  key={m.value}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: on }}
+                  onPress={() => setEditMode(m.value)}
+                  style={{
+                    paddingHorizontal: 14,
+                    paddingVertical: 9,
+                    borderRadius: 999,
+                    borderWidth: 1,
+                    borderColor: on ? c.league : c.border,
+                    backgroundColor: on ? c.alpha(c.league, 0.22) : c.alpha(c.secondary, 0.6),
+                  }}
+                >
+                  <Text style={{ fontFamily: "Inter_600SemiBold", fontSize: 14, color: on ? c.foreground : c.mutedForeground }}>{m.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text style={[styles.muted, { color: c.mutedForeground }]}>{LEAGUE_MODES.find((m) => m.value === editMode)?.desc}</Text>
           {editMode !== "matchups" ? (
             <View style={styles.inline}>
               <Text style={[styles.muted, { color: c.foreground, flex: 1 }]}>H2H Matchups</Text>

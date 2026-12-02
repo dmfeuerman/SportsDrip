@@ -48,7 +48,8 @@ async function renderItem(item: any) {
   rig.setOutfit({ pieces: [piece], hairMode: null, missing: [] } as any, [{ piece, gltf }] as any);
   rig.restPose();
   rig.setBaseVisible(false);
-  rig.root.rotation.y = 0.45;
+  // Watches wear their face on the outside of the wrist: turn it toward the camera.
+  rig.root.rotation.y = piece.template.startsWith("acc_watch") ? -1.15 : 0.45;
   scene.add(rig.root);
   try {
     rig.root.updateMatrixWorld(true);

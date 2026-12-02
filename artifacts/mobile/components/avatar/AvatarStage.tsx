@@ -24,7 +24,7 @@ import { CAMERA_FOV, FOCUS, focusToZoom, zoomFraming, type Focus } from "@/lib/a
 import { lastLoadError } from "@/lib/avatar3d/loader";
 import { quietPixelStore } from "@/lib/avatar3d/nativeIO";
 import { trace } from "@/lib/devtrace";
-import { takeGlTurn, type GlTurn } from "@/lib/avatar3d/glGate";
+import { glWarm, takeGlTurn, type GlTurn } from "@/lib/avatar3d/glGate";
 import { useAvatarAssets } from "@/lib/avatar3d/useAvatarAssets";
 import type { SharedValue } from "react-native-reanimated";
 import type { BackdropCam } from "@/components/avatar/AvatarBackdrop";
@@ -62,7 +62,7 @@ export interface AvatarStageProps {
   /** Bet-result reaction: plays once per new `id` (win: hop + fist pumps; loss: hands to face, tears). */
   reaction?: { kind: ReactionKind; id: number } | null;
   /** A move from the loadout (constants/moves.ts): plays once per new `n`. */
-  move?: { id: string; n: number } | null;
+  move?: { id: string; n: number; loop?: boolean } | null;
   /** Receives the camera's zoom and pan each frame, so a 2D backdrop can move with it (see AvatarBackdrop). */
   backdropCam?: SharedValue<BackdropCam>;
   /** A tap on the character (not a drag or pinch). */
@@ -74,6 +74,8 @@ export interface AvatarStageProps {
   loadingSpinner?: boolean;
   /** The look isn't known yet (no profile / catalog): spinner, nothing drawn. */
   waiting?: boolean;
+  /** Called once the character is fully on screen (drawn, faded in, its move/reaction already playing). */
+  onReady?: () => void;
 }
 
 interface ViewState {
@@ -124,11 +126,13 @@ const touchMid = (e: GestureResponderEvent): [number, number] => {
  * AvatarPortrait, which is rendered from the same rig offscreen.
  */
 const AvatarStage = forwardRef<AvatarStageHandle, AvatarStageProps>(function AvatarStage(
-  { avatar, outfit, focus = "full", interactive = true, controls, onGesture, autoRotate = false, cheerSignal = 0, reaction = null, move = null, active = true, insets, style, backdropCam, onTap, waiting = false },
+  { avatar, outfit, focus = "full", interactive = true, controls, onGesture, autoRotate = false, cheerSignal = 0, reaction = null, move = null, active = true, insets, style, backdropCam, onTap, waiting = false, onReady },
   ref
 ) {
   const assets = useAvatarAssets(avatar, outfit);
-  const glReady = useSettledLayout(!waiting && assets.status === "ready");
+  // Only build the GL context while this screen is focused: a context initialising on a tab the
+  // player just left (fast tab switching) hits the expo-gl main-thread deadlock described below.
+  const glReady = useSettledLayout(!waiting && assets.status === "ready" && active);
   useEffect(() => {
     trace("avatar", `stage mounted (${focus})`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -255,6 +259,15 @@ const AvatarStage = forwardRef<AvatarStageHandle, AvatarStageProps>(function Ava
   }, [shown, fade]);
   const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
 
+  const readyCb = useRef(onReady);
+  readyCb.current = onReady;
+  useEffect(() => {
+    if (!shown) return;
+    // Two frames in: the move is already playing; the host's own fade covers the stage's.
+    const t = setTimeout(() => readyCb.current?.(), 40);
+    return () => clearTimeout(t);
+  }, [shown]);
+
   // Tell the boot splash the character is on screen as it should look. Two frames' grace.
   useEffect(() => {
     if (!shown) return;
@@ -368,7 +381,7 @@ const SETTLE_MS = 900;
 async function createStageRenderer(defaults: Record<string, unknown>) {
   if (Platform.OS !== "web") {
     trace("avatar", "stage GL context created; waiting for the drawable");
-    await new Promise((r) => setTimeout(r, 400));
+    await new Promise((r) => setTimeout(r, glWarm() ? 0 : 400));
   }
   return new THREE.WebGLRenderer({ ...defaults, antialias: true, alpha: true, preserveDrawingBuffer: false } as THREE.WebGLRendererParameters);
 }
@@ -400,7 +413,7 @@ function useSettledLayout(enabled: boolean) {
     timer.current = setTimeout(() => {
       trace("avatar", "stage layout settled");
       if (alive.current) setSettled(true);
-    }, SETTLE_MS);
+    }, glWarm() ? 60 : SETTLE_MS);
   };
   // Queue for a GL turn (after launch, one context at a time) only once the character is
   // ready to draw, so a stage still waiting on its look doesn't hold up everyone else's.
@@ -515,7 +528,7 @@ function StageScene({
   autoRotate: boolean;
   cheerSignal: number;
   reaction: { kind: ReactionKind; id: number } | null;
-  move: { id: string; n: number } | null;
+  move: { id: string; n: number; loop?: boolean } | null;
   zoomBy: (dz: number, snap: boolean) => void;
   backdropCam?: SharedValue<BackdropCam>;
   onFirstFrame?: () => void;
@@ -557,7 +570,7 @@ function StageScene({
   const moveN = move?.n;
   useEffect(() => {
     if (move) {
-      if (move.id) rig.playMove(move.id);
+      if (move.id) rig.playMove(move.id, move.loop);
       else rig.stopMove();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

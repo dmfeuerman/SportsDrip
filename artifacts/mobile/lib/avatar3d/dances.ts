@@ -30,11 +30,12 @@ export type DanceId =
   | "the_robot"
   | "the_floss"
   | "champion_spin"
-  /** Not sold: the cold, unclothed character in the first-run tutorial. */
-  | "shiver";
+  | "shiver"
+  /** Not sold: the cold character in the first-run tutorial (shaking only, loops). */
+  | "shiver_loop";
 
 /** How the face plays the move: a big open grin, a closed-mouth smile, or deadpan. */
-export type DanceFace = "grin" | "smile" | "cool";
+export type DanceFace = "grin" | "smile" | "cool" | "cold";
 
 type Side = "Left" | "Right";
 const SIDE: Array<{ s: Side; g: 1 | -1 }> = [
@@ -612,38 +613,49 @@ const CHAMPION_SPIN: MoveSpec = {
 
 
 /* ─────────────────────────────────────────────────────────────────────────
- * Shiver (tutorial only, not in the store): knees in, shoulders up, arms
- * wrapped round the chest, the whole body trembling fast. Long, so the
- * tutorial can loop it without the idle showing through.
+ * Shiver: knees in, shoulders up, arms wrapped round the chest, the whole
+ * body trembling. `shiverPose` is the held posture plus the shake at time t;
+ * the store move eases into it and back out, the tutorial loop holds it.
  * ────────────────────────────────────────────────────────────────────── */
+function shiverPose(k: Kit, t: number, on: number): Pose {
+  const p = k.pose();
+  // Whole-number frequencies and a 0.5s shudder: repeats exactly every second.
+  const fast = Math.sin(TAU * 9 * t) * 0.7 + Math.sin(TAU * 13 * t + 1.1) * 0.3;
+  const burst = Math.pow(Math.max(0, Math.sin(TAU * (t / 0.5))), 6);
+  const shake = fast * (0.55 + 0.45 * burst) * on;
+  k.foot(p, "Left", V(-0.03 * on, 0, 0.01 * on), { yaw: -0.18 * on });
+  k.foot(p, "Right", V(0.03 * on, 0, 0.01 * on), { yaw: 0.18 * on });
+  p.hips.y -= (0.03 + 0.006 * Math.abs(shake)) * on;
+  p.hips.x += 0.004 * shake;
+  k.rot(p, "Hips", 0.06 * on, 0.02 * shake, 0.015 * shake);
+  k.spineChain(p, (lag) => [0.16 * on, 0.03 * Math.sin(TAU * 9 * (t - lag)) * on, 0.02 * shake]);
+  k.rot(p, "Head", 0.14 * on, 0.04 * shake, 0.02 * shake);
+  for (const { s, g } of SIDE) {
+    k.rot(p, `${s}Shoulder`, -0.12 * on, 0, g * (0.28 + 0.05 * shake) * on);
+    const tremble = V(0.006 * shake * g, 0.008 * shake, 0);
+    k.hand(p, s, V(-0.3, -0.16, 0.2).add(tremble), V(0.9, -0.6, -0.2), on, V(-0.8, 0, -0.4));
+  }
+  return p;
+}
+
+/** Store move: huddle up, shake, shake it off. */
 const SHIVER: MoveSpec = {
-  duration: 12.0,
-  face: "cool",
+  duration: 2.6,
+  face: "cold",
   build(k, t) {
-    const p = k.pose();
-    const on = envelope(t, this.duration);
-    // Two shakes layered so it never reads as a clean oscillation.
-    const fast = Math.sin(TAU * 9 * t) * 0.7 + Math.sin(TAU * 13.3 * t + 1.1) * 0.3;
-    // A bigger shudder every ~1.6s.
-    const burst = Math.pow(Math.max(0, Math.sin(TAU * (t / 1.6))), 6);
-    const shake = fast * (0.55 + 0.45 * burst) * on;
-    // Knees together, weight low, a little bounce from the cold.
-    k.foot(p, "Left", V(-0.03 * on, 0, 0.01 * on), { yaw: -0.18 * on });
-    k.foot(p, "Right", V(0.03 * on, 0, 0.01 * on), { yaw: 0.18 * on });
-    p.hips.y -= (0.03 + 0.006 * Math.abs(shake)) * on;
-    p.hips.x += 0.004 * shake;
-    k.rot(p, "Hips", 0.06 * on, 0.02 * shake, 0.015 * shake);
-    // Hunched forward, chin tucked.
-    k.spineChain(p, (lag) => [0.16 * on, 0.03 * Math.sin(TAU * 9 * (t - lag)) * on, 0.02 * shake]);
-    k.rot(p, "Head", 0.14 * on, 0.04 * shake, 0.02 * shake);
-    for (const { s, g } of SIDE) {
-      // Shoulders up round the ears, chattering.
-      k.rot(p, `${s}Shoulder`, -0.12 * on, 0, g * (0.28 + 0.05 * shake) * on);
-      // Hands cross to the opposite upper arm: a tight self-hug.
-      const tremble = V(0.006 * shake * g, 0.008 * shake, 0);
-      k.hand(p, s, V(-0.3, -0.16, 0.2).add(tremble), V(0.9, -0.6, -0.2), on, V(-0.8, 0, -0.4));
-    }
-    return p;
+    return shiverPose(k, t, envelope(t, this.duration));
+  },
+};
+
+/**
+ * Tutorial loop: already huddled, shaking only. One second that repeats
+ * seamlessly (no ease in or out), so it never re-crouches.
+ */
+const SHIVER_LOOP: MoveSpec = {
+  duration: 1.0,
+  face: "cold",
+  build(k, t) {
+    return shiverPose(k, t, 1);
   },
 };
 
@@ -659,17 +671,60 @@ export const DANCES: Record<DanceId, MoveSpec> = {
   the_floss: THE_FLOSS,
   champion_spin: CHAMPION_SPIN,
   shiver: SHIVER,
+  shiver_loop: SHIVER_LOOP,
 };
 
 export const isDanceId = (id: string): id is DanceId => id in DANCES;
 
-/** Builds one move's clip for this skeleton, or null if the rig is missing a bone it needs. */
-export function buildDanceClip(id: DanceId, rest: Rest, parents: Parents): { clip: THREE.AnimationClip; face: DanceFace } | null {
+/** Moves that loop until stopped instead of playing once. */
+export const LOOPING = new Set<DanceId>(["shiver_loop"]);
+
+type Built = { clip: THREE.AnimationClip; face: DanceFace } | null;
+
+/**
+ * Clips depend only on the rest skeleton (one per body frame), so every stage
+ * with the same frame shares them: a move built once plays instantly on every
+ * avatar for the rest of the session.
+ */
+const shared = new Map<string, Built>();
+const restSig = (rest: Rest) => {
+  let h = "";
+  for (const [name, v] of rest) h += `${name}:${v.x.toFixed(4)},${v.y.toFixed(4)},${v.z.toFixed(4)};`;
+  return h;
+};
+
+/** Builds one move's clip for this skeleton (cached across rigs), or null if the rig is missing a bone it needs. */
+export function buildDanceClip(id: DanceId, rest: Rest, parents: Parents): Built {
+  const key = `${id}|${restSig(rest)}`;
+  if (shared.has(key)) return shared.get(key)!;
   const need = ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head"];
   for (const s of ["Left", "Right"]) need.push(`${s}Shoulder`, `${s}Arm`, `${s}ForeArm`, `${s}Hand`, `${s}UpLeg`, `${s}Leg`, `${s}Foot`);
-  for (const b of need) if (!rest.has(b)) return null;
-  const sk = new Skeleton(rest, parents);
-  const kit = new Kit(sk, rest.get("Hips")!.clone());
-  const spec = DANCES[id];
-  return { clip: sample(sk, `dance_${id}`, spec.duration, 30, (t) => spec.build(kit, t)), face: spec.face };
+  let out: Built = null;
+  if (need.every((b) => rest.has(b))) {
+    const sk = new Skeleton(rest, parents);
+    const kit = new Kit(sk, rest.get("Hips")!.clone());
+    const spec = DANCES[id];
+    out = { clip: sample(sk, `dance_${id}`, spec.duration, 30, (t) => spec.build(kit, t)), face: spec.face };
+  }
+  shared.set(key, out);
+  return out;
+}
+
+/**
+ * Builds every move for this skeleton in the background, one per idle slot, so
+ * the first press of any move doesn't stall on the solve. Returns a cancel.
+ */
+export function prewarmDances(rest: Rest, parents: Parents, first: DanceId[] = []): () => void {
+  const ids = [...first, ...(Object.keys(DANCES) as DanceId[]).filter((d) => !first.includes(d))];
+  let i = 0;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const next = () => {
+    if (i >= ids.length) return;
+    buildDanceClip(ids[i++]!, rest, parents);
+    timer = setTimeout(next, 16);
+  };
+  timer = setTimeout(next, 0);
+  return () => {
+    if (timer) clearTimeout(timer);
+  };
 }

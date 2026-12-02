@@ -131,7 +131,7 @@ export default function WrappedScreen() {
           <Button
             label="Share"
             icon="share-variant"
-            onPress={() => void shareViewOrText({ viewRef: ref, kind: "wrapped", id: `${w.periodId}_${s.key}`, message: `${s.kicker}: ${s.big} — On The House Wrapped` })}
+            onPress={() => void shareViewOrText({ viewRef: ref, kind: "wrapped", id: `${w.periodId}_${s.key}`, message: `${s.kicker}: ${s.big} — House Money Wrapped` })}
           />
         ) : null}
       </View>

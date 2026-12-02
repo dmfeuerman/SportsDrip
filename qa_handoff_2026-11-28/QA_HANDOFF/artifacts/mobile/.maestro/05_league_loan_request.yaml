@@ -1,0 +1,11 @@
+appId: com.dmfeuerman.mobile
+name: Request a loan from the + menu (league)
+---
+- launchApp
+- runFlow: _login.yaml
+- runFlow: _open_qa_league.yaml
+- tapOn: "More: send a dance move or request a loan"
+- tapOn: "Request loan"
+- tapOn: "Send Request"
+- assertVisible:
+    text: ".*[Ll]oan.*"

@@ -96,6 +96,8 @@ function CompactSponsoredCard({ style }: { style?: StyleProp<ViewStyle> }) {
   const c = useColors();
   const { status, nativeAd } = S.useNativeAd({ adUnitId: adUnit("native"), requestOptions: REQUEST });
   if (status !== "loaded" || !nativeAd) return null;
+  // Video needs a bigger MediaView than the 120pt square (AdMob's validator flags it), so it goes full width below the row.
+  const video = !!nativeAd.mediaContent?.hasVideoContent;
 
   return (
     <Animated.View entering={FadeIn.duration(240)} style={style}>
@@ -113,7 +115,10 @@ function CompactSponsoredCard({ style }: { style?: StyleProp<ViewStyle> }) {
           ) : null}
         </View>
         <View style={styles.row}>
-          {nativeAd.icon?.url ? (
+          {nativeAd.mediaContent && !video ? (
+            // AdMob requires the main image/video in a MediaView (min 120×120), never an Image.
+            <S.NativeMediaView resizeMode="cover" style={[styles.compactMedia, { backgroundColor: c.secondary }]} />
+          ) : nativeAd.icon?.url ? (
             <S.NativeAsset assetType={S.NativeAssetType.ICON}>
               <Image source={{ uri: nativeAd.icon.url }} style={[styles.compactIcon, { backgroundColor: c.secondary }]} />
             </S.NativeAsset>
@@ -140,6 +145,7 @@ function CompactSponsoredCard({ style }: { style?: StyleProp<ViewStyle> }) {
             </S.NativeAsset>
           ) : null}
         </View>
+        {video ? <S.NativeMediaView resizeMode="cover" style={[styles.media, { backgroundColor: c.secondary }]} /> : null}
       </S.NativeAdView>
     </Animated.View>
   );
@@ -157,9 +163,12 @@ const styles = StyleSheet.create({
   copy: { flex: 1, gap: 2 },
   headline: { fontSize: 15, fontFamily: "Inter_700Bold" },
   body: { fontSize: 13, lineHeight: 18, fontFamily: "Inter_400Regular" },
-  media: { width: "100%", maxHeight: 200, borderRadius: 12, overflow: "hidden" },
+  // Explicit size: with only maxHeight the MediaView could lay out under the 120pt video minimum.
+  media: { width: "100%", aspectRatio: 16 / 9, minHeight: 120, maxHeight: 200, borderRadius: 12, overflow: "hidden" },
   compactCard: { paddingVertical: 12, gap: 8 },
   compactIcon: { width: 36, height: 36, borderRadius: 9 },
+  // Fixed 120×120 (AdMob minimum for video): never let the row shrink it.
+  compactMedia: { width: 120, height: 120, minWidth: 120, minHeight: 120, flexShrink: 0, borderRadius: 10, overflow: "hidden" },
   compactHeadline: { fontSize: 14, fontFamily: "Inter_700Bold" },
   compactBody: { fontSize: 12, fontFamily: "Inter_400Regular" },
   compactCta: {

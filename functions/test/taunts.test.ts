@@ -4,14 +4,14 @@ import assert from "node:assert/strict";
 import { call, clock, db, key, rejects, seedUser } from "./helpers";
 import { createLeague } from "../src/callable/leagues";
 import { joinBeforeStart as joinLeague } from "./helpers";
-import { sendTaunt, setMuteTaunts } from "../src/callable/taunts";
+import { sendTaunt } from "../src/callable/taunts";
 
 beforeEach(() => {
   db.reset();
   clock.set(Date.UTC(2026, 9, 5, 16));
 });
 
-test("taunts: owned move, matchup opponent only, one per matchup per day, mute respected", async () => {
+test("dance moves: owned move, any league member or whole league, one retry-safe row", async () => {
   seedUser("ann", 1000, "Ann");
   seedUser("ben", 1000, "Ben");
   seedUser("cat", 1000, "Cat");
@@ -33,13 +33,12 @@ test("taunts: owned move, matchup opponent only, one per matchup per day, mute r
 
   const base = { scope: "league", leagueId, matchupId: "2026-10-05" };
   await rejects(call(sendTaunt, "ann", { ...base, receiverUid: "ben", moveId: "moonwalk" }), /don't own/);
-  await rejects(call(sendTaunt, "ann", { ...base, receiverUid: "cat", moveId: "cheer" }), /matchup opponent/);
   await call(sendTaunt, "ann", { ...base, receiverUid: "ben", moveId: "cheer" });
   const msgs = db.list(`leagues/${leagueId}/messages/`).filter((m) => m.data.kind === "taunt");
   assert.equal(msgs.length, 1);
   assert.equal(msgs[0]!.data.moveId, "cheer");
-  await rejects(call(sendTaunt, "ann", { ...base, receiverUid: "ben", moveId: "fist_pump" }), /One taunt/);
-
-  await call(setMuteTaunts, "ann", { mute: true });
-  await rejects(call(sendTaunt, "ben", { ...base, receiverUid: "ann", moveId: "cheer" }), /muted/);
+  await rejects(call(sendTaunt, "ann", { ...base, receiverUid: "ben", moveId: "fist_pump" }), /already sent/);
+  await call(sendTaunt, "ann", { scope: "league", leagueId, moveId: "cheer", clientId: "whole_league_1" });
+  await call(sendTaunt, "ben", { ...base, receiverUid: "cat", moveId: "cheer", clientId: "to_cat_123" });
+  assert.equal(db.list(`leagues/${leagueId}/messages/`).filter((m) => m.data.kind === "taunt").length, 3);
 });

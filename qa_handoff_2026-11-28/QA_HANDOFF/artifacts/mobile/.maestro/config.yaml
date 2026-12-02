@@ -1,0 +1,7 @@
+# Run all:   maestro test .maestro            (simulator or USB device with the app installed)
+# One flow:  maestro test .maestro/04_league_dance_move.yaml
+# Needs the QA seed (node scripts/seed-qa.mjs) and the app logged out or logged in as the QA user below.
+flows:
+  - "0*.yaml"
+executionOrder:
+  continueOnFailure: true

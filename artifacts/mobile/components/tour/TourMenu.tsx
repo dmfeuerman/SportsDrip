@@ -7,32 +7,58 @@ import { CloseButton } from "@/components/ui";
 import { useColors } from "@/hooks/useColors";
 import { openWalkthrough } from "@/lib/settings";
 import { closeTourMenu, startTour } from "@/lib/tour/store";
+import { TourModalLayer } from "@/components/tour/TourHost";
+import { TourTarget } from "@/components/tour/TourTarget";
 
 const TAB_PATHS = ["/", "/games", "/leagues", "/avatar"];
 import { TOURS } from "@/lib/tour/tours";
 
-/** The "?" button: pick an interactive tutorial to (re)play. */
-export default function TourMenu() {
+/**
+ * The "?" button: pick an interactive tutorial to (re)play.
+ * `inTour`: shown by the first-bet tutorial to explain it. Nothing closes or
+ * starts from here; the spotlight (drawn over the modal) says what to press,
+ * and the "Your first bet" row continues that tutorial.
+ */
+export default function TourMenu({ inTour = false }: { inTour?: boolean } = {}) {
   const c = useColors();
   const path = usePathname();
+  const close = inTour ? () => {} : closeTourMenu;
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={closeTourMenu}>
+    <Modal visible transparent animationType="fade" onRequestClose={close}>
       <View style={[styles.scrim, { backgroundColor: c.overlay }]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={closeTourMenu} haptic={false} />
+        <Pressable style={StyleSheet.absoluteFill} onPress={close} haptic={false} />
         <View style={[styles.sheet, { backgroundColor: c.elevated, borderColor: c.border }]}>
           <View style={styles.head}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.title, { color: c.foreground }]}>Tutorials</Text>
               <Text style={[styles.sub, { color: c.mutedForeground }]}>Hands-on walkthroughs. End one anytime.</Text>
             </View>
-            <CloseButton onPress={closeTourMenu} />
+            {inTour ? null : <CloseButton onPress={closeTourMenu} />}
           </View>
+          <TourTarget id="menu.list" style={{ flexShrink: 1 }}>
           <ScrollView contentContainerStyle={{ gap: 8 }} showsVerticalScrollIndicator={false}>
+            {inTour ? (
+              <TourTarget id="menu.firstBet">
+                <View style={[styles.row, { backgroundColor: c.alpha(c.primary, 0.12), borderColor: c.primary }]}>
+                  <View style={[styles.icon, { backgroundColor: c.alpha(c.primary, 0.2) }]}>
+                    <MaterialCommunityIcons name="ticket-confirmation-outline" size={20} color={c.primary} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.rowTitle, { color: c.foreground }]}>Your first bet</Text>
+                    <Text style={[styles.rowSub, { color: c.mutedForeground }]} numberOfLines={2}>
+                      Pick a side, choose an amount and place it.
+                    </Text>
+                  </View>
+                  <MaterialCommunityIcons name="play-circle-outline" size={22} color={c.primary} />
+                </View>
+              </TourTarget>
+            ) : null}
             {TOURS.map((t) => (
               <Pressable
                 key={t.id}
                 accessibilityRole="button"
                 accessibilityLabel={`Start the ${t.title} tutorial`}
+                disabled={inTour}
                 onPress={() => {
                   closeTourMenu();
                   // Started off the tabs (Settings, a pushed screen): the tab bar isn't on screen, so
@@ -61,6 +87,7 @@ export default function TourMenu() {
             ))}
             <Pressable
               accessibilityRole="button"
+              disabled={inTour}
               onPress={() => {
                 closeTourMenu();
                 setTimeout(openWalkthrough, 300);
@@ -77,8 +104,10 @@ export default function TourMenu() {
               <MaterialCommunityIcons name="chevron-right" size={22} color={c.mutedForeground} />
             </Pressable>
           </ScrollView>
+          </TourTarget>
         </View>
       </View>
+      {inTour ? <TourModalLayer /> : null}
     </Modal>
   );
 }

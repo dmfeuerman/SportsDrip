@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  BackHandler,
   ScrollView,
   StyleSheet,
   Text,
@@ -39,7 +40,8 @@ import { clearPendingReferral, normalizeReferralCode, peekPendingReferral } from
 import { REFERRAL } from "@/constants/progression";
 import type { AvatarConfig } from "@/lib/api";
 import { useColors } from "@/hooks/useColors";
-import AvatarDisplay from "@/components/AvatarDisplay";
+import { prewarmLook } from "@/lib/avatar3d/prewarm";
+import { startColdStage } from "@/components/avatar/ColdStageHost";
 
 type Step = "identity" | "appearance" | "teams" | "crew" | "welcome";
 const STEP_ORDER: Step[] = ["identity", "appearance", "teams", "crew", "welcome"];
@@ -166,9 +168,18 @@ export default function OnboardingScreen() {
     refCheck.state !== "invalid" &&
     refCheck.state !== "checking";
 
+  // Once the character is created there's no going back (Android back button).
+  useEffect(() => {
+    if (step === "identity" || step === "appearance") return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => true);
+    return () => sub.remove();
+  }, [step]);
+
   const handleCreate = useCallback(async () => {
     setError(null);
     setSubmitting(true);
+    // The BRRRRR card on Home is next for this character: have it ready.
+    setTimeout(() => void prewarmLook(avatar), 0);
     try {
       if (!DEMO) {
         await api.createProfile({
@@ -189,6 +200,8 @@ export default function OnboardingScreen() {
       trackEvent("onboarding_completed", { has_pending_invite: !!code });
       buzz.success();
       setCheer((n) => n + 1);
+      // Build the BRRRRR card's character now, invisibly, while they pick teams and invite friends.
+      startColdStage(avatar);
       setStep("teams");
       if (code) void joinFromInvite(code);
     } catch (err) {
@@ -241,12 +254,6 @@ export default function OnboardingScreen() {
     <SafeAreaView style={[s.safe, { backgroundColor: colors.background }]}>
       <ObsidianBackdrop />
       <ProgressDots step={step} colors={colors} />
-      {/* Renders the unclothed still now, so the BRRRRR card on Home has it ready. */}
-      {step !== "identity" && step !== "appearance" ? (
-        <View pointerEvents="none" style={{ position: "absolute", width: 1, height: 1, opacity: 0 }}>
-          <AvatarDisplay avatar={avatar} equipped={{}} catalog={catalog} size="sm" />
-        </View>
-      ) : null}
 
       {step === "identity" && (
         <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
@@ -431,7 +438,7 @@ export default function OnboardingScreen() {
         <ScrollView contentContainerStyle={s.body} showsVerticalScrollIndicator={false}>
           <Text style={[s.title, { color: colors.foreground }]}>Bring Your Crew</Text>
           <Text style={[s.sub, { color: colors.mutedForeground }]}>
-            On The House is better with friends: leagues, head-to-heads and trash talk.
+            House Money is better with friends: leagues, head-to-heads and trash talk.
           </Text>
           {invite ? (
             <Hint colors={colors} tone={invite.state === "failed" ? "error" : "muted"}>

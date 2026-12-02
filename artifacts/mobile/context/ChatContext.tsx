@@ -108,7 +108,7 @@ interface ChatContextType {
   /** Mark a DM thread or league chat as seen. */
   markThreadRead: (threadOrLeagueId: string) => void;
   /**
-   * Shows a DM row written by a server call (a taunt) at once; returns how to
+   * Shows a DM row written by a server call (a dance move) at once; returns how to
    * settle it (`false` takes it back off, `true` leaves it until the listener has it).
    */
   showPendingDm: (msg: DirectMessage) => (ok: boolean) => void;
@@ -306,7 +306,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const [rawBetComments, setBetComments] = useState<Record<string, BetComment[]>>(() =>
     uid && DEMO ? buildInitialDemoComments(uid) : {}
   );
-  /** Rows sent from this phone through a server call (taunts), until the thread listener has them. */
+  /** Rows sent from this phone through a server call (dance moves), until the thread listener has them. */
   const [pendingDms, setPendingDms] = useState<Record<string, DirectMessage>>({});
   // Blocked players' messages and replies are hidden everywhere.
   const dmMessagesByThread = useMemo(() => {

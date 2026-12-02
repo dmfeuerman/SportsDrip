@@ -26,6 +26,7 @@ import { useChat } from "@/context/ChatContext";
 import { useLeague } from "@/context/LeagueContext";
 import { useCatalog } from "@/hooks/useCatalog";
 import { useColors } from "@/hooks/useColors";
+import { useFriends } from "@/hooks/useFriends";
 import { usePlayerProfile } from "@/hooks/usePlayerProfile";
 import type { FavoriteTeam, ProfileBet, PublicUser } from "@/lib/api";
 import { formatOdds, type OddsFormat } from "@/lib/odds";
@@ -124,6 +125,8 @@ function Body({
   const { headToHead } = useChallenges();
   const { betComments } = useChat();
   const { data, loading, error, reload } = usePlayerProfile(uid, leagueId);
+  const { friendUids, outgoingUids, incoming, sendRequest, respond } = useFriends(myProfile?.uid ?? null);
+  const incomingFromThem = incoming.some((r) => r.from === uid);
 
   const [tab, setTab] = useState<BetTab>("open");
   const [source, setSource] = useState<Source>(leagueId ? "league" : "all");
@@ -305,6 +308,20 @@ function Body({
                 style={{ flex: 1 }}
               />
             </View>
+
+            {relation !== "friend" && !friendUids.has(uid) ? (
+              incomingFromThem ? (
+                <Button label="Accept friend request" icon="account-check" variant="secondary" onPress={() => { buzz.light(); void respond(uid, true); }} />
+              ) : (
+                <Button
+                  label={outgoingUids.has(uid) ? "Request sent" : "Add friend"}
+                  icon={outgoingUids.has(uid) ? "clock-outline" : "account-plus"}
+                  variant="secondary"
+                  disabled={outgoingUids.has(uid)}
+                  onPress={() => { buzz.light(); void sendRequest(uid); }}
+                />
+              )
+            ) : null}
 
             {relation === "friend" ? (
               <View style={styles.primaryActionsRow}>
@@ -763,7 +780,7 @@ const styles = StyleSheet.create({
   trophyMini: { width: 64, alignItems: "center", gap: 2 },
   trophyMiniText: { fontSize: 10, fontFamily: "Inter_600SemiBold", maxWidth: 64 },
   pinned: { flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1.5, borderRadius: 14, padding: 10 },
-  pinnedKicker: { fontSize: 10, letterSpacing: 1.2, fontFamily: "Inter_800ExtraBold" },
+  pinnedKicker: { fontSize: 11, letterSpacing: 1.2, fontFamily: "Inter_800ExtraBold" },
   body: { paddingHorizontal: 20, paddingBottom: 24, gap: 18 },
   crown: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   name: { fontSize: 28, lineHeight: 32, fontFamily: "Inter_900Black", letterSpacing: -1 },

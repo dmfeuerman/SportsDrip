@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   pipsLabelRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  pipsLabel: { fontSize: 10, fontFamily: "Inter_800ExtraBold", letterSpacing: 1 },
+  pipsLabel: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 1 },
   pipsValue: { fontSize: 12, fontFamily: "Inter_700Bold" },
   modalPip: { flex: 1, height: 8, borderRadius: 4, borderWidth: 1 },
   numsBox: {
@@ -307,5 +307,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
-  numLabel: { fontSize: 10, fontFamily: "Inter_800ExtraBold", letterSpacing: 1 },
+  numLabel: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 1 },
 });

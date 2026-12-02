@@ -6,6 +6,35 @@ import { baseEntry } from "@/lib/avatar3d/assets";
 import { resolveOutfit } from "@/lib/avatar3d/outfit";
 import { useAvatarDrawn } from "@/lib/bootSignal";
 import { bootTimeLeft } from "@/lib/bootGate";
+import { FACIAL_HAIR, HAIR_STYLES } from "@/constants/avatarOptions";
+import { assetEntry } from "@/lib/avatar3d/assets";
+import { facialHairAssetKey, hairAssetKey } from "@/lib/avatar3d/spec";
+import { STARTER_ITEMS } from "@/lib/tour/tours";
+
+/**
+ * After launch, everything else the avatar can wear is read into memory once,
+ * one file at a time (so a garment the player taps never waits behind more than
+ * one background file): the starter kit, everything they own, and every
+ * hairstyle / facial hair. Trying things on and new stages are then instant.
+ */
+let warmed = "";
+async function warmAvatarAssets(owned: string[], catalog: Map<string, any>) {
+  const key = owned.slice().sort().join(",");
+  if (warmed === key || !catalog.size) return;
+  warmed = key;
+  const ids = [...new Set([...STARTER_ITEMS, ...owned])];
+  for (const id of ids) {
+    const item = catalog.get(id);
+    if (!item) continue;
+    const pieces = resolveOutfit({ [item.slot]: id } as never, catalog).pieces;
+    await loadGarments(pieces).catch(() => undefined);
+  }
+  const parts = [
+    ...HAIR_STYLES.map((h) => hairAssetKey(h.id)),
+    ...FACIAL_HAIR.map((f) => facialHairAssetKey(f.id)),
+  ].filter((k): k is string => !!k && !!assetEntry(k));
+  for (const k of [...new Set(parts)]) await loadAsset({ key: k }).catch(() => undefined);
+}
 
 export const AVATAR_LOAD_TIMEOUT_MS = 20_000;
 
@@ -19,7 +48,8 @@ export function useAvatarGate(
   equipped: Record<string, string | null | undefined> | null | undefined,
   catalog: Map<string, any>,
   catalogLoading: boolean,
-  profileLoaded: boolean
+  profileLoaded: boolean,
+  owned: string[] = []
 ): boolean {
   const [timedOut, setTimedOut] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -54,6 +84,15 @@ export function useAvatarGate(
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, profileLoaded, catalogLoading, loaded]);
+
+  const ownedKey = owned.join(",");
+  useEffect(() => {
+    if (!loaded || catalogLoading) return;
+    // Let the first screen settle before reading the rest.
+    const t = setTimeout(() => void warmAvatarAssets(owned, catalog), 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, catalogLoading, ownedKey]);
 
   return timedOut || (loaded && (!hasAvatar || drawn));
 }

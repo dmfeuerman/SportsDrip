@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
   section: { fontSize: 12, fontFamily: "Inter_800ExtraBold", letterSpacing: 1.1 },
   link: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
   sub: { fontSize: 12, fontFamily: "Inter_500Medium", lineHeight: 17 },
-  k: { fontSize: 10.5, fontFamily: "Inter_800ExtraBold", letterSpacing: 1.0 },
+  k: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 1.0 },
   leg: { flexDirection: "row", alignItems: "center", gap: 10, padding: 13 },
   legNum: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center" },
   legNumText: { fontSize: 13, fontFamily: "Inter_800ExtraBold" },

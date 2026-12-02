@@ -60,8 +60,8 @@ interface Props {
     matchupCadence?: MatchupCadence,
     stimulusEnabled?: boolean,
     bracketTemplateId?: string,
-    /** Scheduled start (ms), or null to start now. */
-    startsAt?: number | null,
+    /** Scheduled start (ms). */
+    startsAt?: number,
   ) => Promise<string | null>;
 }
 
@@ -219,9 +219,8 @@ export default function CreateLeagueModal({
   const [startingLeagueTokens, setStartingLeagueTokens] = useState(100_000);
   const [duration, setDuration] = useState<LeagueDuration>(DEFAULT_DURATION);
   const [sports, setSports] = useState<Sport[]>([...SPORT_OPTIONS]);
-  const [startNow, setStartNow] = useState(false);
   const [startDays, setStartDays] = useState(1);
-  const startsAt = startNow ? Date.now() : scheduledStart(startDays);
+  const startsAt = scheduledStart(startDays);
   const fullSeason = duration === "Full Season";
   // A full-season league follows exactly one sport's calendar.
   useEffect(() => {
@@ -312,7 +311,7 @@ export default function CreateLeagueModal({
       matchupCadence,
       stimulusEnabled,
       mode === "bracket" ? bracketTemplateId ?? undefined : undefined,
-      startNow ? null : scheduledStart(startDays),
+      scheduledStart(startDays),
     );
     setSubmitting(false);
     // Keep the form on failure so nothing the user typed is lost.
@@ -329,7 +328,6 @@ export default function CreateLeagueModal({
     setStartingLeagueTokens(100_000);
     setDuration("1 Month");
     setSports([...SPORT_OPTIONS]);
-    setStartNow(false);
     setStartDays(1);
     setBuyIn(0);
     setSelectedPreset("winner-all");
@@ -777,55 +775,32 @@ export default function CreateLeagueModal({
           <Text style={[styles.label, { color: colors.mutedForeground }]}>
             LEAGUE START
           </Text>
-          <View style={styles.optionRow}>
-            {[
-              { on: !startNow, label: "Schedule", icon: "calendar-clock", press: () => setStartNow(false) },
-              { on: startNow, label: "Start Now", icon: "flash", press: () => setStartNow(true) },
-            ].map((o) => (
-              <TouchableOpacity
-                key={o.label}
-                style={[styles.optionChip, styles.startChip, { backgroundColor: o.on ? colors.primary : colors.secondary, borderColor: o.on ? colors.primary : colors.border }]}
-                onPress={o.press}
-                activeOpacity={0.8}
-                accessibilityState={{ selected: o.on }}
-              >
-                <MaterialCommunityIcons name={o.icon as any} size={15} color={o.on ? colors.primaryForeground : colors.mutedForeground} />
-                <Text style={[styles.optionText, { color: o.on ? colors.primaryForeground : colors.mutedForeground }]}>{o.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-          {startNow ? (
-            <Text style={[styles.durationHint, { color: colors.warning }]}>
-              Starts the moment you create it. Nobody can join once a league has started, so only pick this if you're playing solo — otherwise schedule it and share the code.
-            </Text>
-          ) : (
-            <View style={[styles.startCard, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel="One day earlier"
-                disabled={startDays <= 1}
-                onPress={() => setStartDays((d) => Math.max(1, d - 1))}
-                style={[styles.stepBtn, { borderColor: colors.border, opacity: startDays <= 1 ? 0.35 : 1 }]}
-              >
-                <MaterialCommunityIcons name="minus" size={18} color={colors.foreground} />
-              </TouchableOpacity>
-              <View style={{ flex: 1, alignItems: "center" }}>
-                <Text style={[styles.startWhen, { color: colors.foreground }]}>{fmtStart(startsAt)}</Text>
-                <Text style={[styles.durationHint, { color: colors.subtleForeground, marginTop: 2 }]}>
-                  in {startDays} day{startDays > 1 ? "s" : ""} · friends can join until then
-                </Text>
-              </View>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel="One day later"
-                disabled={startDays >= 60}
-                onPress={() => setStartDays((d) => Math.min(60, d + 1))}
-                style={[styles.stepBtn, { borderColor: colors.border, opacity: startDays >= 60 ? 0.35 : 1 }]}
-              >
-                <MaterialCommunityIcons name="plus" size={18} color={colors.foreground} />
-              </TouchableOpacity>
+          <View style={[styles.startCard, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="One day earlier"
+              disabled={startDays <= 1}
+              onPress={() => setStartDays((d) => Math.max(1, d - 1))}
+              style={[styles.stepBtn, { borderColor: colors.border, opacity: startDays <= 1 ? 0.35 : 1 }]}
+            >
+              <MaterialCommunityIcons name="minus" size={18} color={colors.foreground} />
+            </TouchableOpacity>
+            <View style={{ flex: 1, alignItems: "center" }}>
+              <Text style={[styles.startWhen, { color: colors.foreground }]}>{fmtStart(startsAt)}</Text>
+              <Text style={[styles.durationHint, { color: colors.subtleForeground, marginTop: 2 }]}>
+                in {startDays} day{startDays > 1 ? "s" : ""} · friends can join until then
+              </Text>
             </View>
-          )}
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="One day later"
+              disabled={startDays >= 60}
+              onPress={() => setStartDays((d) => Math.min(60, d + 1))}
+              style={[styles.stepBtn, { borderColor: colors.border, opacity: startDays >= 60 ? 0.35 : 1 }]}
+            >
+              <MaterialCommunityIcons name="plus" size={18} color={colors.foreground} />
+            </TouchableOpacity>
+          </View>
 
           </TourTarget>
           <TourTarget id="league.duration">
@@ -1072,6 +1047,7 @@ export default function CreateLeagueModal({
 
           </TourTarget>
           {/* Bank stimulus votes */}
+          <TourTarget id="league.stimulus">
           <View style={[styles.bankCard, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
             <View style={styles.bankToggleRow}>
               <View style={styles.bankToggleLeft}>
@@ -1092,6 +1068,7 @@ export default function CreateLeagueModal({
               />
             </View>
           </View>
+          </TourTarget>
 
           {/* Cost summary */}
           {buyIn > 0 && (
@@ -1271,8 +1248,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   optionText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  startChip: { flexDirection: "row", alignItems: "center", gap: 6 },
-  startCard: { flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1, borderRadius: 14, padding: 10, marginTop: 8 },
+  startCard: { flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1, borderRadius: 14, padding: 10 },
   stepBtn: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   startWhen: { fontSize: 15, fontFamily: "Inter_700Bold" },
   durationHint: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 8 },

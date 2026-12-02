@@ -1,4 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import SponsoredCard from "@/components/ads/SponsoredCard";
 import { haptic as buzz } from "@/lib/motion";
 import { router, useIsFocused } from "expo-router";
 import React, { useCallback, useMemo, useState } from "react";
@@ -236,6 +237,7 @@ export default function MovesScreen() {
             <Button label="Get more moves in the Shop" icon="cart-outline" onPress={shop} />
             <Pill label="Free: Cheer & Fist Pump" icon="gift-outline" />
           </View>
+          <SponsoredCard compact style={{ marginTop: 12 }} />
         </ScrollView>
       )}
     </View>

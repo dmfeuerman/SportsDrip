@@ -382,6 +382,14 @@ export const cancelChallenge = callable<
   { ok: true; status: string; balance: number | null }
 >("cancelChallenge");
 
+/** "Who's taking the other side?": an open N-credits-each offer posted to a league chat. */
+export const postSideOffer = callable<
+  { leagueId: string; gameId: string; side: "home" | "away"; stake: number; idempotencyKey: string },
+  { ok: true; offerId: string; duplicate: boolean }
+>("postSideOffer");
+export const takeSideOffer = callable<{ offerId: string }, { ok: true; challengeId: string; balance: number | null }>("takeSideOffer");
+export const cancelSideOffer = callable<{ offerId: string }, { ok: true }>("cancelSideOffer");
+
 // ── shop ───────────────────────────────────────────────────────────────────
 export const purchaseItem = callable<
   { itemId: string; idempotencyKey: string },
@@ -538,6 +546,12 @@ export const claimAdReward = callable<
   { nonce: string },
   { result: "granted" | "duplicate" | "capped" | "too_soon" | "no_user" | "pending" }
 >("claimAdReward");
+
+/** Watch-to-double a claimed prize box (the rewarded view is the payment). */
+export const doublePrizeBox = callable<
+  { tier: BoxTier; nonce: string },
+  { result: "granted" | "duplicate" | "capped" | "too_soon" | "no_user" | "not_claimed" | "already_doubled"; credits: number }
+>("doublePrizeBox");
 
 // ── leagues ────────────────────────────────────────────────────────────────
 export const createLeague = callable<
@@ -722,13 +736,11 @@ export async function placeLeagueBet(args: PlaceLeagueBetArgs): Promise<PlaceLea
   return res;
 }
 
-/** `clientId` names the taunt so the row the app shows at once is the one the server writes. */
+/** `clientId` names the dance move so the row the app shows at once is the one the server writes. */
 export type TauntInput =
-  | { scope: "league"; leagueId: string; matchupId: string; receiverUid: string; moveId: string; clientId?: string }
+  | { scope: "league"; leagueId: string; matchupId?: string; receiverUid?: string; moveId: string; clientId?: string }
   | { scope: "dm"; receiverUid: string; matchupId: string; moveId: string; clientId?: string };
 export const sendTaunt = callable<TauntInput, { ok: true; id: string }>("sendTaunt");
-export const setMuteTaunts = (args: { mute: boolean }) =>
-  import("@/lib/onDevice").then((m) => m.setMuteTaunts(args));
 
 export const registerLiveActivity = callable<{ gameId: string; token: string; side: "home" | "away" }, { ok: true }>("registerLiveActivity");
 
@@ -776,7 +788,7 @@ export function friendlyError(err: unknown): string {
   if (code.includes("invalid-argument")) return e?.message ?? "Check the details and try again.";
   if (code.includes("unavailable") || code.includes("deadline-exceeded"))
     return "Network problem — check your connection and try again.";
-  if (code.includes("internal") && (!e?.message || e.message === "internal"))
+  if (code.includes("internal") && (!e?.message || e.message.toLowerCase() === "internal"))
     return "The server couldn't do that right now. Try again in a moment.";
   return e?.message ?? "Something went wrong. Try again.";
 }

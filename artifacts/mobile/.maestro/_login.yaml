@@ -1,0 +1,19 @@
+# Sub-flow: signs in as the QA account if the login screen is showing.
+# Return on the password field submits the form (login.tsx onSubmitEditing), so no hideKeyboard is needed.
+appId: com.dmfeuerman.mobile
+env:
+  EMAIL: ${EMAIL || "qa1@sportdrip.test"}
+  PASSWORD: ${PASSWORD || "SportDripQA!1"}
+---
+- runFlow:
+    when:
+      visible: "Email address"
+    commands:
+      - tapOn: "Email address"
+      - inputText: ${EMAIL}
+      - tapOn: "Password"
+      - inputText: ${PASSWORD}
+      - pressKey: Enter
+- extendedWaitUntil:
+    visible: "Home"
+    timeout: 30000

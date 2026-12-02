@@ -28,6 +28,7 @@ import BetLockedOverlay from "@/components/fx/BetLockedOverlay";
 import Burst from "@/components/fx/Burst";
 import Shimmer from "@/components/fx/Shimmer";
 import PushPrimer from "@/components/PushPrimer";
+import SideOfferSheet, { type SideOfferTarget } from "@/components/SideOfferSheet";
 import { useLeague } from "@/context/LeagueContext";
 import { useApp } from "@/context/AppContext";
 import * as api from "@/lib/api";
@@ -66,6 +67,7 @@ export default function ToastHost() {
   const { pushStatus, enablePush } = useNotifications();
   const { sendMessage } = useLeague();
   const [primer, setPrimer] = useState(false);
+  const [offer, setOffer] = useState<SideOfferTarget | null>(null);
   const { profile } = useApp();
   const picksToday = profile?.picksToday?.count ?? 0;
 
@@ -92,6 +94,8 @@ export default function ToastHost() {
         });
         return;
       }
+      // Already sent to the chat as a challenge from the slip.
+      if (bet.challengeSent) return;
       if (bet.leagueId && !bet.hidden) {
         const leagueId = bet.leagueId;
         show({
@@ -103,7 +107,7 @@ export default function ToastHost() {
           cta: "Post",
           durationMs: 6000,
           onPress: () => {
-            sendMessage(leagueId, `🔒 Locked in: ${bet.teamName} at ${bet.odds.toFixed(2)}x. Who's fading me?`);
+            sendMessage(leagueId, `🔒 Locked in: ${bet.teamName} at ${bet.odds.toFixed(2)}x. Who's taking the other side?`);
             haptic.success();
           },
         });
@@ -116,6 +120,7 @@ export default function ToastHost() {
     <>
       {/* Banners wait while a popup is up (it would cover them), then carry on one by one. */}
       {current && !overlayBusy ? <ToastCard key={current.id} toast={current} queued={queued} onGone={() => dismiss(current.id)} /> : null}
+      <SideOfferSheet target={offer} onClose={() => setOffer(null)} />
       {locked ? <BetLockedOverlay key={locked.key} bet={locked} onDone={() => onLockedDone(locked)} /> : null}
       {primer ? (
         <PushPrimer

@@ -1309,3 +1309,270 @@ Object.assign(TEMPLATES, {
     parts: [built("metal", (b) => chainLinks(b, CUBAN))],
   },
 });
+
+/* ── more eyewear: five frame styles on the shades' lens plane ───────────── */
+
+const sdBox2 = (u, v, w, h, r) => {
+  const qx = Math.abs(u) - w + r, qy = Math.abs(v) - h + r;
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+};
+const sdEll2 = (u, v, a, b) => (Math.hypot(u / a, v / b) - 1) * Math.min(a, b);
+const rot2 = (u, v, deg) => {
+  const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+  return [u * c + v * s, -u * s + v * c];
+};
+
+/**
+ * Lens outlines per side, in metres around the shades' lens centre
+ * (u: outward toward the temple, v: up). Negative inside.
+ */
+const LENS_SHAPES = {
+  // Teardrop: a wide top, the lower inner corner dropping toward the cheek.
+  aviator: (u, v) => smax(smin(sdEll2(u - 0.001, v - 0.001, 0.0255, 0.0172), sdEll2(u + 0.004, v + 0.005, 0.0205, 0.0182), 0.004), v - 0.0162, 0.003),
+  round: (u, v) => Math.hypot(u + 0.001, v + 0.0005) - 0.0192,
+  // Slightly trapezoid, wider at the brow.
+  wayfarer: (u, v) => sdBox2(u + 0.0005, v + 0.0005, 0.0232 + 0.0024 * clamp(v / 0.017, -1, 1), 0.0168, 0.0062),
+  // Narrow almond, the outer top corner swept up into a wing.
+  cateye: (u, v) => {
+    const [ru, rv] = rot2(u - 0.0145, v - 0.0075, 32);
+    return smin(sdEll2(u, v + 0.0012, 0.0242, 0.0152), sdEll2(ru, rv, 0.0135, 0.0062), 0.0045);
+  },
+};
+
+/** How far the outline reaches from the lens centre, toward the nose (-1) or the temple (+1), at height v. */
+function lensReach(outline, v, dir) {
+  let u = 0;
+  while (Math.abs(u) < 0.05 && outline(u + dir * 0.0002, v) <= 0) u += dir * 0.0002;
+  return u;
+}
+/** The lens surface's depth at (x, y). */
+const lensSurfZ = (s, x, y) => (LENS_Z[s] - 0.25 * ((x - LENS.x * s) * s) * 0.2 - 0.9 * (x - LENS.x * s) ** 2 - 0.6 * (y - LENS.y) ** 2);
+
+/** Arms from the hinge, hugging the side of the face, hooked behind the ears (the shades' path). */
+function templesD(x, y, z, hingeX, r = 0.0021, hingeZ = null) {
+  let d = 1;
+  for (const ss of [1, -1]) {
+    const ear = EAR_C[ss === 1 ? "L" : "R"];
+    const p0 = [ss * hingeX, LENS.y + 0.008, (hingeZ ?? LENS_Z[ss]) - 0.004];
+    const pA = [ss * Math.max(0.079, hingeX + 0.008), LENS.y + 0.009, 0.082];
+    const pB = [ss * 0.0975, LENS.y + 0.01, 0.042];
+    const p1 = [ss * (Math.abs(ear[0]) + 0.006), LENS.y + 0.011, ear[2] + 0.014];
+    const p2 = [ss * (Math.abs(ear[0]) + 0.001), ear[1] + 0.01, ear[2] - 0.018];
+    d = Math.min(d, sdCone(x, y, z, p0, pA, r, r * 0.97), sdCone(x, y, z, pA, pB, r * 0.97, r * 0.95), sdCone(x, y, z, pB, p1, r * 0.95, r * 0.9), sdCone(x, y, z, p1, p2, r * 0.9, r * 0.8));
+  }
+  return d;
+}
+
+/**
+ * A pair of glasses from a lens outline: lenses, the rims round them, the
+ * bridges between them and the temples. `rim` is the rim's half width in the
+ * lens plane, `depth` its half thickness through it.
+ */
+function glasses(shape, { rim, depth, inset = 0.0005, bridges, temple = 0.0021, frameLook = null, accents = null }) {
+  const outline = LENS_SHAPES[shape];
+  const side = (x) => (x >= 0 ? 1 : -1);
+  const uv = (s, x, y) => [(x - LENS.x * s) * s, y - LENS.y];
+  const hingeX = LENS.x + lensReach(outline, 0.008, 1) - 0.0015;
+  const bridgeEnds = bridges.map((b) => LENS.x + lensReach(outline, b.y, -1) + 0.0012);
+  const bz = LENS_Z[1] + 0.001;
+  const lensD = (x, y, z) => {
+    const s = side(x);
+    const [u, v] = uv(s, x, y);
+    return smax(Math.abs(lensPlane(s, x, y, z)) - 0.0014, outline(u, v), 0.0008);
+  };
+  const frontD = (x, y, z) => {
+    const s = side(x);
+    const [u, v] = uv(s, x, y);
+    let d = smax(Math.abs(lensPlane(s, x, y, z)) - depth, Math.abs(outline(u, v) + inset) - rim, 0.0006);
+    bridges.forEach((b, i) => {
+      const r = b.r ?? rim * 0.9;
+      d = smin(d, sdCone(Math.abs(x), y, z, [0, LENS.y + b.y + (b.arch ?? 0), bz + 0.002], [bridgeEnds[i], LENS.y + b.y, bz - 0.002], r, r), 0.0008);
+    });
+    // Hinge blocks where the temples meet the front.
+    d = smin(d, sdRoundBox(Math.abs(x) - hingeX - 0.0008, y - (LENS.y + 0.008), z - (LENS_Z[1] - 0.002), 0.0016, Math.max(temple, 0.0022) + 0.0006, 0.0032, 0.0008), 0.0006);
+    return d;
+  };
+  const parts = [
+    rigid("lens", lensD, [[-0.075, 1.6, 0.08], [0.075, 1.685, 0.16]], { h: 0.0006, ao: false, tris: 360 }),
+    rigid("primary", frontD, [[-0.08, 1.6, 0.075], [0.08, 1.69, 0.16]], { h: 0.0005, look: frameLook, tris: 760 }),
+    rigid("primary", (x, y, z) => templesD(x, y, z, hingeX, temple), [[-0.135, 1.6, -0.06], [0.135, 1.69, 0.13]], { h: 0.0008, look: frameLook, tris: 380 }),
+  ];
+  if (accents) {
+    const pts = accents(outline).flatMap(([u, v]) => [1, -1].map((s) => [s * (LENS.x + u), LENS.y + v, lensSurfZ(s, s * (LENS.x + u), LENS.y + v) + depth * 0.7]));
+    parts.push(rigid("secondary", (x, y, z) => Math.min(...pts.map((p) => Math.hypot(x - p[0], y - p[1], z - p[2]) - 0.0017)), [[-0.08, 1.6, 0.075], [0.08, 1.69, 0.16]], { h: 0.0004, tris: 160 }));
+  }
+  return { slot: "eyewear", look: "plastic", socket: "Face", tris: 1700, parts };
+}
+
+const METAL_FRAME = { roughness: 0.24, metalness: 0.85 };
+
+/** One visor lens across both eyes, a brow bar along its top. */
+const SHIELD = { y: LENS.y - 0.0015, w: 0.0712, h: 0.0232, top: LENS.y + 0.0158 };
+const shieldZ = (x, y) => LENS_Z[1] + 0.0062 - 0.85 * x * x - 0.5 * (y - LENS.y) ** 2;
+function shieldOutline(x, y) {
+  let d = smax(sdEll2(x, y - SHIELD.y, SHIELD.w, SHIELD.h), y - SHIELD.top, 0.004);
+  // Room for the nose.
+  return smax(d, -sdEll2(x, y - (LENS.y - 0.027), 0.0125, 0.017), 0.003);
+}
+function shieldTemplate() {
+  const hingeX = SHIELD.w - 0.0055;
+  const hingeZ = shieldZ(hingeX, LENS.y + 0.008) + 0.002;
+  return {
+    slot: "eyewear",
+    look: "plastic",
+    socket: "Face",
+    tris: 1600,
+    parts: [
+      rigid("lens", (x, y, z) => smax(Math.abs(z - shieldZ(x, y)) - 0.0016, shieldOutline(x, y), 0.0008), [[-0.08, 1.6, 0.08], [0.08, 1.68, 0.17]], { h: 0.0006, ao: false, tris: 360 }),
+      rigid("primary", (x, y, z) => {
+        // Brow bar: a band along the top edge, thicker than the lens, fading out down the sides.
+        const band = Math.max(Math.abs(shieldOutline(x, y) + 0.001) - 0.0019, LENS.y + 0.004 - y + 0.01 * (Math.abs(x) / SHIELD.w) ** 4);
+        let d = smax(Math.abs(z - shieldZ(x, y) - 0.0008) - 0.0028, band, 0.0008);
+        // Nose pads.
+        for (const s of [1, -1]) d = Math.min(d, sdEllipsoid(x - s * 0.0105, y - (LENS.y - 0.012), z - (shieldZ(0, LENS.y) - 0.0035), 0.0028, 0.0055, 0.0024));
+        d = Math.min(d, sdRoundBox(Math.abs(x) - hingeX, y - (LENS.y + 0.008), z - (hingeZ - 0.002), 0.003, 0.0034, 0.004, 0.0012));
+        return d;
+      }, [[-0.085, 1.6, 0.075], [0.085, 1.69, 0.17]], { h: 0.0005, tris: 700 }),
+      rigid("primary", (x, y, z) => templesD(x, y, z, hingeX, 0.0026, hingeZ), [[-0.135, 1.6, -0.06], [0.135, 1.69, 0.14]], { h: 0.0008, tris: 380 }),
+    ],
+  };
+}
+
+/* ── more watches: five cases on the same wrist ──────────────────────────── */
+
+/** The wrist's own frame: a along the forearm, h out of the back of the wrist, w across it. */
+const WN = (() => {
+  const t = WF.t, k = t.x;
+  const n = [1 - k * t.x, -k * t.y, -k * t.z];
+  const l = Math.hypot(...n);
+  return n.map((v) => v / l);
+})();
+const WB = [WF.t.y * WN[2] - WF.t.z * WN[1], WF.t.z * WN[0] - WF.t.x * WN[2], WF.t.x * WN[1] - WF.t.y * WN[0]];
+function wl(x, y, z) {
+  const q = [x - WF.c.x, y - WF.c.y, z - WF.c.z];
+  return {
+    a: q[0] * WF.t.x + q[1] * WF.t.y + q[2] * WF.t.z,
+    h: q[0] * WN[0] + q[1] * WN[1] + q[2] * WN[2] - WF.rx,
+    w: q[0] * WB[0] + q[1] * WB[1] + q[2] * WB[2],
+  };
+}
+const H0 = 0.0015; // case back, above the skin on the back of the wrist
+/** Rounded cylinder facing out of the wrist. */
+const wCyl = (a, w, h, r, h0, half, round) => {
+  const dr = Math.hypot(a, w) - r + round, dh = Math.abs(h - h0) - half + round;
+  return Math.min(Math.max(dr, dh), 0) + Math.hypot(Math.max(dr, 0), Math.max(dh, 0)) - round;
+};
+const wCap = (a, w, h, p, q, r) => {
+  const b = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
+  const v = [a - p[0], w - p[1], h - p[2]];
+  const t = clamp((v[0] * b[0] + v[1] * b[1] + v[2] * b[2]) / (b[0] ** 2 + b[1] ** 2 + b[2] ** 2), 0, 1);
+  return Math.hypot(v[0] - b[0] * t, v[1] - b[1] * t, v[2] - b[2] * t) - r;
+};
+const strapOf = (half, thick) => (x, y, z) => {
+  const { along, radial } = wristLocal(x, y, z);
+  const r = Math.min(WF.rx, WF.rz) + 0.004;
+  return Math.max(Math.abs(radial - 1) * r - thick, Math.abs(along) - half);
+};
+const WBOX = (() => {
+  const c = [0, 1, 2].map((i) => [WF.c.x, WF.c.y, WF.c.z][i] + WN[i] * (WF.rx + 0.008));
+  return [c.map((v) => v - 0.03), c.map((v) => v + 0.03)];
+})();
+const STRAP_BOX = [[0.29, 0.86, -0.05], [0.42, 0.98, 0.07]];
+const local = (f) => (x, y, z) => {
+  const { a, h, w } = wl(x, y, z);
+  return f(a, w, h);
+};
+function watch(look, strap, parts) {
+  return {
+    slot: "accessory",
+    look,
+    socket: "Wrist_L",
+    tris: 2600,
+    // The strap is a plain band: a small share, so the case and dial keep their detail.
+    parts: [rigid("primary", strap, STRAP_BOX, { h: 0.0008, tris: 560 }), ...parts.map(([mat, f, h, extra]) => rigid(mat, local(f), WBOX, { h, tris: 640, ...(extra ?? {}) }))],
+  };
+}
+
+const WATCHES = {
+  // Square sports digital: a coloured case, a big screen, two steel pushers a side.
+  acc_watch_digital: watch("rubber", strapOf(0.0115, 0.0031), [
+    ["secondary", (a, w, h) => sdRoundBox(h - (H0 + 0.0053), a, w, 0.0053, 0.0175, 0.016, 0.005), 0.0005],
+    ["lens", (a, w, h) => sdRoundBox(h - (H0 + 0.0106), a, w, 0.0008, 0.0118, 0.011, 0.0022), 0.0004, { ao: false }],
+    ["metal", (a, w, h) => Math.min(...[-1, 1].flatMap((sa) => [-1, 1].map((sw) => wCap(a, w, h, [sa * 0.009, sw * 0.0155, H0 + 0.0053], [sa * 0.009, sw * 0.0182, H0 + 0.0053], 0.0016)))), 0.0004],
+  ]),
+  // Diver: a big round steel case, a notched coloured bezel, a crown at three.
+  acc_watch_diver: watch("rubber", strapOf(0.011, 0.0034), [
+    ["metal", (a, w, h) => Math.min(wCyl(a, w, h, 0.0172, H0 + 0.0046, 0.0046, 0.0022), wCap(a, w, h, [0, 0.016, H0 + 0.005], [0, 0.0205, H0 + 0.005], 0.0024)), 0.0004],
+    ["secondary", (a, w, h) => {
+      const r = Math.hypot(a, w);
+      let d = Math.max(Math.abs(r - 0.0151) - 0.0023, Math.abs(h - (H0 + 0.0102)) - 0.0014);
+      const ang = Math.atan2(w, a);
+      return d + 0.0005 * Math.max(0, Math.sin(ang * 60)) * sstep(0.0165, 0.0174, r);
+    }, 0.0004],
+    ["lens", (a, w, h) => wCyl(a, w, h, 0.013, H0 + 0.0098, 0.0009, 0.0004), 0.0004, { ao: false }],
+  ]),
+  // Chronograph: steel case, three coloured sub-dials, pushers either side of the crown.
+  acc_watch_chrono: watch("leather", strapOf(0.0105, 0.003), [
+    ["metal", (a, w, h) => {
+      let d = wCyl(a, w, h, 0.0165, H0 + 0.0042, 0.0042, 0.002);
+      d = Math.min(d, wCap(a, w, h, [0, 0.0155, H0 + 0.0045], [0, 0.0198, H0 + 0.0045], 0.0021));
+      for (const s of [1, -1]) d = Math.min(d, wCap(a, w, h, [s * 0.0085, 0.0135, H0 + 0.0045], [s * 0.0108, 0.0175, H0 + 0.0045], 0.0015));
+      // Hands from the centre.
+      d = Math.min(d, wCap(a, w, h, [0, 0, H0 + 0.0094], [-0.0105, 0, H0 + 0.0094], 0.00055), wCap(a, w, h, [0, 0, H0 + 0.0094], [0, -0.0075, H0 + 0.0094], 0.00065));
+      return d;
+    }, 0.0004],
+    ["secondary", (a, w, h) => Math.min(...[[0.0065, 0], [0, 0.0065], [0, -0.0065]].map(([ca, cw]) => Math.max(Math.abs(Math.hypot(a - ca, w - cw) - 0.0031) - 0.0008, Math.abs(h - (H0 + 0.009)) - 0.0004))), 0.00035],
+    ["lens", (a, w, h) => wCyl(a, w, h, 0.0146, H0 + 0.0082, 0.0007, 0.0003), 0.0004, { ao: false }],
+  ]),
+  // Dress: slim steel case, a coloured dial, two hands, a thin strap.
+  acc_watch_dress: watch("leather", strapOf(0.0078, 0.0025), [
+    ["metal", (a, w, h) => {
+      let d = wCyl(a, w, h, 0.0138, H0 + 0.0032, 0.0032, 0.0016);
+      d = Math.min(d, wCap(a, w, h, [0, 0.013, H0 + 0.0034], [0, 0.0162, H0 + 0.0034], 0.0016));
+      d = Math.min(d, wCap(a, w, h, [0, 0, H0 + 0.0075], [-0.0062, 0.0025, H0 + 0.0075], 0.00075), wCap(a, w, h, [0, 0, H0 + 0.0075], [0.0035, -0.0088, H0 + 0.0075], 0.0006));
+      return d;
+    }, 0.00035],
+    ["secondary", (a, w, h) => wCyl(a, w, h, 0.0123, H0 + 0.0063, 0.0006, 0.0003), 0.00035],
+  ]),
+  // Rugged: a chunky octagonal case in the strap's colour, a ring bezel, steel studs.
+  acc_watch_rugged: watch("rubber", strapOf(0.0135, 0.0039), [
+    ["primary", (a, w, h) => {
+      const box = sdRoundBox(h - (H0 + 0.006), a, w, 0.006, 0.0195, 0.0195, 0.0055);
+      return smax(box, (Math.abs(a) + Math.abs(w)) * 0.7071 - 0.0235, 0.002);
+    }, 0.0005],
+    ["secondary", (a, w, h) => Math.max(Math.abs(Math.hypot(a, w) - 0.0142) - 0.0017, Math.abs(h - (H0 + 0.0124)) - 0.0008), 0.0004],
+    ["lens", (a, w, h) => sdRoundBox(h - (H0 + 0.0122), a, w, 0.0007, 0.0088, 0.0088, 0.0015), 0.0004, { ao: false }],
+    ["metal", (a, w, h) => Math.min(...[-1, 1].flatMap((sa) => [-1, 1].map((sw) => wCap(a, w, h, [sa * 0.0105, sw * 0.0185, H0 + 0.006], [sa * 0.0105, sw * 0.0215, H0 + 0.006], 0.0017)))), 0.0004],
+  ]),
+};
+
+Object.assign(TEMPLATES, {
+  eyewear_aviator: glasses("aviator", {
+    rim: 0.0009,
+    depth: 0.0017,
+    bridges: [{ y: 0.0148, r: 0.001 }, { y: 0.0045, r: 0.0012, arch: 0.0035 }],
+    temple: 0.0016,
+    frameLook: METAL_FRAME,
+  }),
+  eyewear_round: glasses("round", { rim: 0.0011, depth: 0.0019, bridges: [{ y: 0.006, r: 0.0012, arch: 0.004 }], temple: 0.0016, frameLook: METAL_FRAME }),
+  eyewear_wayfarer: glasses("wayfarer", {
+    rim: 0.0029,
+    depth: 0.0034,
+    inset: 0.0012,
+    bridges: [{ y: 0.007, r: 0.0026 }],
+    temple: 0.0028,
+    // Two rivets at each outer top corner.
+    accents: () => [[0.021, 0.0132], [0.0245, 0.0105]],
+  }),
+  eyewear_shield: shieldTemplate(),
+  eyewear_cateye: glasses("cateye", {
+    rim: 0.0024,
+    depth: 0.0031,
+    inset: 0.001,
+    bridges: [{ y: 0.006, r: 0.0022 }],
+    temple: 0.0024,
+    // Studs along the wing.
+    accents: () => [[0.0215, 0.0118], [0.0262, 0.0155], [0.0168, 0.0128]],
+  }),
+  ...WATCHES,
+});

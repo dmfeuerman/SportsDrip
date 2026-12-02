@@ -20,6 +20,7 @@ import { purchaseItem } from "../src/callable/shop";
 import { purchaseBackground, setBackground } from "../src/callable/backgrounds";
 import { checkReferralCode, getReferralCode, syncProgression } from "../src/callable/referrals";
 import { createProfile } from "../src/callable/profile";
+import { STARTING_BALANCE } from "../src/lib/economy";
 import * as clientBg from "../../artifacts/mobile/constants/backgrounds";
 
 const ROOT = join(__dirname, "..", "..", "..", "..");
@@ -143,7 +144,7 @@ test("invite codes: both players get credits, become friends, and a code can't b
 
   const res = await call<{ referred: boolean }>(createProfile, "newbie", { username: "newbie_1", displayName: "Newbie", age: 25, birthMonth: 3, acceptedTerms: true, referralCode: code });
   assert.equal(res.referred, true);
-  assert.equal(balance("newbie"), 10_000 + REFERRAL.newUserCredits);
+  assert.equal(balance("newbie"), STARTING_BALANCE + REFERRAL.newUserCredits);
   assert.equal(balance("ref"), 10_000 + REFERRAL.referrerCredits);
   assert.equal(db.read("users/newbie")!.referredBy, "ref");
   assert.equal(db.read("users/ref")!.referralCount, 1);

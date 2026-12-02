@@ -152,3 +152,64 @@ export const admobReward = onRequest({ region: "us-central1", invoker: "public",
     res.status(500).send("error");
   }
 });
+
+/**
+ * Watch-to-double a prize box. Called by the app when the rewarded video
+ * reports EARNED_REWARD for a "double this box" offer. That view is the
+ * reward: it's keyed `ad_<nonce>` (so the SSV callback for the same view is a
+ * duplicate and pays nothing extra), counts toward the daily video cap, and
+ * pays the box's base roll again (not the streak bonus). Once per claimed box,
+ * only before the box is reset.
+ */
+export type DoubleResult = GrantResult | "not_claimed" | "already_doubled";
+
+export async function doubleBox(uid: string, tier: string, nonce: string, now = Date.now()): Promise<{ result: DoubleResult; credits: number }> {
+  const userRef = db.collection("users").doc(uid);
+  const adsRef = userRef.collection("private").doc("ads");
+  const boxRef = userRef.collection("prizeBoxes").doc(tier);
+  const key = `ad_${nonce}`;
+  const day = utcDay(now);
+  return db.runTransaction(async (tx) => {
+    const [user, ads, box, prior] = await Promise.all([tx.get(userRef), tx.get(adsRef), tx.get(boxRef), tx.get(userRef.collection("ledger").doc(key))]);
+    if (!user.exists) return { result: "no_user" as const, credits: 0 };
+    if (!box.exists || box.get("state") !== "claimed") return { result: "not_claimed" as const, credits: 0 };
+    if (box.get("doubled") === true) return { result: "already_doubled" as const, credits: 0 };
+    const base = (box.get("baseCredits") as number | undefined) ?? (box.get("rewardCredits") as number | undefined) ?? 0;
+    if (base <= 0) return { result: "not_claimed" as const, credits: 0 };
+
+    // The SSV callback for this same view usually lands first and has already
+    // counted it (and paid the standard bonus). Top that up to the double
+    // instead of rejecting it as a duplicate.
+    if (prior.exists) {
+      const paid = Math.max(0, (prior.get("delta") as number | undefined) ?? 0);
+      const topUp = Math.max(0, base - paid);
+      if (topUp > 0) {
+        const balance = await applyCredits(tx, uid, { delta: topUp, type: "prize_box_double", idempotencyKey: `double_${nonce}`, ref: tier, note: `${tier} box doubled (video)` });
+        if (balance === null) return { result: "duplicate" as const, credits: 0 };
+      }
+      tx.update(boxRef, { doubled: true, doubledCredits: base, updatedAt: FieldValue.serverTimestamp() });
+      return { result: "granted" as const, credits: base };
+    }
+
+    const sameDay = ads.exists && ads.get("day") === day;
+    const count = sameDay ? ((ads.get("count") as number | undefined) ?? 0) : 0;
+    if (count >= AD_REWARD.dailyLimit) return { result: "capped" as const, credits: 0 };
+    const lastAt = (ads.get("lastAt") as number | undefined) ?? 0;
+    if (now - lastAt < AD_REWARD.minGapMs) return { result: "too_soon" as const, credits: 0 };
+    const balance = await applyCredits(tx, uid, { delta: base, type: "prize_box_double", idempotencyKey: key, ref: tier, note: `${tier} box doubled (video)` });
+    if (balance === null) return { result: "duplicate" as const, credits: 0 };
+    tx.set(adsRef, { day, count: count + 1, lastAt: now, lastKey: key, updatedAt: FieldValue.serverTimestamp() });
+    tx.update(boxRef, { doubled: true, doubledCredits: base, updatedAt: FieldValue.serverTimestamp() });
+    return { result: "granted" as const, credits: base };
+  });
+}
+
+export const doublePrizeBox = onCall({ region: "us-central1" }, async (req) => {
+  const uid = requireAuth(req.auth);
+  const d = (req.data ?? {}) as { tier?: unknown; nonce?: unknown };
+  const tier = String(d.tier ?? "");
+  const nonce = String(d.nonce ?? "");
+  if (!["bronze", "silver", "gold"].includes(tier)) throw new HttpsError("invalid-argument", "Bad box.");
+  if (!NONCE.test(nonce)) throw new HttpsError("invalid-argument", "Bad reward id.");
+  return doubleBox(uid, tier, nonce);
+});

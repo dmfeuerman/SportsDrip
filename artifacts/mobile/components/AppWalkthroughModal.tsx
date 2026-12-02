@@ -113,9 +113,9 @@ const SLIDES: Slide[] = [
         desc: "Pick the format: classic bankroll, weekly head-to-head matchups, Pick'em, Survivor, or a Bracket challenge.",
       },
       {
-        icon: "lock",
-        title: "Lock of the Week & Group Parlays",
-        desc: "Lock one pick a week for a boost, or build a multi-leg Group Parlay with league-mates.",
+        icon: "sword-cross",
+        title: "Chat Challenges & Group Parlays",
+        desc: "Send a pick to the league chat as a challenge for anyone to take the other side, or build a multi-leg Group Parlay with league-mates.",
       },
       {
         icon: "home-city-outline",
@@ -135,7 +135,7 @@ const SLIDES: Slide[] = [
       {
         icon: "account-multiple-plus",
         title: "Tail, Fade & React",
-        desc: "Ride a friend's pick, take the other side, or react — and send a taunt when they lose.",
+        desc: "Ride a friend's pick, take the other side, or react — and send a dance move when they lose.",
       },
       {
         icon: "sword-cross",

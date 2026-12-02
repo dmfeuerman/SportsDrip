@@ -159,7 +159,7 @@ export async function generateYearWrapped(uid: string, year: number, now = Date.
   const w = buildWrapped({
     uid,
     periodId: `year-${year}`,
-    title: `${year} on On The House`,
+    title: `${year} on House Money`,
     bets: [...global.docs, ...league.docs].map(settled),
     rivalries: rivs,
     streakBest: (user.get("streak.longest") as number) ?? 0,
