@@ -66,6 +66,8 @@ export interface Tour {
   stake?: number;
   /** Not offered in the ? menu (first-run only). */
   hidden?: boolean;
+  /** A one-off pointer ("tap this"), not a tutorial: finishing it doesn't count as a tutorial or mark anything done. */
+  guide?: boolean;
 }
 
 interface State {
@@ -115,10 +117,11 @@ export function prevTourStep() {
 
 export function endTour(finished = false) {
   const id = state.tour?.id;
+  const guide = !!state.tour?.guide;
   const origin = state.origin;
   set({ tour: null, step: 0, origin: null, pending: false, ended: id ? { id, finished, n: (state.ended?.n ?? 0) + 1 } : state.ended });
-  if (id) void markTourDone(id);
-  if (id && finished) reportChallengeAction("tutorial");
+  if (id && !guide) void markTourDone(id);
+  if (id && finished && !guide) reportChallengeAction("tutorial");
   // Back to where the ? was pressed, at the top.
   if (origin) {
     try {

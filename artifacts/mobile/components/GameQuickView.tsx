@@ -273,10 +273,13 @@ export default function GameQuickView({
       buzz.success();
       {
         const w = wallets.find((x) => x.id === walletId);
+        const lockedTeam = (quote.side ?? pending.side) === "home" ? pending.game.homeTeam : pending.game.awayTeam;
         betLocked({
           teamName: quote.teamName,
-          teamAbbr: quote.label,
+          // The real abbreviation + sport, so the crest shows the team's logo art (the label is e.g. "NYJ -3.5").
+          teamAbbr: lockedTeam.abbreviation,
           teamColor: quote.teamColor,
+          sport: pending.game.sport,
           odds: quote.odds,
           stake,
           payout: Math.round(stake * quote.odds),

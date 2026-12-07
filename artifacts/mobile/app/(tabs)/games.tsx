@@ -419,6 +419,7 @@ export default function GamesScreen() {
           teamName: q.label || pt.name,
           teamAbbr: pt.abbreviation,
           teamColor: pt.color,
+          sport: pending.game.sport,
           odds: q.odds,
           stake,
           payout: Math.round(stake * q.odds),
@@ -519,6 +520,8 @@ export default function GamesScreen() {
           teamName: q.label || t.name,
           teamAbbr: t.abbreviation,
           teamColor: t.color,
+          // The crest needs the sport to find the team's logo art (else it draws a plain shield).
+          sport: pending.game.sport,
           odds: oddsVal,
           stake,
           payout: Math.round(stake * oddsVal),

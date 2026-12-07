@@ -240,7 +240,7 @@ export default function GameDetailSheet({ game, onClose, onBet, onChallenge, bet
                   </LiquidGlass>
                 </Pressable>
 
-                {game.status === "live" ? <FlashPickCard game={game} /> : null}
+                {game.status === "live" ? <FlashPickCard game={game} onPlaced={onClose} /> : null}
 
                 {bets.length > 0 ? (
                   <LiquidGlass variant="tile" radius={14} borderColor={c.alpha(c.primary, 0.35)} contentStyle={styles.betsMini}>

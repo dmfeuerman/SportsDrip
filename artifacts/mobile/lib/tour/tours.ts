@@ -360,4 +360,23 @@ export const SHOP_TOUR: Tour = {
 };
 
 /** Offered in the ? menu. */
+/** Pointer from the "Pick your teams" XP challenge / first-week item: opens Style in the Locker and points at Add. */
+export const PICK_TEAMS_GUIDE: Tour = {
+  id: "guide_teams",
+  title: "Pick your teams",
+  description: "Choose your favorite teams.",
+  icon: "heart-outline",
+  guide: true,
+  steps: [
+    {
+      route: "/avatar",
+      target: "locker.teams",
+      press: true,
+      pressLabel: "Tap here",
+      title: "Pick your teams",
+      body: "Tap here to choose up to 5 favorite teams. They show on your profile and in league standings.",
+    },
+  ],
+};
+
 export const TOURS: Tour[] = [HOME_TOUR, GAMES_TOUR, LEAGUES_TOUR, FRIENDS_TOUR, LOCKER_TOUR, SHOP_TOUR];

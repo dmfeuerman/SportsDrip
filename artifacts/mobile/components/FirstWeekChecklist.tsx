@@ -2,11 +2,13 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
-import { Modal, StyleSheet, Text, View } from "react-native";
+import { Modal, Platform, StyleSheet, Text, View } from "react-native";
+import { BlurView } from "expo-blur";
+import { GlassModalSurface } from "@/components/ui/LiquidGlass";
 import { SafeAreaView } from "react-native-safe-area-context";
 import PressableScale from "@/components/fx/PressableScale";
 import { Pressable } from "@/components/fx/Tap";
-import { Card, CloseButton, SectionHeader } from "@/components/ui";
+import { CloseButton, SectionHeader } from "@/components/ui";
 import theme from "@/constants/theme";
 import { useApp } from "@/context/AppContext";
 import { useLeague } from "@/context/LeagueContext";
@@ -55,7 +57,7 @@ export default function FirstWeekChecklist({ onVisibleChange }: { onVisibleChang
 
   const items = [
     { key: "avatar", label: "Create Your Avatar", done: true, href: "/(tabs)/avatar" },
-    { key: "teams", label: "Pick Your Teams", done: (profile?.favoriteTeams?.length ?? 0) > 0, href: "/(tabs)/avatar" },
+    { key: "teams", label: "Pick Your Teams", done: (profile?.favoriteTeams?.length ?? 0) > 0, href: "/(tabs)/avatar?teams=1" },
     { key: "daily", label: "Place a Daily Free Bet", done: !!profile?.streak?.longest, href: "/(tabs)" },
     { key: "friend", label: "Add a Friend", done: friends.length > 0, href: "/(tabs)/leagues?seg=friends" },
     { key: "league", label: "Join a League", done: leagues.length > 0, href: "/(tabs)/leagues" },
@@ -116,9 +118,13 @@ export default function FirstWeekChecklist({ onVisibleChange }: { onVisibleChang
       </PressableScale>
 
       <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setOpen(false)}>
-        <View style={[styles.overlay, { backgroundColor: c.overlay }]}>
-          <SafeAreaView style={styles.sheetWrap} edges={["top", "bottom"]}>
-            <Card style={{ gap: 12 }} accessibilityLabel="Your first week">
+        <View style={styles.overlay}>
+          {/* Same backdrop as the other popups: blur + dark scrim so Home doesn't show through. */}
+          {Platform.OS !== "web" ? <BlurView intensity={44} tint="dark" style={StyleSheet.absoluteFill} /> : null}
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(4, 6, 12, 0.72)" }]} />
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setOpen(false)} accessibilityRole="button" accessibilityLabel="Close" />
+          <SafeAreaView style={styles.sheetWrap} edges={["top", "bottom"]} pointerEvents="box-none">
+            <GlassModalSurface id="first_week" style={styles.sheet}>
               <View style={styles.head}>
                 <Text style={[styles.headTitle, { color: c.foreground }]}>{`Your First Week · ${done}/${items.length}`}</Text>
                 <CloseButton onPress={() => setOpen(false)} />
@@ -149,7 +155,7 @@ export default function FirstWeekChecklist({ onVisibleChange }: { onVisibleChang
                   {i.done ? null : <MaterialCommunityIcons name="chevron-right" size={20} color={c.mutedForeground} />}
                 </Pressable>
               ))}
-            </Card>
+            </GlassModalSurface>
           </SafeAreaView>
         </View>
       </Modal>
@@ -169,6 +175,7 @@ const styles = StyleSheet.create({
   ctaText: { fontSize: 13, fontFamily: "Inter_700Bold" },
   overlay: { flex: 1, justifyContent: "center", padding: 16 },
   sheetWrap: { width: "100%" },
+  sheet: { gap: 12, padding: 20 },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   headTitle: { fontSize: 20, fontFamily: "Inter_900Black", flex: 1 },
   label: theme.type.body,

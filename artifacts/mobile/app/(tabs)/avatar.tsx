@@ -20,7 +20,8 @@ import { GlassDomeSheen, LiquidGlass, ObsidianBackdrop } from "@/components/ui/L
 import { useApp } from "@/context/AppContext";
 import { useCatalog } from "@/hooks/useCatalog";
 import { useColors } from "@/hooks/useColors";
-import { openTourMenu, useTourState } from "@/lib/tour/store";
+import { openTourMenu, startTour, useTourState } from "@/lib/tour/store";
+import { PICK_TEAMS_GUIDE } from "@/lib/tour/tours";
 import { TourTarget, useTourScroll } from "@/components/tour/TourTarget";
 import { SLOT_LABELS, SLOT_ORDER } from "@/types/catalog";
 import SlotGlyph from "@/components/icons/SlotGlyph";
@@ -57,7 +58,14 @@ export default function LockerScreen() {
   const tourScroll = useTourScroll(scrollRef);
   const [editTeams, setEditTeams] = useState(false);
   // "Edit my profile → Favorite Teams" lands here with ?editTeams=1.
-  const params = useLocalSearchParams<{ editTeams?: string; profile?: string }>();
+  const params = useLocalSearchParams<{ editTeams?: string; profile?: string; teams?: string }>();
+  // "Pick your teams" (XP challenge, first-week checklist) lands here with ?teams=1:
+  // Style opens and a pointer shows the button to press.
+  useEffect(() => {
+    if (params.teams !== "1") return;
+    router.setParams({ teams: undefined } as never);
+    setTimeout(() => startTour(PICK_TEAMS_GUIDE), 250);
+  }, [params.teams]);
   useEffect(() => {
     if (params.editTeams !== "1") return;
     setEditTeams(true);
@@ -76,7 +84,7 @@ export default function LockerScreen() {
   const { tour: tourNow } = useTourState();
   // During any tour the ⋯ button opens the tutorials menu directly, and the Locker tour shows the Style card open.
   const touring = !!tourNow;
-  const styleShown = styleOpen || tourNow?.id === "locker";
+  const styleShown = styleOpen || tourNow?.id === "locker" || tourNow?.id === PICK_TEAMS_GUIDE.id;
   const activePunishment = profile?.punishment && profile.punishment.expiresAt > Date.now() ? profile.punishment : null;
 
   const saved = profile?.equipped;
@@ -311,7 +319,9 @@ export default function LockerScreen() {
           <View style={styles.teamsHead}>
             <MaterialCommunityIcons name="heart-outline" size={18} color={c.primary} />
             <Text style={[styles.quickTitle, { color: c.foreground, flex: 1 }]}>Favorite Teams</Text>
-            <Button label={favoriteTeams.length ? "Edit" : "Add"} size="sm" variant="secondary" icon="pencil-outline" onPress={() => setEditTeams(true)} />
+            <TourTarget id="locker.teams">
+              <Button label={favoriteTeams.length ? "Edit" : "Add"} size="sm" variant="secondary" icon="pencil-outline" onPress={() => setEditTeams(true)} />
+            </TourTarget>
           </View>
           {favoriteTeams.length ? (
             <TeamChips teams={favoriteTeams} max={5} />

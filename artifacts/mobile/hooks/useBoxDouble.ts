@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import { AD_REWARD_DISPLAY } from "@/constants/ads";
 import { useAds } from "@/context/AdsContext";
 import { useApp } from "@/context/AppContext";
-import { useAdRewardsToday } from "@/hooks/useAdRewardsToday";
 import { doublePrizeBox, type BoxTier } from "@/lib/api";
 import sdk from "@/lib/ads/sdk";
 import { useAdFreePath } from "@/lib/ads/zones";
@@ -10,14 +9,12 @@ import { haptic as buzz } from "@/lib/motion";
 
 /**
  * "Watch a video to double it" on a prize box reveal. The server pays the box's
- * base roll again (once per box, counts toward the daily video limit); the
- * view's usual +100 bonus isn't paid on top. Null when there's nothing to offer.
+ * base roll again (once per box; unlimited, and it doesn't use the daily bonus
+ * videos); the view's usual +100 bonus isn't paid on top. Null when there's nothing to offer.
  */
 export function useBoxDouble(tier: BoxTier | null, baseCredits: number | null) {
   const { enabled, rewardedStatus, loadRewarded, showRewarded } = useAds();
-  const { profile, creditOptimistic } = useApp();
-  const used = useAdRewardsToday(profile?.uid);
-  const left = Math.max(0, AD_REWARD_DISPLAY.dailyLimit - (used ?? 0));
+  const { creditOptimistic } = useApp();
   const adFree = useAdFreePath();
   const available = !!sdk && enabled && !adFree && !!tier && !!baseCredits && baseCredits > 0;
   const [state, setState] = useState<"idle" | "working" | "done">("idle");
@@ -30,8 +27,9 @@ export function useBoxDouble(tier: BoxTier | null, baseCredits: number | null) {
   }, [tier, baseCredits]);
 
   useEffect(() => {
-    if (available && left > 0 && rewardedStatus === "idle") loadRewarded();
-  }, [available, left, rewardedStatus, loadRewarded]);
+    // Box doubles are unlimited (they don't use the daily bonus videos), so always keep one warm.
+    if (available && rewardedStatus === "idle") loadRewarded();
+  }, [available, rewardedStatus, loadRewarded]);
 
   const watch = useCallback(async () => {
     if (!tier || !baseCredits) return;
@@ -89,7 +87,7 @@ export function useBoxDouble(tier: BoxTier | null, baseCredits: number | null) {
     }
   }, [tier, baseCredits, showRewarded, creditOptimistic]);
 
-  if (!available || (left === 0 && state !== "done")) return null;
+  if (!available) return null;
   return {
     label:
       state === "done"

@@ -26,10 +26,11 @@ const QUICK_STAKES = [100, 250, 500, 1000] as const;
  * First 3 picks per day are free (+200 credits); after that, players can pick
  * with quick-action credit stakes at flat 1.91x.
  */
-export default function FlashPickCard({ game }: { game: Game }) {
+/** `onPlaced`: the surrounding window (game sheet) closes as soon as the pick is confirmed, before the "locked in" graphic. */
+export default function FlashPickCard({ game, onPlaced }: { game: Game; onPlaced?: () => void }) {
   const c = useColors();
   const { profile, balance } = useApp();
-  const { betLocked } = useToast();
+  const { betLocked, show } = useToast();
   const live = game.status === "live";
   const picks = useFlashPicks(profile?.uid, game.id, live || game.status === "final");
   // Shown the instant you tap; the server copy replaces it when it lands.
@@ -86,11 +87,15 @@ export default function FlashPickCard({ game }: { game: Game }) {
     setErr(null);
     setArmedSide(null);
     setSending(side);
+    // Close the window now; the "locked in" graphic follows once it has finished closing.
+    const closedAt = Date.now();
+    onPlaced?.();
+    const afterClose = (fn: () => void) => setTimeout(fn, onPlaced ? Math.max(0, 450 - (Date.now() - closedAt)) : 0);
     makeFlashPick({ gameId: game.id, side, stake: isFree ? undefined : activeStake })
       .then((res) => {
         const finalStake = res.paid ? (res.stake ?? placedStake) : 0;
         const finalPayout = res.reward ?? placedPayout;
-        betLocked({
+        afterClose(() => betLocked({
           live: true,
           teamName: pickedTeam.name,
           pickLabel: `${pickedTeam.abbreviation} to score next`,
@@ -104,11 +109,15 @@ export default function FlashPickCard({ game }: { game: Game }) {
           walletLabel: finalStake > 0 ? "Live Pick" : "Free Live Pick",
           gameId: game.id,
           side,
-        });
+        }));
       })
       .catch((e: unknown) => {
+        const why = e instanceof Error ? e.message : "Couldn't place that pick.";
         setSending(null);
-        setErr(e instanceof Error ? e.message : "Couldn't place that pick.");
+        setErr(why);
+        // The window already closed, so say it where the player can see it.
+        if (onPlaced) haptic.error();
+        if (onPlaced) show({ kind: "warning", title: "Live pick didn't go through", body: why });
       });
   };
 

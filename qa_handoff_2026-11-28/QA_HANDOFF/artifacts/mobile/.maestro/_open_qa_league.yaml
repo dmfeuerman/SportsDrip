@@ -1,8 +1,0 @@
-appId: com.dmfeuerman.mobile
----
-- tapOn: "Leagues"
-- scrollUntilVisible:
-    element: "QA Bankroll basic"
-    timeout: 15000
-- tapOn: "QA Bankroll basic"
-- tapOn: "Chat"

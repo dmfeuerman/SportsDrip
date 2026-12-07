@@ -304,6 +304,9 @@ export default function OnboardingScreen() {
               style={[s.input, { color: colors.foreground }]}
               value={displayName}
               onChangeText={setDisplayName}
+              autoCapitalize="words"
+              autoCorrect={false}
+              textContentType="nickname"
               placeholder="Jordan"
               placeholderTextColor={colors.mutedForeground}
               maxLength={30}

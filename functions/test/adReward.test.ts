@@ -106,7 +106,7 @@ test("app claims respect the daily cap and the minimum gap", async () => {
   await assert.rejects(claim("x"));
 });
 
-test("watch-to-double pays a claimed box's base roll once, counts as a video, and its SSV callback pays nothing extra", async () => {
+test("watch-to-double pays a claimed box's base roll once, doesn't use a bonus video, and its SSV callback pays nothing extra", async () => {
   seedUser("alice", 0);
   db.seed("users/alice/prizeBoxes/bronze", { state: "claimed", rewardCredits: 300, baseCredits: 250, openedAt: 1 });
   const dbl = (tier: string, nonce: string) => call<{ result: string; credits: number }>(doublePrizeBox, "alice", { tier, nonce });
@@ -116,9 +116,38 @@ test("watch-to-double pays a claimed box's base roll once, counts as a video, an
   assert.equal(balance("alice"), 250);
   assert.equal(await grant(signedQuery({ custom_data: "credits:dbl_00001" })), "duplicate");
   assert.equal(balance("alice"), 250);
-  assert.equal(db.read("users/alice/private/ads")!.count, 1);
+  assert.equal(db.read("users/alice/private/ads")?.count ?? 0, 0);
   clock.advanceHours(1);
   assert.equal((await dbl("bronze", "dbl_00002")).result, "already_doubled");
   assert.equal((await dbl("silver", "dbl_00003")).result, "not_claimed");
   assert.equal(balance("alice"), 250);
+});
+
+test("box doubles are unlimited: they work after the daily bonus videos are used up, back to back", async () => {
+  seedUser("alice", 0);
+  const claim = (nonce: string) => call<{ result: string }>(claimAdReward, "alice", { nonce });
+  for (let i = 1; i <= AD_REWARD.dailyLimit; i++) {
+    clock.advanceHours(0.01);
+    assert.equal((await claim(`cap_0000${i}`)).result, "granted");
+  }
+  clock.advanceHours(0.01);
+  assert.equal((await claim("cap_99999")).result, "capped");
+  const dbl = (tier: string, nonce: string) => call<{ result: string; credits: number }>(doublePrizeBox, "alice", { tier, nonce });
+  for (const [tier, n] of [["bronze", "u_000001"], ["silver", "u_000002"], ["gold", "u_000003"]] as const) {
+    db.seed(`users/alice/prizeBoxes/${tier}`, { state: "claimed", rewardCredits: 100, baseCredits: 100, openedAt: 1 });
+    assert.equal((await dbl(tier, n)).result, "granted"); // no gap between doubles
+  }
+  assert.equal(balance("alice"), AD_REWARD.dailyLimit * AD_REWARD.credits + 300);
+});
+
+test("a double whose SSV callback landed first gives that bonus video back", async () => {
+  seedUser("alice", 0);
+  // Base above the standard video bonus, so the double tops the SSV payment up.
+  db.seed("users/alice/prizeBoxes/bronze", { state: "claimed", rewardCredits: 2000, baseCredits: 2000, openedAt: 1 });
+  assert.equal(await grant(signedQuery({ custom_data: "credits:ssv_00001" })), "granted");
+  assert.equal(db.read("users/alice/private/ads")!.count, 1);
+  const r = await call<{ result: string; credits: number }>(doublePrizeBox, "alice", { tier: "bronze", nonce: "ssv_00001" });
+  assert.equal(r.result, "granted");
+  assert.equal(balance("alice"), 2000);
+  assert.equal(db.read("users/alice/private/ads")!.count, 0);
 });
