@@ -221,8 +221,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12, padding: 13 },
   icon: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   title: { fontSize: 14, fontFamily: "Inter_700Bold" },
-  body: { fontSize: 12, lineHeight: 17, fontFamily: "Inter_400Regular" },
-  cta: { fontSize: 12, fontFamily: "Inter_600SemiBold", marginTop: 2 },
-  time: { fontSize: 11, fontFamily: "Inter_500Medium" },
+  body: { fontSize: 13, lineHeight: 18, fontFamily: "Inter_500Medium" },
+  cta: { fontSize: 13, fontFamily: "Inter_700Bold", marginTop: 2 },
+  time: { fontSize: 12, fontFamily: "Inter_500Medium" },
   dot: { width: 8, height: 8, borderRadius: 4 },
 });

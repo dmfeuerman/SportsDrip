@@ -41,14 +41,16 @@ export default function LoanCard({
 
   async function submit() {
     if (!onRepay || pay <= 0) return;
-    setBusy(true);
+    // Instant: the repay row closes now; if the server refuses, it reopens with the reason.
+    const sent = amount;
     setErr(null);
+    setAmount("");
+    setOpen(false);
     const e = await onRepay(pay);
-    setBusy(false);
-    if (e) setErr(e);
-    else {
-      setAmount("");
-      setOpen(false);
+    if (e) {
+      setAmount(sent);
+      setOpen(true);
+      setErr(e);
     }
   }
 
@@ -150,11 +152,11 @@ const styles = StyleSheet.create({
   card: { gap: 12 },
   head: { flexDirection: "row", alignItems: "center", gap: 10 },
   icon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  title: { fontSize: 15, fontFamily: "Inter_700Bold" },
-  sub: { fontSize: 12, lineHeight: 17, fontFamily: "Inter_400Regular" },
+  title: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  sub: { fontSize: 13, lineHeight: 18, fontFamily: "Inter_500Medium" },
   owedRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" },
-  k: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 0.5 },
-  v: { fontSize: 15, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
+  k: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.5 },
+  v: { fontSize: 16, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
   grid: { flexDirection: "row", flexWrap: "wrap", borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 10, rowGap: 10 },
   cell: { width: "50%", gap: 2 },
   input: { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },

@@ -99,9 +99,9 @@ export default function LadderScreen() {
 const styles = StyleSheet.create({
   hero: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16 },
   heroBadge: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  kicker: { fontSize: 11, fontFamily: "Inter_900Black", letterSpacing: 1.4 },
+  kicker: { fontSize: 12, fontFamily: "Inter_900Black", letterSpacing: 1.4 },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
-  rank: { fontSize: 13, fontFamily: "Inter_800ExtraBold", fontVariant: ["tabular-nums"], width: 26 },
+  rank: { fontSize: 13, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"], width: 26 },
   name: theme.type.bodyStrong,
   sub: theme.type.caption,
 });

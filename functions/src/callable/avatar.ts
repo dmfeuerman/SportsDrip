@@ -6,6 +6,7 @@ import {
   outfitConflicts,
   sanitizeAppearance,
   SLOTS,
+  tattooDesignsOf,
   type Equipped,
   type ItemLike,
   type Slot,
@@ -80,13 +81,24 @@ export const saveAppearance = onCall({ region: "us-central1" }, async (req) => {
   const userRef = db.collection("users").doc(uid);
   const ids = [...new Set(Object.values(equipped))] as string[];
 
+  const designs = tattooDesignsOf(avatar.tattoos);
+
   await db.runTransaction(async (tx) => {
     const [user, ...rest] = await Promise.all([
       tx.get(userRef),
       ...ids.map((id) => tx.get(userRef.collection("inventory").doc(id))),
       ...ids.map((id) => tx.get(db.collection("catalog").doc(id))),
+      ...designs.map((d) => tx.get(userRef.collection("tattoos").doc(d))),
     ]);
     if (!user.exists) throw new HttpsError("failed-precondition", "Create your profile first.");
+
+    // Tattoos: every design must be bought, except ones already on the saved look
+    // (inked before tattoos had prices).
+    const wearing = new Set(tattooDesignsOf((user.get("avatar") as { tattoos?: Record<string, { design: string; ink: string }> } | undefined)?.tattoos));
+    const tatOwned = rest.slice(ids.length * 2);
+    designs.forEach((d, i) => {
+      if (!tatOwned[i]!.exists && !wearing.has(d)) throw new HttpsError("permission-denied", "You don't own one of those tattoos.");
+    });
 
     const punishment = activePunishment(user);
     if (punishment && equipped[punishment.slot] !== punishment.itemId) {
@@ -97,7 +109,7 @@ export const saveAppearance = onCall({ region: "us-central1" }, async (req) => {
     }
 
     const owned = rest.slice(0, ids.length);
-    const catalog = rest.slice(ids.length);
+    const catalog = rest.slice(ids.length, ids.length * 2);
     const items = new Map<string, ItemLike>();
 
     ids.forEach((id, i) => {

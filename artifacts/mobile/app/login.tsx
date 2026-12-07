@@ -437,7 +437,7 @@ const s = StyleSheet.create({
     padding: 22,
     gap: 12,
   },
-  kicker: { fontSize: 11, fontFamily: "Inter_900Black", letterSpacing: 1.6 },
+  kicker: { fontSize: 12, fontFamily: "Inter_900Black", letterSpacing: 1.6 },
   cardTitle: { fontSize: 22, fontFamily: "Inter_900Black", letterSpacing: -0.4, marginBottom: 2 },
   ssoStack: { gap: 10 },
   ssoBtn: {
@@ -450,10 +450,10 @@ const s = StyleSheet.create({
     paddingVertical: 13,
     paddingHorizontal: 14,
   },
-  ssoBtnText: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  ssoBtnText: { fontSize: 16, fontFamily: "Inter_700Bold" },
   dividerRow: { flexDirection: "row", alignItems: "center", gap: 10, marginVertical: 4 },
   dividerLine: { flex: 1, height: StyleSheet.hairlineWidth },
-  dividerText: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 0.8 },
+  dividerText: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.8 },
   inputWrap: {
     flexDirection: "row",
     alignItems: "center",
@@ -463,7 +463,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
-  input: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
+  input: { flex: 1, fontSize: 16, fontFamily: "Inter_500Medium" },
   errorBox: {
     flexDirection: "row",
     alignItems: "center",
@@ -472,7 +472,7 @@ const s = StyleSheet.create({
     borderRadius: 12,
     padding: 10,
   },
-  errorText: { color: "#FF4444", fontSize: 13, fontFamily: "Inter_400Regular", flex: 1 },
+  errorText: { color: "#FF4444", fontSize: 13, fontFamily: "Inter_500Medium", flex: 1 },
   btn: {
     paddingVertical: 15,
     borderRadius: 16,
@@ -482,8 +482,8 @@ const s = StyleSheet.create({
   btnDisabled: { opacity: 0.6 },
   btnText: { fontSize: 16, fontFamily: "Inter_700Bold" },
   toggle: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingVertical: 4, flexWrap: "wrap" },
-  toggleText: { fontSize: 14, fontFamily: "Inter_400Regular" },
+  toggleText: { fontSize: 14, fontFamily: "Inter_500Medium" },
   legalRow: { flexDirection: "row", justifyContent: "center", gap: 8 },
-  legalLink: { fontSize: 12, fontFamily: "Inter_600SemiBold", textDecorationLine: "underline" },
-  legalNote: { fontSize: 11, fontFamily: "Inter_400Regular", textAlign: "center", marginTop: -16 },
+  legalLink: { fontSize: 13, fontFamily: "Inter_700Bold", textDecorationLine: "underline" },
+  legalNote: { fontSize: 12, fontFamily: "Inter_500Medium", textAlign: "center", marginTop: -16 },
 });

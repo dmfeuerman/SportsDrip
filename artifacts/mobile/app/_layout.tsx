@@ -11,7 +11,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Redirect, router, Stack, useGlobalSearchParams, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -199,12 +199,11 @@ function AppShell() {
   );
 }
 
-const SPLASH_IMAGE = require("@/assets/images/splash.png");
-
 function Splash() {
   return (
-    <View style={{ flex: 1, backgroundColor: "#041610" }}>
-      <Image source={SPLASH_IMAGE} style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%" }} resizeMode="cover" />
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: BRAND.deepFelt }}>
+      <HouseLogo size={128} variant="dark" />
+      <ActivityIndicator color={BRAND.gold} style={{ marginTop: 32 }} />
     </View>
   );
 }

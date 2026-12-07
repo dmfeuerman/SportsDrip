@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { maybeAskForReview } from "@/lib/reviewPrompt";
 import { celebrate } from "@/lib/celebrate";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
@@ -90,6 +91,8 @@ export default function LevelUpHost() {
     if (uid && show && show.to > (seen ?? 0)) {
       setSeen(show.to);
       AsyncStorage.setItem(KEY(uid), String(show.to)).catch(() => {});
+      // A good moment for the store review prompt (gated, rare).
+      void maybeAskForReview();
     }
     setShow(null);
   }, [uid, show, seen]);
@@ -228,11 +231,11 @@ const styles = StyleSheet.create({
   scrim: { flex: 1, backgroundColor: "rgba(4, 5, 8, 0.9)", alignItems: "center", justifyContent: "center" },
   beams: { position: "absolute", left: 0, right: 0, top: 0, height: "62%" },
   content: { width: "100%", maxWidth: 420, paddingHorizontal: 22, alignItems: "center", gap: 8 },
-  kicker: { fontSize: 15, fontFamily: "Inter_900Black", letterSpacing: 7 },
+  kicker: { fontSize: 16, fontFamily: "Inter_900Black", letterSpacing: 7 },
   badgeWrap: { width: 190, height: 190, alignItems: "center", justifyContent: "center", marginVertical: 4 },
   ring: { position: "absolute", width: 140, height: 140, borderRadius: 70, borderWidth: 3 },
   title: { color: "#FFFFFF", fontSize: 38, lineHeight: 42, fontFamily: "Inter_900Black", letterSpacing: -1.2 },
-  sub: { color: "rgba(255,255,255,0.7)", fontSize: 15, fontFamily: "Inter_600SemiBold", marginBottom: 6 },
+  sub: { color: "rgba(255,255,255,0.7)", fontSize: 16, fontFamily: "Inter_700Bold", marginBottom: 6 },
   card: {
     alignSelf: "stretch",
     borderRadius: 20,
@@ -242,12 +245,12 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: "rgba(255,255,255,0.14)",
   },
-  cardLabel: { color: "rgba(255,255,255,0.5)", fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 1.6 },
+  cardLabel: { color: "rgba(255,255,255,0.5)", fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 1.6 },
   rewardRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   thumb: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  rewardName: { flex: 1, color: "#FFFFFF", fontSize: 15, fontFamily: "Inter_700Bold" },
-  rewardSub: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 0.8, marginTop: 2 },
-  tag: { fontSize: 11, fontFamily: "Inter_900Black", letterSpacing: 0.8, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, overflow: "hidden" },
-  more: { color: "rgba(255,255,255,0.55)", fontSize: 12, fontFamily: "Inter_600SemiBold", textAlign: "center" },
+  rewardName: { flex: 1, color: "#FFFFFF", fontSize: 16, fontFamily: "Inter_700Bold" },
+  rewardSub: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.8, marginTop: 2 },
+  tag: { fontSize: 12, fontFamily: "Inter_900Black", letterSpacing: 0.8, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, overflow: "hidden" },
+  more: { color: "rgba(255,255,255,0.55)", fontSize: 13, fontFamily: "Inter_700Bold", textAlign: "center" },
   actions: { flexDirection: "row", gap: 10, alignSelf: "stretch", marginTop: 12 },
 });

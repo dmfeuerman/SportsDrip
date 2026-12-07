@@ -36,6 +36,6 @@ export default function TermsCheckbox({ checked, onChange }: { checked: boolean;
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
-  text: { flex: 1, fontSize: 12, lineHeight: 17, fontFamily: "Inter_400Regular" },
+  text: { flex: 1, fontSize: 13, lineHeight: 18, fontFamily: "Inter_500Medium" },
   link: { fontFamily: "Inter_700Bold", textDecorationLine: "underline" },
 });

@@ -7,7 +7,6 @@ import { doublePrizeBox, type BoxTier } from "@/lib/api";
 import sdk from "@/lib/ads/sdk";
 import { useAdFreePath } from "@/lib/ads/zones";
 import { haptic as buzz } from "@/lib/motion";
-import { showCreditsEarned } from "@/components/ads/CreditsEarnedPopup";
 
 /**
  * "Watch a video to double it" on a prize box reveal. The server pays the box's
@@ -16,7 +15,7 @@ import { showCreditsEarned } from "@/components/ads/CreditsEarnedPopup";
  */
 export function useBoxDouble(tier: BoxTier | null, baseCredits: number | null) {
   const { enabled, rewardedStatus, loadRewarded, showRewarded } = useAds();
-  const { profile } = useApp();
+  const { profile, creditOptimistic } = useApp();
   const used = useAdRewardsToday(profile?.uid);
   const left = Math.max(0, AD_REWARD_DISPLAY.dailyLimit - (used ?? 0));
   const adFree = useAdFreePath();
@@ -40,7 +39,13 @@ export function useBoxDouble(tier: BoxTier | null, baseCredits: number | null) {
     setState("working");
     let got = 0;
     let why = "";
+    const undoRef: { current: (() => void) | null } = { current: null };
     const { outcome, claim } = await showRewarded(async (nonce) => {
+      // Instant: the video was finished, so the doubled total shows now (it's ready when the ad closes)
+      // and the balance goes up; the server confirms behind it and a refusal takes it back.
+      undoRef.current = creditOptimistic(baseCredits);
+      setState("done");
+      setNote(`2X Bonus! +${baseCredits.toLocaleString()} extra credits added`);
       let r: Awaited<ReturnType<typeof doublePrizeBox>>;
       try {
         r = await doublePrizeBox({ tier, nonce });
@@ -55,17 +60,20 @@ export function useBoxDouble(tier: BoxTier | null, baseCredits: number | null) {
       return r.result === "granted" || r.result === "duplicate" ? r.result : r.result === "capped" || r.result === "too_soon" ? r.result : "failed";
     });
     if (outcome !== "earned") {
+      undoRef.current?.();
       setState("idle");
       setNote(outcome === "dismissed" ? "Watch to the end to double it." : "No video available right now. Try again in a bit.");
       return;
     }
+    buzz.success();
     const r = await claim;
     if (r === "granted" && got > 0) {
-      setState("done");
-      setNote(`2X Bonus! +${got.toLocaleString()} extra credits added`);
-      showCreditsEarned(got, { doubled: true });
-      buzz.success();
+      if (got !== baseCredits) setNote(`2X Bonus! +${got.toLocaleString()} extra credits added`);
+    } else if (r === "duplicate") {
+      // Already paid (SSV beat the claim): keep it.
     } else {
+      undoRef.current?.();
+      buzz.error();
       setState("idle");
       setNote(
         r === "capped"
@@ -79,7 +87,7 @@ export function useBoxDouble(tier: BoxTier | null, baseCredits: number | null) {
                 : `Couldn't double it. Check your connection and try again.${__DEV__ && why ? ` (${why})` : ""}`
       );
     }
-  }, [tier, baseCredits, showRewarded]);
+  }, [tier, baseCredits, showRewarded, creditOptimistic]);
 
   if (!available || (left === 0 && state !== "done")) return null;
   return {

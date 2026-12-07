@@ -72,6 +72,6 @@ const styles = StyleSheet.create({
   },
   pill: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 10 },
   count: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: "#000", alignItems: "center", justifyContent: "center", paddingHorizontal: 5 },
-  countText: { color: "#fff", fontSize: 11, fontFamily: "Inter_800ExtraBold" },
-  pillText: { color: "#000", fontSize: 13, fontFamily: "Inter_800ExtraBold" },
+  countText: { color: "#fff", fontSize: 12, fontFamily: "Inter_700Bold" },
+  pillText: { color: "#000", fontSize: 13, fontFamily: "Inter_700Bold" },
 });

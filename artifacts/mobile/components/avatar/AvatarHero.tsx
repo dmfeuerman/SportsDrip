@@ -306,7 +306,7 @@ const styles = StyleSheet.create({
   wheel: { position: "absolute", right: 12, bottom: 120, alignItems: "flex-end", gap: 8 },
   moveChip: { flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 6, paddingRight: 14, paddingVertical: 6, borderRadius: 22, borderWidth: 1, minHeight: 40 },
   moveIcon: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  moveText: { fontSize: 14, fontFamily: "Inter_600SemiBold", maxWidth: 160 },
+  moveText: { fontSize: 14, fontFamily: "Inter_700Bold", maxWidth: 160 },
   bottom: { position: "absolute", left: 12, right: 12, bottom: 12, flexDirection: "row", alignItems: "center", gap: 8 },
   wearing: { flex: 1 },
   wearingRow: { gap: 6, alignItems: "center" },

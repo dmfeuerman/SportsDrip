@@ -338,7 +338,12 @@ export class AvatarRig {
         else out.applyMatrix4(m.matrixWorld);
         return out.applyMatrix4(fromWorld);
       };
-      m.geometry.setAttribute(TAT_ATTR, tattooAttribute(posAttr.count, place));
+      // File units → rig metres (quantized positions): what a blendshape offset is scaled by in the shader.
+      const toRig = new THREE.Matrix4();
+      if (skinned.isSkinnedMesh && skinned.skeleton.bones[0]) {
+        toRig.multiplyMatrices(skinned.skeleton.bones[0].matrixWorld, skinned.skeleton.boneInverses[0]!).multiply(skinned.bindMatrix).premultiply(fromWorld);
+      } else toRig.multiplyMatrices(fromWorld, m.matrixWorld);
+      m.geometry.setAttribute(TAT_ATTR, tattooAttribute(posAttr.count, place, toRig.getMaxScaleOnAxis()));
     }
   }
 

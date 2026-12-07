@@ -62,20 +62,10 @@ export default function ChallengesScreen() {
   }, [histV]);
 
   async function accept(v: ChallengeView) {
-    setBusy({ id: v.ch.id, action: "accept" });
+    // Instant: confirmed and on the Live tab now; the server answers behind it and a
+    // refusal (or a game that already started) comes back as a message.
     setError(null);
-    const res = await respond(v.ch.id, true);
-    setBusy(null);
     setConfirm(null);
-    if (res.error) {
-      buzz.error();
-      setError(res.error);
-      return;
-    }
-    if (res.status === "expired") {
-      show({ kind: "warning", icon: "timer-sand", title: "Too Late", body: "That game has started, so the challenge expired. Nothing was taken." });
-      return;
-    }
     buzz.success();
     show({
       id: `chacc_${v.ch.id}`,
@@ -86,13 +76,22 @@ export default function ChallengesScreen() {
       body: `${v.ch.pot.toLocaleString()} locked in the pot. ${v.myTeam.abbreviation} wins it for you.`,
     });
     setTab("live");
+    const res = await respond(v.ch.id, true);
+    if (res.error) {
+      buzz.error();
+      setError(res.error);
+      return;
+    }
+    if (res.status === "expired") {
+      show({ kind: "warning", icon: "timer-sand", title: "Too Late", body: "That game has started, so the challenge expired. Nothing was taken." });
+    }
   }
 
   async function decline(v: ChallengeView) {
-    setBusy({ id: v.ch.id, action: "decline" });
+    // Instant: it leaves the inbox now (the context puts it back if the server refuses).
     setError(null);
+    buzz.tick();
     const res = await respond(v.ch.id, false);
-    setBusy(null);
     if (res.error) setError(res.error);
   }
 
@@ -215,5 +214,5 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   stats: { flexDirection: "row", gap: 8 },
   list: { padding: 16 },
-  section: { fontSize: 11.5, fontFamily: "Inter_800ExtraBold", letterSpacing: 1.0, marginBottom: 10, marginTop: 6 },
+  section: { fontSize: 13, fontFamily: "Inter_700Bold", letterSpacing: 1.0, marginBottom: 10, marginTop: 6 },
 });

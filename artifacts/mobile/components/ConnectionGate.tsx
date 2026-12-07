@@ -30,6 +30,6 @@ export default function ConnectionGate() {
 const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: "center", padding: 24 },
   card: { gap: 12, alignItems: "center" },
-  title: { fontSize: 20, fontFamily: "Inter_800ExtraBold", textAlign: "center" },
-  body: { fontSize: 15, fontFamily: "Inter_400Regular", textAlign: "center" },
+  title: { fontSize: 20, fontFamily: "Inter_900Black", textAlign: "center" },
+  body: { fontSize: 16, fontFamily: "Inter_500Medium", textAlign: "center" },
 });

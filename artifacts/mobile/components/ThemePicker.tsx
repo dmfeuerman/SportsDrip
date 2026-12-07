@@ -60,11 +60,11 @@ export default function ThemePicker() {
 
 const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: 8 },
-  title: { flex: 1, fontSize: 15, fontFamily: "Inter_800ExtraBold" },
+  title: { flex: 1, fontSize: 16, fontFamily: "Inter_700Bold" },
   themes: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   theme: { width: "31%", flexGrow: 1, borderRadius: 12, padding: 10, gap: 6 },
   themeDots: { flexDirection: "row", gap: 4 },
   themeDot: { width: 14, height: 14, borderRadius: 7 },
   themeBar: { height: 14, borderRadius: 5, borderWidth: 1 },
-  themeLabel: { fontSize: 12, fontFamily: "Inter_700Bold" },
+  themeLabel: { fontSize: 13, fontFamily: "Inter_700Bold" },
 });

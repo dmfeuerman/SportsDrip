@@ -108,6 +108,17 @@ export interface Game {
 
 export const SPORTS: Sport[] = ["NFL", "NBA", "MLB", "NHL", "NCAAF", "NCAAB", "Soccer"];
 
+/** Soccer competitions. Paths must match SPORT_CONFIGS in functions/src/lib/sportsProvider.ts. */
+export const SOCCER_COMPETITIONS: Array<{ path: string; label: string }> = [
+  { path: "soccer/eng.1", label: "Premier League" },
+  { path: "soccer/esp.1", label: "La Liga" },
+  { path: "soccer/ita.1", label: "Serie A" },
+  { path: "soccer/ger.1", label: "Bundesliga" },
+  { path: "soccer/fra.1", label: "Ligue 1" },
+  { path: "soccer/uefa.champions", label: "Champions League" },
+  { path: "soccer/usa.1", label: "MLS" },
+];
+
 const validOdds = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x) && x > 1;
 
 /** Mirrors the server gate (functions/src/lib/pricing.ts): explicit flag and both prices present. */

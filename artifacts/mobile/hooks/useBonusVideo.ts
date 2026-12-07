@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AD_REWARD_DISPLAY } from "@/constants/ads";
 import { useAds } from "@/context/AdsContext";
 import { useApp } from "@/context/AppContext";
@@ -7,8 +7,8 @@ import { haptic as buzz } from "@/lib/motion";
 import sdk from "@/lib/ads/sdk";
 import { useAdFreePath } from "@/lib/ads/zones";
 import { showCreditsEarned } from "@/components/ads/CreditsEarnedPopup";
-
-const CONFIRM_TIMEOUT_MS = 20_000;
+import { claimAdReward } from "@/lib/api";
+import type { ClaimResult } from "@/context/AdsContext";
 
 export type BonusVideoButton = { label: string; disabled: boolean; loading: boolean; onPress?: () => void };
 
@@ -20,14 +20,23 @@ export type BonusVideoButton = { label: string; disabled: boolean; loading: bool
  */
 export function useBonusVideo() {
   const { enabled, rewardedStatus, loadRewarded, showRewarded } = useAds();
-  const { profile } = useApp();
+  const { profile, creditOptimistic } = useApp();
   const used = useAdRewardsToday(profile?.uid);
-  const left = Math.max(0, AD_REWARD_DISPLAY.dailyLimit - (used ?? 0));
+  // Views counted in the app before the server's counter catches up.
+  const [localUsed, setLocalUsed] = useState(0);
+  const usedNow = Math.max(used ?? 0, localUsed);
+  // The server's counter caught up (or a new day reset it): stop overriding it.
+  const lastUsed = useRef(used);
+  useEffect(() => {
+    const dropped = used !== null && lastUsed.current !== null && used < lastUsed.current;
+    lastUsed.current = used;
+    if (localUsed && used !== null && (used >= localUsed || dropped)) setLocalUsed(0);
+  }, [used, localUsed]);
+  const left = Math.max(0, AD_REWARD_DISPLAY.dailyLimit - usedNow);
   // No "watch a video" offer inside a chat or a league either.
   const adFree = useAdFreePath();
   const available = !!sdk && enabled && !adFree;
 
-  const [crediting, setCrediting] = useState<number | null>(null); // count before the view
   const [note, setNote] = useState<{ text: string; tone: "ok" | "info" } | null>(null);
 
   // Warm one video while there's something left to earn.
@@ -35,34 +44,26 @@ export function useBonusVideo() {
     if (available && used !== null && left > 0 && rewardedStatus === "idle") loadRewarded();
   }, [available, used, left, rewardedStatus, loadRewarded]);
 
-  // The server's counter moving is the confirmation.
-  useEffect(() => {
-    if (crediting === null || used === null || used <= crediting) return;
-    setCrediting(null);
-    setNote({ text: `+${AD_REWARD_DISPLAY.credits} credits added`, tone: "ok" });
-    showCreditsEarned(AD_REWARD_DISPLAY.credits);
-    buzz.success();
-  }, [used, crediting]);
-
-  useEffect(() => {
-    if (crediting === null) return;
-    const t = setTimeout(() => {
-      setCrediting(null);
-      setNote({ text: "Still confirming with the ad network — your credits will land shortly.", tone: "info" });
-    }, CONFIRM_TIMEOUT_MS);
-    return () => clearTimeout(t);
-  }, [crediting]);
-
   const watch = useCallback(async () => {
     setNote(null);
-    const before = used ?? 0;
-    const { outcome, claim } = await showRewarded();
+    const before = usedNow;
+    const undoRef: { current: (() => void) | null } = { current: null };
+    const { outcome, claim } = await showRewarded(async (nonce) => {
+      // Instant: the video was finished, so the credits land in the balance now; the
+      // server (SSV or this claim) confirms behind it and a refusal takes them back.
+      undoRef.current = creditOptimistic(AD_REWARD_DISPLAY.credits);
+      const r = await claimAdReward({ nonce });
+      return r.result as ClaimResult;
+    });
     if (outcome === "earned") {
-      setCrediting(before);
-      // The server's answer to the claim, so a refusal says why instead of spinning until the timeout.
+      setLocalUsed(before + 1);
+      setNote({ text: `+${AD_REWARD_DISPLAY.credits} credits added`, tone: "ok" });
+      showCreditsEarned(AD_REWARD_DISPLAY.credits);
+      buzz.success();
       void claim?.then((r) => {
-        if (r === "granted" || r === "duplicate" || r === "pending") return; // the counter moving confirms it
-        setCrediting(null);
+        if (r === "granted" || r === "duplicate" || r === "pending") return;
+        undoRef.current?.();
+        setLocalUsed(before);
         setNote(
           r === "capped"
             ? { text: `That's today's ${AD_REWARD_DISPLAY.dailyLimit} bonus videos. Back tomorrow.`, tone: "info" }
@@ -71,21 +72,21 @@ export function useBonusVideo() {
               : { text: "Couldn't add the credits. Check your connection and try another video.", tone: "info" }
         );
       });
+    } else {
+      undoRef.current?.();
+      if (outcome === "dismissed") setNote({ text: "Watch to the end to earn the bonus.", tone: "info" });
+      else setNote({ text: "No video available right now. Try again in a bit.", tone: "info" });
     }
-    else if (outcome === "dismissed") setNote({ text: "Watch to the end to earn the bonus.", tone: "info" });
-    else setNote({ text: "No video available right now. Try again in a bit.", tone: "info" });
-  }, [used, showRewarded]);
+  }, [usedNow, showRewarded, creditOptimistic]);
 
-  const done = left === 0 && crediting === null;
+  const done = left === 0;
   const button: BonusVideoButton = done
     ? { label: "Back Tomorrow", disabled: true, loading: false }
-    : crediting !== null
-      ? { label: "Adding credits…", disabled: true, loading: true }
-      : rewardedStatus === "ready"
-        ? { label: `Watch · +${AD_REWARD_DISPLAY.credits}`, disabled: false, loading: false, onPress: watch }
-        : rewardedStatus === "unavailable"
-          ? { label: "Try Again", disabled: false, loading: false, onPress: loadRewarded }
-          : { label: "Loading video…", disabled: true, loading: rewardedStatus !== "showing" };
+    : rewardedStatus === "ready"
+      ? { label: `Watch · +${AD_REWARD_DISPLAY.credits}`, disabled: false, loading: false, onPress: watch }
+      : rewardedStatus === "unavailable"
+        ? { label: "Try Again", disabled: false, loading: false, onPress: loadRewarded }
+        : { label: "Loading video…", disabled: true, loading: rewardedStatus !== "showing" };
 
-  return { available, used, left, done, crediting: crediting !== null, ready: rewardedStatus === "ready", note, button, watch };
+  return { available, used: usedNow, left, done, crediting: false, ready: rewardedStatus === "ready", note, button, watch };
 }

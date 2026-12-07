@@ -103,10 +103,10 @@ export default function QuestsCard() {
 
 const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: 8 },
-  title: { fontSize: 15, fontFamily: "Inter_800ExtraBold" },
-  sub: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  title: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  sub: { fontSize: 13, fontFamily: "Inter_700Bold" },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
-  qt: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  qt: { fontSize: 13, fontFamily: "Inter_700Bold" },
   track: { height: 5, borderRadius: 3, overflow: "hidden" },
   fill: { height: 5, borderRadius: 3 },
 });

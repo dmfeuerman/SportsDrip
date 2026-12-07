@@ -40,5 +40,5 @@ const styles = StyleSheet.create({
   card: { padding: 24, alignItems: "center", gap: 10 },
   iconWrap: { width: 68, height: 68, borderRadius: 34, borderWidth: 1, alignItems: "center", justifyContent: "center", marginBottom: 4 },
   title: { fontSize: 22, fontFamily: "Inter_900Black" },
-  sub: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 20, marginBottom: 6 },
+  sub: { fontSize: 14, fontFamily: "Inter_500Medium", textAlign: "center", lineHeight: 20, marginBottom: 6 },
 });

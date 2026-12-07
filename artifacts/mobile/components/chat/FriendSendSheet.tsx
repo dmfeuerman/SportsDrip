@@ -62,18 +62,17 @@ export default function FriendSendSheet({
   const short = needsFunds > balance;
 
   const run = async (fn: () => Promise<unknown>, title: string, body: string) => {
-    setBusy(true);
+    // Instant: the sheet closes and the confirmation shows now; the server checks it
+    // behind that and a refusal comes back as a warning.
     setErr(null);
+    haptic.success();
+    show({ kind: "win", title, body });
+    onClose();
     try {
       await fn();
-      haptic.success();
-      show({ kind: "win", title, body });
-      onClose();
     } catch (e) {
       haptic.error();
-      setErr(api.friendlyError(e));
-    } finally {
-      setBusy(false);
+      show({ kind: "warning", title: "That didn't go through", body: api.friendlyError(e) });
     }
   };
 
@@ -189,7 +188,7 @@ export default function FriendSendSheet({
               </View>
               {tab === "loan" ? (
                 <>
-                  <Text style={[styles.label, { color: c.subtleForeground }]}>FLAT INTEREST</Text>
+                  <Text style={[styles.label, { color: c.subtleForeground }]}>Interest</Text>
                   <View style={styles.rates}>
                     {api.FRIEND_LOAN_RATES.map((r) => (
                       <Pressable
@@ -241,17 +240,17 @@ export default function FriendSendSheet({
 
 const styles = StyleSheet.create({
   body: { gap: 12, paddingHorizontal: 16, paddingBottom: 12 },
-  title: { fontSize: 20, fontFamily: "Inter_800ExtraBold" },
+  title: { fontSize: 20, fontFamily: "Inter_900Black" },
   balanceRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  sub: { fontSize: 13, fontFamily: "Inter_400Regular" },
-  label: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 1.2 },
+  sub: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  label: { fontSize: 13, fontFamily: "Inter_700Bold" },
   itemTile: { flex: 1 / 3, alignItems: "center", gap: 4, padding: 8, borderRadius: 14 },
-  itemName: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
-  itemPrice: { fontSize: 11, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
+  itemName: { fontSize: 13, fontFamily: "Inter_700Bold" },
+  itemPrice: { fontSize: 12, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
   input: { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, height: 48 },
-  inputText: { flex: 1, fontSize: 17, fontFamily: "Inter_700Bold" },
+  inputText: { flex: 1, fontSize: 16, fontFamily: "Inter_700Bold" },
   rates: { flexDirection: "row", gap: 8 },
   rate: { flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 10, borderWidth: 1 },
   rateText: { fontSize: 14, fontFamily: "Inter_700Bold" },
-  note: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, height: 44, fontSize: 14, fontFamily: "Inter_400Regular" },
+  note: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, height: 44, fontSize: 14, fontFamily: "Inter_500Medium" },
 });

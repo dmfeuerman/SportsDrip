@@ -360,9 +360,9 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingTop: 12, paddingBottom: 10 },
   main: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
   icon: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  title: { fontSize: 14, fontFamily: "Inter_800ExtraBold", letterSpacing: -0.2 },
-  body: { fontSize: 12, lineHeight: 16, fontFamily: "Inter_500Medium" },
-  cta: { fontSize: 13, fontFamily: "Inter_800ExtraBold" },
+  title: { fontSize: 14, fontFamily: "Inter_700Bold", letterSpacing: -0.2 },
+  body: { fontSize: 13, lineHeight: 17, fontFamily: "Inter_500Medium" },
+  cta: { fontSize: 13, fontFamily: "Inter_700Bold" },
   ctaPill: { flexDirection: "row", alignItems: "center", gap: 2, borderWidth: 1, borderRadius: 999, paddingVertical: 5, paddingHorizontal: 10 },
   actionsRow: { flexDirection: "row", gap: 8, paddingHorizontal: 62, paddingBottom: 10, marginTop: -2 },
   actionPill: { borderWidth: 1, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 16 },
@@ -372,7 +372,7 @@ const styles = StyleSheet.create({
   // A sliver of the next banner peeking out under this one.
   stack: { position: "absolute", left: 14, right: 14, bottom: -5, height: 8, borderBottomLeftRadius: 12, borderBottomRightRadius: 12, borderWidth: 1, borderTopWidth: 0, zIndex: -1 },
   queueBadge: { position: "absolute", bottom: -13, alignSelf: "center", borderWidth: 1, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 1.5 },
-  queueText: { fontSize: 10, fontFamily: "Inter_700Bold" },
+  queueText: { fontSize: 12, fontFamily: "Inter_700Bold" },
 });
 
 async function startGameActivity(gameId: string, teamAbbr: string): Promise<void> {

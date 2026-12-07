@@ -8,6 +8,7 @@ import { useColors } from "@/hooks/useColors";
 import { useOptimisticReaction } from "@/hooks/useOptimisticReaction";
 import { haptic } from "@/lib/motion";
 
+import { CHAT_COLORS } from "@/constants/colors";
 /**
  * Emoji reactions under a chat message:
  *  - Shows active reaction pills tucked neatly under/on the corner of the message bubble
@@ -68,15 +69,15 @@ export default function ReactionRow({
               style={[
                 styles.chip,
                 {
-                  borderColor: on ? "#007AFF" : c.border,
-                  backgroundColor: on ? (c.isDark ? "rgba(0,122,255,0.22)" : "#E5F1FF") : c.elevated,
+                  borderColor: on ? CHAT_COLORS.blue : c.border,
+                  backgroundColor: on ? (c.isDark ? "rgba(0,122,255,0.22)" : CHAT_COLORS.reactionLight) : c.elevated,
                   shadowColor: "#000",
                 },
               ]}
             >
               <Text style={styles.emoji}>{e}</Text>
               {(counts[e] ?? 0) > 1 || !compact ? (
-                <Text style={[styles.count, { color: on ? "#007AFF" : c.mutedForeground }]}>{counts[e]}</Text>
+                <Text style={[styles.count, { color: on ? CHAT_COLORS.blue : c.mutedForeground }]}>{counts[e]}</Text>
               ) : null}
             </Pressable>
           </Animated.View>
@@ -130,8 +131,8 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 1 },
     elevation: 2,
   },
-  emoji: { fontSize: 12 },
-  count: { fontSize: 11, fontFamily: "Inter_700Bold" },
+  emoji: { fontSize: 13 },
+  count: { fontSize: 12, fontFamily: "Inter_700Bold" },
   picker: { flexDirection: "row", alignItems: "center", gap: 2, paddingHorizontal: 4, paddingVertical: 2, borderRadius: 999, borderWidth: 1 },
   pick: { paddingHorizontal: 5, paddingVertical: 3, borderRadius: 999 },
   pickEmoji: { fontSize: 18 },

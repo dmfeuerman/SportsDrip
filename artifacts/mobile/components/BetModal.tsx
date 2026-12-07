@@ -30,7 +30,7 @@ import ScrollHint, { useScrollHint } from "@/components/ScrollHint";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import NumericInput from "@/components/NumericInput";
 import { ChallengeSetup, ChallengeSummary, clampOdds } from "@/components/ChallengeComposer";
-import TeamEdge from "@/components/insights/TeamEdge";
+import TeamEdge, { TeamEdgePopup } from "@/components/insights/TeamEdge";
 import { ActionChip, Amount, CloseButton, SegmentedControl } from "@/components/ui";
 import { GlassModalSurface, LiquidGlass } from "@/components/ui/LiquidGlass";
 import { useChallenges } from "@/context/ChallengeContext";
@@ -182,6 +182,8 @@ export default function BetModal({
   const [toChat, setToChat] = useState(false);
   const [chStake, setChStake] = useState(250);
   const [hidePick, setHidePick] = useState(false);
+  const [teamInfoOpen, setTeamInfoOpen] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
 
   // Friend mode
   const canChallenge = !!challenge && !!game && !!side;
@@ -210,6 +212,8 @@ export default function BetModal({
       setToChat(false);
       setChStake(250);
       setHidePick(false);
+      setTeamInfoOpen(false);
+      setOptionsOpen(false);
       setMode(canChallenge && (challenge?.initial || unpriced) ? "friend" : "book");
       setFriendUid(challenge?.friendUid ?? null);
       setFormat("pot");
@@ -366,6 +370,11 @@ export default function BetModal({
 
   function handleClose() {
     if (busy) return;
+    if (teamInfoOpen) {
+      buzz.tick();
+      setTeamInfoOpen(false);
+      return;
+    }
     Keyboard.dismiss();
     buzz.tick();
     onClose();
@@ -603,7 +612,7 @@ export default function BetModal({
                   />
                 ) : game && side ? (
                   <TourTarget id="slip.edge">
-                    <TeamEdge game={game} side={side} />
+                    <TeamEdge game={game} side={side} onOpen={() => { Keyboard.dismiss(); setTeamInfoOpen(true); }} />
                   </TourTarget>
                 ) : null}
 
@@ -611,7 +620,7 @@ export default function BetModal({
                 {!friendMode && pickerWallets.length > 1 && (
                   <TourTarget id="slip.wallets" style={{ gap: 6 }}>
                     <Text style={[styles.label, { color: isLeague ? c.league : c.mutedForeground }]}>
-                      PAY WITH{isLeague ? " · LEAGUE TOKENS" : ""}
+                      Pay with{isLeague ? " · league tokens" : ""}
                     </Text>
                     <View style={styles.walletWrap}>
                       {pickerWallets.map((w) => {
@@ -660,7 +669,7 @@ export default function BetModal({
                   <TourTarget id="slip.stake" style={{ gap: 10 }}>
                     <View style={styles.stakeHeader}>
                       <Text style={[styles.label, { color: c.mutedForeground }]}>
-                        {friendMode ? "YOUR STAKE" : "WAGER AMOUNT"}
+                        {friendMode ? "Your stake" : "Wager amount"}
                       </Text>
                       <Text style={[styles.availText, { color: c.mutedForeground }]}>
                         Avail: <Text style={{ color: tint, fontFamily: "Inter_700Bold" }}>{available.toLocaleString()}</Text> {unit}
@@ -753,6 +762,33 @@ export default function BetModal({
                 {/* League Extras */}
                 {!friendMode && isLeague && (
                   <LiquidGlass variant="tile" radius={16} contentStyle={styles.extrasBox}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded: optionsOpen }}
+                      accessibilityLabel="League options"
+                      onPress={() => {
+                        buzz.tick();
+                        setOptionsOpen((v) => !v);
+                      }}
+                      style={styles.extraRow}
+                    >
+                      <MaterialCommunityIcons name="tune-variant" size={16} color={toChat || hidePick ? c.league : c.mutedForeground} />
+                      <Text style={[styles.extraTitle, { color: c.foreground, flex: 1 }]} numberOfLines={1}>
+                        Options
+                        <Text style={[styles.extraSub, { color: toChat || hidePick ? c.league : c.mutedForeground }]}>
+                          {"  ·  "}
+                          {canLeagueChallenge && toChat
+                            ? `Challenge to chat · ${chStake.toLocaleString()}`
+                            : hidePick
+                              ? "Hidden until kickoff"
+                              : "Visible in chat"}
+                        </Text>
+                      </Text>
+                      <MaterialCommunityIcons name={optionsOpen ? "chevron-up" : "chevron-down"} size={20} color={c.mutedForeground} />
+                    </Pressable>
+                    {optionsOpen ? (
+                    <>
+                    <View style={[styles.extraDivider, { backgroundColor: c.isDark ? "rgba(255,255,255,0.1)" : c.border }]} />
                     {canLeagueChallenge ? (
                       <>
                         <View style={styles.extraRow}>
@@ -791,7 +827,7 @@ export default function BetModal({
                                     onPress={() => setChStake(q)}
                                     style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: on ? c.league : c.border, backgroundColor: on ? c.alpha(c.league, 0.2) : "transparent" }}
                                   >
-                                    <Text style={[styles.extraSub, { color: on ? c.foreground : c.mutedForeground, fontFamily: "Inter_600SemiBold" }]}>{q.toLocaleString()}</Text>
+                                    <Text style={[styles.extraSub, { color: on ? c.foreground : c.mutedForeground, fontFamily: "Inter_700Bold" }]}>{q.toLocaleString()}</Text>
                                   </Pressable>
                                 );
                               })}
@@ -822,6 +858,8 @@ export default function BetModal({
                       />
                     </View>
                     ) : null}
+                    </>
+                    ) : null}
                   </LiquidGlass>
                 )}
 
@@ -839,7 +877,7 @@ export default function BetModal({
                     >
                       <View style={styles.payoutHeroRow}>
                         <View>
-                          <Text style={[styles.payoutKicker, { color: c.mutedForeground }]}>POTENTIAL PAYOUT</Text>
+                          <Text style={[styles.payoutKicker, { color: c.mutedForeground }]}>Potential payout</Text>
                           <Text style={[styles.payoutSub, { color: c.positive }]}>
                             +{Math.max(0, profit).toLocaleString()} profit
                           </Text>
@@ -970,6 +1008,9 @@ export default function BetModal({
           </GlassModalSurface>
         </TourTarget>
       </KeyboardAvoidingView>
+      {teamInfoOpen && game && side ? (
+        <TeamEdgePopup game={game} side={side} onClose={() => setTeamInfoOpen(false)} />
+      ) : null}
       <TourModalLayer />
     </Modal>
   );
@@ -1009,8 +1050,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   gameLabel: {
-    fontSize: 12,
-    fontFamily: "Inter_600SemiBold",
+    fontSize: 13,
+    fontFamily: "Inter_700Bold",
   },
   lockSoonChip: {
     flexDirection: "row",
@@ -1022,7 +1063,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   lockSoonText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: "Inter_700Bold",
   },
   scrollWrap: {
@@ -1048,8 +1089,8 @@ const styles = StyleSheet.create({
   },
   contextText: {
     flex: 1,
-    fontSize: 12.5,
-    fontFamily: "Inter_600SemiBold",
+    fontSize: 13,
+    fontFamily: "Inter_700Bold",
   },
   heroPick: {
     flexDirection: "row",
@@ -1070,8 +1111,8 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   marketPillText: {
-    fontSize: 11,
-    fontFamily: "Inter_800ExtraBold",
+    fontSize: 12,
+    fontFamily: "Inter_700Bold",
     letterSpacing: 0.9,
   },
   oddsBadge: {
@@ -1081,24 +1122,24 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   oddsBadgeText: {
-    fontSize: 11,
-    fontFamily: "Inter_800ExtraBold",
+    fontSize: 12,
+    fontFamily: "Inter_700Bold",
     fontVariant: ["tabular-nums"],
   },
   teamName: {
     fontSize: 20,
     lineHeight: 24,
-    fontFamily: "Inter_800ExtraBold",
+    fontFamily: "Inter_900Black",
     letterSpacing: -0.4,
   },
   oddsLabel: {
-    fontSize: 12,
+    fontSize: 13,
     fontFamily: "Inter_500Medium",
   },
   label: {
-    fontSize: 11,
+    fontSize: 13,
     fontFamily: "Inter_700Bold",
-    letterSpacing: 0.9,
+    letterSpacing: 0,
   },
   stakeHeader: {
     flexDirection: "row",
@@ -1106,7 +1147,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   availText: {
-    fontSize: 12,
+    fontSize: 13,
     fontFamily: "Inter_500Medium",
     fontVariant: ["tabular-nums"],
   },
@@ -1130,7 +1171,7 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   walletName: {
-    fontSize: 12,
+    fontSize: 13,
     fontFamily: "Inter_700Bold",
     flexShrink: 1,
   },
@@ -1145,7 +1186,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignSelf: "stretch",
     fontSize: 26,
-    fontFamily: "Inter_800ExtraBold",
+    fontFamily: "Inter_900Black",
     fontVariant: ["tabular-nums"],
     letterSpacing: -0.5,
   },
@@ -1159,7 +1200,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   quickText: {
-    fontSize: 13.5,
+    fontSize: 13,
     fontFamily: "Inter_700Bold",
     fontVariant: ["tabular-nums"],
   },
@@ -1174,11 +1215,11 @@ const styles = StyleSheet.create({
   },
   extraTitle: {
     fontSize: 13,
-    fontFamily: "Inter_600SemiBold",
+    fontFamily: "Inter_700Bold",
   },
   extraSub: {
-    fontSize: 11,
-    fontFamily: "Inter_400Regular",
+    fontSize: 12,
+    fontFamily: "Inter_500Medium",
   },
   extraDivider: {
     height: StyleSheet.hairlineWidth,
@@ -1194,12 +1235,12 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   payoutKicker: {
-    fontSize: 11,
-    fontFamily: "Inter_800ExtraBold",
-    letterSpacing: 0.9,
+    fontSize: 13,
+    fontFamily: "Inter_700Bold",
+    letterSpacing: 0,
   },
   payoutSub: {
-    fontSize: 12.5,
+    fontSize: 13,
     fontFamily: "Inter_700Bold",
     fontVariant: ["tabular-nums"],
     marginTop: 2,
@@ -1221,7 +1262,7 @@ const styles = StyleSheet.create({
   },
   summaryLabel: {
     flexShrink: 1,
-    fontSize: 12.5,
+    fontSize: 13,
     fontFamily: "Inter_500Medium",
   },
   summaryValue: {
@@ -1230,7 +1271,7 @@ const styles = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   note: {
-    fontSize: 12,
+    fontSize: 13,
     fontFamily: "Inter_500Medium",
   },
   footer: {
@@ -1253,7 +1294,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   secondaryBtnText: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "Inter_700Bold",
     letterSpacing: -0.1,
   },
@@ -1266,12 +1307,12 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   primaryBtnText: {
-    fontSize: 15,
-    fontFamily: "Inter_800ExtraBold",
+    fontSize: 16,
+    fontFamily: "Inter_700Bold",
     letterSpacing: -0.1,
   },
   parlayBtn: {
-    height: 40,
+    minHeight: 40,
     borderRadius: 13,
     borderWidth: 1,
     flexDirection: "row",
@@ -1280,7 +1321,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   parlayBtnText: {
-    fontSize: 13.5,
+    fontSize: 13,
     fontFamily: "Inter_700Bold",
   },
   blocked: {
@@ -1294,7 +1335,7 @@ const styles = StyleSheet.create({
   },
   blockedText: {
     flex: 1,
-    fontSize: 12.5,
-    fontFamily: "Inter_600SemiBold",
+    fontSize: 13,
+    fontFamily: "Inter_700Bold",
   },
 });

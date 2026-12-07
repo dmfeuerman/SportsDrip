@@ -34,6 +34,7 @@ export { makeFlashPick } from "./callable/flash";
 export { streakWager } from "./callable/streakWager";
 export { purchaseMove } from "./callable/moves";
 export { purchaseBackground } from "./callable/backgrounds";
+export { purchaseTattoo } from "./callable/tattoos";
 export { getReferralCode, checkReferralCode, syncProgression } from "./callable/referrals";
 export { openPrizeBox, claimPrizeBox, resetPrizeBox } from "./callable/prizes";
 export { admobReward, claimAdReward, doublePrizeBox } from "./http/adReward";

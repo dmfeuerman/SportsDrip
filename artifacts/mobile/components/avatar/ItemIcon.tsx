@@ -1,4 +1,3 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import React, { memo, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -6,7 +5,8 @@ import { usePortrait } from "@/components/avatar/AvatarPortrait";
 import { ITEM_THUMBS, ITEM_THUMBS_BY_ID } from "@/lib/avatar3d/itemThumbs.generated";
 import { hash, pieceFor, pieceLook } from "@/lib/avatar3d/outfit";
 import { invalidatePortrait, itemJob } from "@/lib/avatar3d/portraits";
-import { SLOT_ICONS, type CatalogItem } from "@/types/catalog";
+import { type CatalogItem } from "@/types/catalog";
+import SlotGlyph from "@/components/icons/SlotGlyph";
 
 /** Rough perceived lightness of a #rgb / #rrggbb colour. */
 function isLight(hex: string): boolean {
@@ -66,7 +66,7 @@ function ItemIcon({ item, size = 48 }: { item: CatalogItem; size?: number }) {
             justifyContent: "center",
           }}
         >
-          <MaterialCommunityIcons name={SLOT_ICONS[item.slot] as never} size={size * 0.44} color={isLight(item.color) ? "#1A1A1A" : "#FFFFFF"} />
+          <SlotGlyph slot={item.slot} size={size * 0.44} color={isLight(item.color) ? "#1A1A1A" : "#FFFFFF"} />
         </View>
       )}
     </View>

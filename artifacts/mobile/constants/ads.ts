@@ -26,10 +26,13 @@ export const AD_POLICY = {
   /** Minimum gap between any two fullscreen ads (app open, interstitial or rewarded). */
   interstitialMinGapMs: 6 * 60_000,
   interstitialMaxPerSession: 3,
-  /** Games board: first sponsored card after this many games, then every N. */
-  boardFirstAfter: 4,
+  /** Games board (upcoming games only; live games never count): first sponsored card after this many games, then every N. */
+  boardFirstAfter: 6,
   boardEvery: 8,
+  /** Includes the card at the bottom of the list. */
   boardMax: 4,
+  /** Bottom-of-list card only when at least this many games follow the last inline ad. */
+  boardFooterMinGap: 4,
   /** Feed-style lists (bets, crew feed, activity): first sponsored card after N rows, then every M. */
   listFirstAfter: 5,
   listEvery: 10,

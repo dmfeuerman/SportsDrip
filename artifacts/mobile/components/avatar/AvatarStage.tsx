@@ -699,7 +699,7 @@ const styles = StyleSheet.create({
   centre: { alignItems: "center", justifyContent: "center" },
   spinnerPill: { padding: 14, borderRadius: 999, backgroundColor: "rgba(0,0,0,0.45)" },
   failText: { color: "#c9d2cd", fontSize: 13, fontFamily: "Inter_500Medium", marginTop: 120 },
-  devError: { color: "#ff8a80", fontSize: 11, fontFamily: "Inter_500Medium", marginTop: 6, paddingHorizontal: 16, textAlign: "center" },
+  devError: { color: "#ff8a80", fontSize: 12, fontFamily: "Inter_500Medium", marginTop: 6, paddingHorizontal: 16, textAlign: "center" },
   zoom: { position: "absolute", right: 10, bottom: 10, gap: 8 },
   tip: {
     position: "absolute",
@@ -714,7 +714,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: "rgba(255,255,255,0.25)",
   },
-  tipText: { color: "#fff", fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  tipText: { color: "#fff", fontSize: 13, fontFamily: "Inter_700Bold" },
   zoomBtn: {
     width: 36,
     height: 36,

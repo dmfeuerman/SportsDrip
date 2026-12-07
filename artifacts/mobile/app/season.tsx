@@ -146,7 +146,7 @@ export default function SeasonScreen() {
 const styles = StyleSheet.create({
   hero: { flexDirection: "row", alignItems: "center", gap: 14, padding: 18 },
   heroBadge: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  kicker: { fontSize: 11, fontFamily: "Inter_900Black", letterSpacing: 1.4 },
+  kicker: { fontSize: 12, fontFamily: "Inter_900Black", letterSpacing: 1.4 },
   heroValue: { fontSize: 22, fontFamily: "Inter_900Black", fontVariant: ["tabular-nums"], letterSpacing: -0.4 },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
   title: theme.type.bodyStrong,

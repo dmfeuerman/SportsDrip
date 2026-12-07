@@ -42,14 +42,17 @@ import { STREAK_BONUS_MAX_DAYS, STREAK_BONUS_PER_DAY } from "@/components/Streak
 import WinBackCard from "@/components/WinBackCard";
 import { recordXpReason } from "@/components/XpGainPopup";
 import { useBoxDouble } from "@/hooks/useBoxDouble";
+import CoinBurst from "@/components/fx/CoinBurst";
 import { BOX_DISPLAY, BOX_ODDS, BOX_TIERS } from "@/constants/prizeTypes";
 import { useAds } from "@/context/AdsContext";
 import { useApp, type ClaimBoxResult, type PrizeBoxState } from "@/context/AppContext";
 import { useBreathe } from "@/hooks/useMotion";
 import type { BoxTier } from "@/lib/api";
 import { haptic } from "@/lib/motion";
+import { useOverlayBusy } from "@/lib/overlayTurns";
 import { nyDayOf } from "@/lib/streakGrid";
 
+import { PREMIUM } from "@/constants/colors";
 interface Props {
   visible: boolean;
   initialView?: "boxes" | "freeBet";
@@ -310,10 +313,23 @@ export default function PrizeVaultModal({ visible, initialView = "boxes", onClos
   );
 
   const doubleOffer = useBoxDouble(spinning, reward?.baseCredits ?? null);
+  const overlayBusy = useOverlayBusy();
 
+  const [collected, setCollected] = useState<{ amount: number; n: number } | null>(null);
+  // Played once: cleared so reopening the vault later doesn't replay it.
+  useEffect(() => {
+    if (!collected) return;
+    const t = setTimeout(() => setCollected(null), 2200);
+    return () => clearTimeout(t);
+  }, [collected]);
   const closeWheel = useCallback(async () => {
     const tier = spinning;
     const won = reward !== null;
+    if (won) {
+      // Coins fly to the balance as the wheel closes, so collecting feels like getting paid.
+      const amount = reward!.rewardCredits + (doubleOffer?.doubled ? doubleOffer.bonusCredits : 0);
+      setCollected((c) => ({ amount, n: (c?.n ?? 0) + 1 }));
+    }
     setSpinning(null);
     setReward(null);
     setCharging(null);
@@ -323,7 +339,7 @@ export default function PrizeVaultModal({ visible, initialView = "boxes", onClos
       breakpoint("prize_claimed");
       await handleReset(tier);
     }
-  }, [spinning, reward, handleReset, breakpoint]);
+  }, [spinning, reward, handleReset, breakpoint, doubleOffer]);
 
   const activeTier = BOX_TIERS[activeIndex] ?? "bronze";
   const activeDisplay = BOX_DISPLAY[activeTier];
@@ -401,7 +417,7 @@ export default function PrizeVaultModal({ visible, initialView = "boxes", onClos
     ? BOX_DISPLAY[BOX_TIERS[activeIndex + 1]!].label.replace(" Box", "")
     : BOX_DISPLAY[BOX_TIERS[activeIndex - 1]!].label.replace(" Box", "");
 
-  const showPopup = visible && !spinning;
+  const showPopup = visible && !spinning && !overlayBusy;
 
   // Re-sync the horizontal pager whenever the vault modal re-mounts (e.g. after SpinWheel closes
   // or after switching back from Odds/Free Bet) so activeIndex never drifts from the visible slide.
@@ -431,6 +447,11 @@ export default function PrizeVaultModal({ visible, initialView = "boxes", onClos
         <View style={styles.backdrop}>
           {!reduceTransparency && Platform.OS !== "web" ? (
             <BlurView intensity={34} tint="dark" style={StyleSheet.absoluteFill} />
+          ) : null}
+          {collected ? (
+            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { zIndex: 100, elevation: 100 }]}>
+              <CoinBurst amount={collected.amount} trigger={collected.n} />
+            </View>
           ) : null}
           <Pressable
             accessibilityRole="button"
@@ -539,12 +560,12 @@ export default function PrizeVaultModal({ visible, initialView = "boxes", onClos
                   <MaterialCommunityIcons
                     name={subView === "freeBet" ? "gift-outline" : "fire"}
                     size={13}
-                    color={subView === "freeBet" ? "#FFFFFF" : "#FCE092"}
+                    color={subView === "freeBet" ? "#FFFFFF" : PREMIUM.goldLight}
                   />
                   <Text
                     style={[
                       styles.topChipText,
-                      { color: subView === "freeBet" ? "#FFFFFF" : "#FCE092" },
+                      { color: subView === "freeBet" ? "#FFFFFF" : PREMIUM.goldLight },
                     ]}
                   >
                     {subView === "freeBet" ? "Prize Boxes" : hasWinBack ? "Bonus Ready" : "Free Bet"}
@@ -951,7 +972,7 @@ const styles = StyleSheet.create({
   },
   counterLabel: {
     color: "rgba(226, 232, 240, 0.62)",
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: "Inter_700Bold",
     letterSpacing: 1.2,
     fontVariant: ["tabular-nums"],
@@ -977,8 +998,8 @@ const styles = StyleSheet.create({
   },
   topChipText: {
     color: "rgba(255, 255, 255, 0.82)",
-    fontSize: 11.5,
-    fontFamily: "Inter_600SemiBold",
+    fontSize: 13,
+    fontFamily: "Inter_700Bold",
   },
   carouselWrap: {
     position: "relative",
@@ -1024,9 +1045,9 @@ const styles = StyleSheet.create({
   },
   slideTitle: {
     color: "#FFFFFF",
-    fontSize: 23,
+    fontSize: 22,
     lineHeight: 27,
-    fontFamily: "Inter_800ExtraBold",
+    fontFamily: "Inter_900Black",
     letterSpacing: -0.5,
     textAlign: "center",
   },
@@ -1057,12 +1078,12 @@ const styles = StyleSheet.create({
   timerLabel: {
     flex: 1,
     color: "rgba(226, 232, 240, 0.74)",
-    fontSize: 12,
-    fontFamily: "Inter_600SemiBold",
+    fontSize: 13,
+    fontFamily: "Inter_700Bold",
   },
   timerValue: {
     fontSize: 14,
-    fontFamily: "Inter_800ExtraBold",
+    fontFamily: "Inter_700Bold",
     fontVariant: ["tabular-nums"],
     letterSpacing: -0.2,
   },
@@ -1093,7 +1114,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   pillText: {
-    fontSize: 12,
+    fontSize: 13,
     fontFamily: "Inter_700Bold",
     fontVariant: ["tabular-nums"],
   },
@@ -1122,8 +1143,8 @@ const styles = StyleSheet.create({
   },
   swipeHintText: {
     color: "rgba(226, 232, 240, 0.58)",
-    fontSize: 11.5,
-    fontFamily: "Inter_600SemiBold",
+    fontSize: 13,
+    fontFamily: "Inter_700Bold",
     letterSpacing: 0.1,
   },
   footerRow: {
@@ -1144,7 +1165,7 @@ const styles = StyleSheet.create({
   },
   secondaryBtnText: {
     color: "#FFFFFF",
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "Inter_700Bold",
     letterSpacing: -0.1,
   },
@@ -1157,8 +1178,8 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   primaryBtnText: {
-    fontSize: 15,
-    fontFamily: "Inter_800ExtraBold",
+    fontSize: 16,
+    fontFamily: "Inter_700Bold",
     letterSpacing: -0.1,
   },
   subScroll: {
@@ -1181,12 +1202,12 @@ const styles = StyleSheet.create({
   oddsTitle: {
     color: "#FFFFFF",
     fontSize: 20,
-    fontFamily: "Inter_800ExtraBold",
+    fontFamily: "Inter_900Black",
     textAlign: "center",
   },
   oddsSub: {
     color: "rgba(226, 232, 240, 0.68)",
-    fontSize: 12.5,
+    fontSize: 13,
     fontFamily: "Inter_500Medium",
     textAlign: "center",
     marginBottom: 8,
@@ -1213,7 +1234,7 @@ const styles = StyleSheet.create({
   },
   oddsPct: {
     fontSize: 14,
-    fontFamily: "Inter_800ExtraBold",
+    fontFamily: "Inter_700Bold",
     fontVariant: ["tabular-nums"],
   },
 });

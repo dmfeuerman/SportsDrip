@@ -2,8 +2,9 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import { AccessibilityInfo, Modal, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useModalClose } from "@/lib/modalClose";
 import { Pressable } from "@/components/fx/Tap";
-import Animated, { FadeIn, FadeInDown, FadeOut, ZoomIn } from "react-native-reanimated";
+import Animated, { FadeIn, FadeInDown, ZoomIn } from "react-native-reanimated";
 import Burst from "@/components/fx/Burst";
 import LightBeams from "@/components/fx/LightBeams";
 import RollingNumber from "@/components/fx/RollingNumber";
@@ -37,7 +38,14 @@ function netOf(n: AppNotification): number {
  * for a big night), the card shakes if you didn't; the net rolls up from zero
  * and the results deal in one after another.
  */
-export default function ResultRecap({ items, onDismiss }: { items: AppNotification[]; onDismiss: () => void }) {
+export default function ResultRecap({ items, onDismiss: dismissNow }: { items: AppNotification[]; onDismiss: () => void }) {
+  // Hide the Modal, let iOS finish dismissing it, then unmount / navigate (lib/modalClose.ts).
+  const { visible, close, onModalDismiss } = useModalClose();
+  const onDismiss = (then?: () => void) =>
+    close(() => {
+      dismissNow();
+      then?.();
+    });
   const c = useColors();
   const { style: shakeStyle, shake } = useShake();
 
@@ -80,9 +88,9 @@ export default function ResultRecap({ items, onDismiss }: { items: AppNotificati
   }, []);
 
   return (
-    <Modal visible transparent animationType="none" onRequestClose={onDismiss} statusBarTranslucent>
-      <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(140)} style={[styles.scrim, { backgroundColor: c.overlay }]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onDismiss} accessibilityLabel="Dismiss" />
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={() => onDismiss()} onDismiss={onModalDismiss} statusBarTranslucent>
+      <Animated.View entering={FadeIn.duration(180)} style={[styles.scrim, { backgroundColor: c.overlay }]}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={() => onDismiss()} accessibilityLabel="Dismiss" />
         {ahead ? <Burst colors={big ? REWARD_RARITY.epic.confetti : [c.positive, "#FFFFFF", c.accent, c.positive]} count={big ? 64 : 40} power={big ? 1.45 : 1.1} originY={0.3} /> : null}
         {/* Shake on the wrapper, zoom-in on the card: a layout animation and an animated transform shouldn't share a view. */}
         <Animated.View style={[styles.shell, shakeStyle]}>
@@ -151,12 +159,9 @@ export default function ResultRecap({ items, onDismiss }: { items: AppNotificati
               label="My Bets"
               variant="secondary"
               style={{ flex: 1 }}
-              onPress={() => {
-                onDismiss();
-                router.push("/bets");
-              }}
+              onPress={() => onDismiss(() => router.push("/bets"))}
             />
-            <Button label={ahead ? "Collect" : "Got it"} style={{ flex: 1 }} onPress={onDismiss} haptic={false} shimmer={ahead} />
+            <Button label={ahead ? "Collect" : "Got it"} style={{ flex: 1 }} onPress={() => onDismiss()} haptic={false} shimmer={ahead} />
           </View>
         </Animated.View>
         </Animated.View>
@@ -187,21 +192,21 @@ const styles = StyleSheet.create({
   card: { width: "100%", flexShrink: 1, borderRadius: 26, borderWidth: 1.5, overflow: "hidden", shadowOpacity: 0.4, shadowRadius: 30, shadowOffset: { width: 0, height: 10 }, elevation: 20 },
   head: { alignItems: "center", paddingTop: 22, paddingBottom: 16, paddingHorizontal: 16, gap: 6, overflow: "hidden" },
   ring: { width: 64, height: 64, borderRadius: 32, borderWidth: 1.5, alignItems: "center", justifyContent: "center", marginBottom: 4 },
-  kicker: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 1.4 },
+  kicker: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 1.4 },
   title: { fontSize: 24, fontFamily: "Inter_900Black", letterSpacing: -0.6 },
   netRow: { flexDirection: "row", alignItems: "center", gap: 2 },
   net: { fontSize: 40, fontFamily: "Inter_900Black", letterSpacing: -1.2 },
   tally: { flexDirection: "row", gap: 22, marginTop: 4 },
   tallyItem: { alignItems: "center" },
   tallyValue: { fontSize: 20, fontFamily: "Inter_900Black" },
-  tallyLabel: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 1 },
+  tallyLabel: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 1 },
   list: { flexGrow: 0 },
   row: { flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: 14, borderWidth: 1 },
   chip: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
-  chipText: { color: "#FFFFFF", fontSize: 11, fontFamily: "Inter_900Black" },
+  chipText: { color: "#FFFFFF", fontSize: 12, fontFamily: "Inter_900Black" },
   rowTitle: { fontSize: 14, fontFamily: "Inter_700Bold" },
-  rowSub: { fontSize: 12, fontFamily: "Inter_500Medium" },
-  badge: { fontSize: 11, fontFamily: "Inter_900Black", letterSpacing: 1 },
-  rowAmt: { fontSize: 15, fontFamily: "Inter_800ExtraBold", fontVariant: ["tabular-nums"] },
+  rowSub: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  badge: { fontSize: 12, fontFamily: "Inter_900Black", letterSpacing: 1 },
+  rowAmt: { fontSize: 16, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
   actions: { flexDirection: "row", gap: 10, paddingHorizontal: 14, paddingBottom: 16, paddingTop: 4 },
 });

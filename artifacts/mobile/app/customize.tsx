@@ -29,6 +29,7 @@ import { useBackgrounds, type StoreBackground } from "@/hooks/useBackgrounds";
 import { STARTER_ITEMS } from "@/lib/tour/tours";
 import { Chips, Field, Stops, Swatches } from "@/components/avatar/EditorControls";
 import ItemIcon from "@/components/avatar/ItemIcon";
+import { JacketIcon } from "@/components/icons/SlotGlyph";
 import CartButton from "@/components/CartButton";
 import CartExitDialog from "@/components/CartExitDialog";
 import ThemePicker from "@/components/ThemePicker";
@@ -50,10 +51,10 @@ import {
 import { useApp } from "@/context/AppContext";
 import * as api from "@/lib/api";
 import { useCart } from "@/context/CartContext";
-import { backgroundCartId, moveCartId, useCartItems } from "@/hooks/useCartItems";
+import { backgroundCartId, moveCartId, tattooCartId, useCartItems } from "@/hooks/useCartItems";
 import { storeOrder, useCatalog } from "@/hooks/useCatalog";
 import { useColors } from "@/hooks/useColors";
-import { applyEquip, cleanTattoos, TATTOO_INKS, TATTOO_LIMB_SPOTS, TATTOO_WRAP_DESIGNS, type Tattoo } from "@/lib/avatar3d/avatarRules";
+import { applyEquip, cleanTattoos, TATTOO_INKS, TATTOO_LIMB_SPOTS, TATTOO_PRICES, TATTOO_WRAP_DESIGNS, tattooDesignsOf, type Tattoo, type Tattoos } from "@/lib/avatar3d/avatarRules";
 import { TATTOO_DESIGNS, TATTOO_SPOTS } from "@/lib/avatar3d/tattoos";
 import { prefetchItems } from "@/lib/avatar3d/prewarm";
 import type { Focus } from "@/lib/avatar3d/spec";
@@ -114,6 +115,7 @@ export default function CustomizeScreen() {
     ownedBackgrounds,
     background,
     setBackground,
+    ownedTattoos,
   } = useApp();
   const { moves } = useMoves();
   const { backgrounds } = useBackgrounds();
@@ -161,7 +163,10 @@ export default function CustomizeScreen() {
 
   const dirty = !same(avatar, saved.avatar) || !same(canon(equipped), saved.equipped);
   const owned = useMemo(() => new Set(inventory), [inventory]);
-  const unowned = Object.values(equipped).filter((id): id is string => !!id && !owned.has(id));
+  // Tattoo designs are bought once; ones already on the saved look (inked before they had prices) stay free.
+  const tatFree = useMemo(() => new Set([...ownedTattoos, ...tattooDesignsOf(saved.avatar.tattoos)]), [ownedTattoos, saved.avatar.tattoos]);
+  const tatUnowned = tattooDesignsOf(avatar.tattoos).filter((d) => !tatFree.has(d)).map(tattooCartId);
+  const unowned = [...Object.values(equipped).filter((id): id is string => !!id && !owned.has(id)), ...tatUnowned];
   const unownedKey = unowned.join(",");
   const cartView = useCartItems();
 
@@ -179,6 +184,7 @@ export default function CustomizeScreen() {
   const dropUncarted = () => {
     if (!notInCart.length) return;
     const drop = new Set(notInCart);
+    takeOffTattoos(drop);
     setEquipped((e) => {
       let next: Equipped = { ...e };
       for (const slot of Object.keys(next) as Slot[]) {
@@ -194,6 +200,18 @@ export default function CustomizeScreen() {
       return next;
     });
   };
+  /** Tattoos whose design (cart id) is in `ids` go back to what's saved on that spot. */
+  function takeOffTattoos(ids: Set<string>) {
+    if (![...ids].some((id) => id.startsWith("tat:"))) return;
+    setAvatar((a) => ({ ...a, tattoos: revertTattoos(a.tattoos, (d) => ids.has(tattooCartId(d))) }));
+  }
+  function revertTattoos(t: Tattoos | undefined, gone: (design: string) => boolean): Tattoos | undefined {
+    const next: Record<string, Tattoo | undefined> = { ...(t ?? {}) };
+    for (const [spot, x] of Object.entries(next)) {
+      if (x && gone(x.design)) next[spot] = saved.avatar.tattoos?.[spot];
+    }
+    return cleanTattoos(next);
+  }
   // Takes the worn items out of the cart but keeps them on the character.
   const removeTriedOn = () => {
     buzz.tick();
@@ -219,6 +237,7 @@ export default function CustomizeScreen() {
       wasInCart.current.delete(id);
       triedOn.current.delete(id);
     }
+    takeOffTattoos(new Set(gone));
     setEquipped((e) => {
       const next = { ...e };
       for (const id of gone) {
@@ -286,6 +305,8 @@ export default function CustomizeScreen() {
     }
     return canon(out);
   };
+  /** The character with any unbought tattoo back to what's saved on its spot. */
+  const ownedAvatar = (): AvatarConfig => ({ ...avatar, tattoos: revertTattoos(avatar.tattoos, (d) => !tatFree.has(d)) });
   const buyAndSave = () => {
     setSaveAsk(false);
     // Checkout saves this whole look (character changes included) once the items are bought.
@@ -295,10 +316,10 @@ export default function CustomizeScreen() {
   };
   const saveCharacterOnly = () => {
     setSaveAsk(false);
-    void save(ownedOnly());
+    void save(ownedOnly(), ownedAvatar());
   };
 
-  const save = async (look?: Equipped) => {
+  const save = async (look?: Equipped, character?: AvatarConfig) => {
     // Nothing to save: Save just closes the shop.
     if (!dirty) {
       buzz.tick();
@@ -311,7 +332,7 @@ export default function CustomizeScreen() {
       return;
     }
     setSaving(true);
-    const ok = await saveLook(avatar, look ?? canon(equipped));
+    const ok = await saveLook(character ?? avatar, look ?? canon(equipped));
     setSaving(false);
     if (!ok) return;
     api.reportChallengeAction("avatarSaved");
@@ -320,7 +341,7 @@ export default function CustomizeScreen() {
     setLeaving(true);
     allowLeave();
     setCheer((n) => n + 1);
-    setTimeout(() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/avatar")), 1300);
+    setTimeout(() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/avatar")), 700);
   };
 
   // ── leaving with unsaved changes ─────────────────────────────────────────
@@ -365,7 +386,7 @@ export default function CustomizeScreen() {
   const saveAndLeave = async () => {
     setConfirm(false);
     setSaving(true);
-    const ok = await saveLook(avatar, ownedOnly());
+    const ok = await saveLook(ownedAvatar(), ownedOnly());
     setSaving(false);
     if (!ok) {
       pendingNav.current = null;
@@ -459,7 +480,13 @@ export default function CustomizeScreen() {
   const focus = cat === "tattoos" ? (TATTOO_FOCUS[tatSpot] ?? "torso") : CATS.find((x) => x.id === cat)!.focus;
   // Tattoos: one per spot, free. Wrap-around bands only go on arms and calves.
   const tatNow = avatar.tattoos?.[tatSpot];
-  const tatDesigns = [{ id: "none", label: "None" }, ...TATTOO_DESIGNS.filter((d) => TATTOO_LIMB_SPOTS.includes(tatSpot) || !TATTOO_WRAP_DESIGNS.includes(d.id))];
+  const tatDesigns = [
+    { id: "none", label: "None" },
+    ...TATTOO_DESIGNS.filter((d) => TATTOO_LIMB_SPOTS.includes(tatSpot) || !TATTOO_WRAP_DESIGNS.includes(d.id)).map((d) => ({
+      id: d.id,
+      label: tatFree.has(d.id) ? `${d.label} ✓` : `${d.label} · ${(TATTOO_PRICES[d.id]?.price ?? 0).toLocaleString()}`,
+    })),
+  ];
   const setTattoo = (t: Tattoo | null) => edit({ tattoos: cleanTattoos({ ...(avatar.tattoos ?? {}), [tatSpot]: t ?? undefined }) });
   const stageH = Math.max(280, Math.min(winH * 0.46, 520));
   const cols = winW >= 700 ? 5 : winW >= 420 ? 4 : 3;
@@ -590,7 +617,11 @@ export default function CustomizeScreen() {
               }}
               style={[styles.cat, { backgroundColor: on ? c.primarySoft : "transparent", borderColor: on ? c.primary : "transparent" }]}
             >
-              <MaterialCommunityIcons name={x.icon} size={20} color={on ? c.primary : c.mutedForeground} />
+              {x.id === "outerwear" ? (
+                <JacketIcon size={20} color={on ? c.primary : c.mutedForeground} />
+              ) : (
+                <MaterialCommunityIcons name={x.icon} size={20} color={on ? c.primary : c.mutedForeground} />
+              )}
               <Text style={[styles.catText, { color: on ? c.foreground : c.mutedForeground }]}>{x.label}</Text>
               {worn ? <View style={[styles.wornDot, { backgroundColor: c.positive }]} /> : null}
             </Pressable>
@@ -669,7 +700,7 @@ export default function CustomizeScreen() {
             />
             {tatNow ? <Swatches label="Ink" options={TATTOO_INKS} value={tatNow.ink} onChange={(ink) => setTattoo({ ...tatNow, ink })} /> : null}
             <Text style={[styles.note, { color: c.mutedForeground }]}>
-              Tattoos are free — one per spot. Sleeves, pants and jackets cover the ones underneath.
+              Buy a design once, then wear it on any spot in any ink. Try one on, then tap + to add it to your cart. Sleeves, pants and jackets cover the ones underneath.
             </Text>
           </>
         )}
@@ -963,11 +994,11 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingBottom: 10 },
   sceneGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   sceneCell: { width: "48%" },
-  title: { flex: 1, fontSize: 19, fontFamily: "Inter_800ExtraBold", letterSpacing: -0.3 },
+  title: { flex: 1, fontSize: 18, fontFamily: "Inter_900Black", letterSpacing: -0.3 },
   round: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
   stage: { borderBottomWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
   demoPill: { position: "absolute", top: 10, alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: 1, maxWidth: "80%" },
-  demoText: { fontSize: 12, fontFamily: "Inter_700Bold" },
+  demoText: { fontSize: 13, fontFamily: "Inter_700Bold" },
   floor: { position: "absolute", left: 0, right: 0, bottom: 0, height: "22%" },
   toast: {
     position: "absolute",
@@ -983,25 +1014,25 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   toastText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium" },
-  hint: { position: "absolute", left: 14, bottom: 12, fontSize: 11, fontFamily: "Inter_500Medium" },
+  hint: { position: "absolute", left: 14, bottom: 12, fontSize: 12, fontFamily: "Inter_500Medium" },
   // Never squeezed: when the panel below fills up, it scrolls; the category row keeps its height.
   catBar: { flexGrow: 0, flexShrink: 0, borderBottomWidth: StyleSheet.hairlineWidth },
   catRow: { paddingHorizontal: 10, paddingVertical: 8, gap: 4 },
   cat: { alignItems: "center", gap: 3, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 12, borderWidth: 1, minWidth: 62 },
-  catText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
+  catText: { fontSize: 12, fontFamily: "Inter_700Bold" },
   wornDot: { position: "absolute", top: 6, right: 12, width: 6, height: 6, borderRadius: 3 },
   panel: { padding: 16, gap: 18 },
-  note: { fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 18 },
+  note: { fontSize: 13, fontFamily: "Inter_500Medium", lineHeight: 18 },
   grid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -4 },
   tile: { borderRadius: 14, padding: 8, alignItems: "center", gap: 4, overflow: "hidden" },
   tileArt: { width: 64, height: 64, alignItems: "center", justifyContent: "center" },
-  tileName: { fontSize: 11, fontFamily: "Inter_600SemiBold", alignSelf: "stretch", textAlign: "center" },
-  tileNeeds: { fontSize: 11, fontFamily: "Inter_700Bold", alignSelf: "stretch", textAlign: "center", marginTop: -2 },
+  tileName: { fontSize: 12, fontFamily: "Inter_700Bold", alignSelf: "stretch", textAlign: "center" },
+  tileNeeds: { fontSize: 12, fontFamily: "Inter_700Bold", alignSelf: "stretch", textAlign: "center", marginTop: -2 },
   lockOverlay: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
   rarity: { position: "absolute", top: 0, left: 0, right: 0, height: 3 },
   badge: { position: "absolute", top: 7, right: 7, width: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center" },
   price: { position: "absolute", top: 7, right: 6, flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8 },
-  priceText: { fontSize: 11, fontFamily: "Inter_700Bold" },
+  priceText: { fontSize: 12, fontFamily: "Inter_700Bold" },
   cartBarWrap: {
     position: "absolute",
     left: 12,
@@ -1014,8 +1045,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 14,
   },
-  addCart: { flexDirection: "row", alignItems: "center", gap: 2, paddingHorizontal: 14, height: 38, borderRadius: 999 },
+  addCart: { flexDirection: "row", alignItems: "center", gap: 2, paddingHorizontal: 14, minHeight: 38, borderRadius: 999 },
   removeText: { color: "#ffffff", fontSize: 14, fontFamily: "Inter_700Bold" },
   buyName: { fontSize: 14, fontFamily: "Inter_700Bold" },
-  buySub: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  buySub: { fontSize: 13, fontFamily: "Inter_500Medium" },
 });

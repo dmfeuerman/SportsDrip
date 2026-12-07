@@ -146,6 +146,12 @@ service cloud.firestore {
         allow write: if false;
       }
 
+      // Tattoo designs bought (callable/tattoos.ts). Server-only.
+      match /tattoos/{design} {
+        allow read: if isSelf(uid) || isFriend(uid);
+        allow write: if false;
+      }
+
       // XP grant receipts (lib/xp.ts). Server-only.
       match /quests/{week} {
         allow read: if isSelf(uid);

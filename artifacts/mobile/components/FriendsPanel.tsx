@@ -285,10 +285,10 @@ export default function FriendsPanel({ embedded = false }: { embedded?: boolean 
           )}
         </View>
         {codeNote ? (
-          <Text style={{ color: codeNote.ok ? colors.positive : colors.destructive, fontSize: 12, fontFamily: "Inter_500Medium", marginTop: 6, marginHorizontal: 4 }}>{codeNote.text}</Text>
+          <Text style={{ color: codeNote.ok ? colors.positive : colors.destructive, fontSize: 13, fontFamily: "Inter_500Medium", marginTop: 6, marginHorizontal: 4 }}>{codeNote.text}</Text>
         ) : null}
         {profile?.username ? (
-          <Text selectable style={{ color: colors.mutedForeground, fontSize: 12, fontFamily: "Inter_500Medium", marginTop: 6, marginHorizontal: 4 }}>
+          <Text selectable style={{ color: colors.mutedForeground, fontSize: 13, fontFamily: "Inter_500Medium", marginTop: 6, marginHorizontal: 4 }}>
             You're <Text style={{ color: colors.foreground, fontFamily: "Inter_700Bold" }}>@{profile.username}</Text>
             {profile.referralCode ? <> · your code <Text style={{ color: colors.foreground, fontFamily: "Inter_700Bold" }}>{profile.referralCode}</Text></> : null}
           </Text>
@@ -525,7 +525,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
-  searchInput: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
+  searchInput: { flex: 1, fontSize: 16, fontFamily: "Inter_500Medium" },
   banner: {
     flexDirection: "row",
     alignItems: "center",
@@ -536,10 +536,10 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
   },
-  bannerText: { flex: 1, fontSize: 12, fontFamily: "Inter_500Medium" },
+  bannerText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium" },
   list: { padding: 16 },
   section: { gap: 8, marginBottom: 16 },
-  sectionTitle: { fontSize: 15, fontFamily: "Inter_700Bold", marginBottom: 8 },
+  sectionTitle: { fontSize: 16, fontFamily: "Inter_700Bold", marginBottom: 8 },
   reqRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -550,7 +550,7 @@ const styles = StyleSheet.create({
   },
   reqText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium" },
   acceptBtn: { paddingHorizontal: 16, minHeight: 36, justifyContent: "center", borderRadius: 10 },
-  acceptText: { fontSize: 14, fontFamily: "Inter_800ExtraBold" },
+  acceptText: { fontSize: 14, fontFamily: "Inter_700Bold" },
   declineBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
   userRow: {
     flexDirection: "row",
@@ -564,16 +564,16 @@ const styles = StyleSheet.create({
   onlineDot: { position: "absolute", right: -3, bottom: -3, width: 14, height: 14, borderRadius: 7, borderWidth: 2.5 },
   thumb: { width: 54, height: 64, borderRadius: 12, alignItems: "center", justifyContent: "flex-start", paddingTop: 4, overflow: "hidden" },
   userInfo: { flex: 1, gap: 1 },
-  userName: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
-  userHandle: { fontSize: 12, fontFamily: "Inter_400Regular" },
-  userRecord: { fontSize: 11, fontFamily: "Inter_500Medium", marginTop: 2 },
+  userName: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  userHandle: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  userRecord: { fontSize: 12, fontFamily: "Inter_500Medium", marginTop: 2 },
   addBtn: { paddingHorizontal: 16, minHeight: 36, justifyContent: "center", borderRadius: 10 },
-  addText: { fontSize: 14, fontFamily: "Inter_800ExtraBold" },
+  addText: { fontSize: 14, fontFamily: "Inter_700Bold" },
   pendingPill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, borderWidth: 1 },
-  pendingText: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  pendingText: { fontSize: 13, fontFamily: "Inter_500Medium" },
   empty: { alignItems: "center", gap: 8, padding: 32, borderRadius: 16, borderWidth: 1, marginTop: 24 },
-  emptyTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
-  emptyBody: { fontSize: 13, fontFamily: "Inter_400Regular", textAlign: "center" },
+  emptyTitle: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  emptyBody: { fontSize: 13, fontFamily: "Inter_500Medium", textAlign: "center" },
   divider: { height: StyleSheet.hairlineWidth },
   actionRow: { flexDirection: "row", alignItems: "center", gap: 8 },
 });

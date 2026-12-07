@@ -36,6 +36,6 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   content: { padding: 16, gap: 12 },
   section: { gap: 6 },
-  heading: { fontSize: 15, fontFamily: "Inter_700Bold" },
-  body: { fontSize: 14, lineHeight: 20, fontFamily: "Inter_400Regular" },
+  heading: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  body: { fontSize: 14, lineHeight: 20, fontFamily: "Inter_500Medium" },
 });

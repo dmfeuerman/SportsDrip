@@ -7,6 +7,11 @@ const zod_1 = require("zod");
 const economy_1 = require("../lib/economy");
 const avatarRules_1 = require("../lib/avatarRules");
 const avatar_1 = require("./avatar");
+const withoutTattoos = (a) => {
+    const { tattoos: _drop, ...rest } = a;
+    void _drop;
+    return rest;
+};
 const notify_1 = require("../lib/notify");
 const notifyModel_1 = require("../lib/notifyModel");
 const progression_1 = require("../lib/progression");
@@ -94,7 +99,8 @@ exports.createProfile = (0, https_1.onCall)({ region: "us-central1" }, async (re
             username: input.username,
             displayName: input.displayName,
             balance: openingBalance,
-            avatar: input.avatar ?? avatarRules_1.DEFAULT_AVATAR,
+            // Tattoos are bought (callable/tattoos.ts): a new profile starts without any.
+            avatar: input.avatar ? withoutTattoos(input.avatar) : avatarRules_1.DEFAULT_AVATAR,
             xp: 0,
             level: 1,
             ...(myCode ? { referralCode: myCode } : {}),
@@ -193,8 +199,11 @@ exports.updateAvatar = (0, https_1.onCall)({ region: "us-central1" }, async (req
     const parsed = avatar_1.AvatarSchema.safeParse(req.data?.avatar);
     if (!parsed.success)
         throw new https_1.HttpsError("invalid-argument", parsed.error.issues[0]?.message ?? "Invalid appearance.");
-    const avatar = parsed.data;
-    await economy_1.db.collection("users").doc(uid).update({
+    // Appearance only: tattoos stay as saved (they're bought, and changed through saveAppearance).
+    const userRef = economy_1.db.collection("users").doc(uid);
+    const current = (await userRef.get()).get("avatar");
+    const avatar = { ...withoutTattoos(parsed.data), ...(current?.tattoos ? { tattoos: current.tattoos } : {}) };
+    await userRef.update({
         avatar,
         updatedAt: economy_1.FieldValue.serverTimestamp(),
     });

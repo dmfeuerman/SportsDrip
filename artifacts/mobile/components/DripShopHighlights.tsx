@@ -87,8 +87,8 @@ export default function DripShopHighlights({
 
 const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: 6 },
-  title: { fontSize: 15, fontWeight: "700" },
+  title: { fontSize: 16, fontWeight: "700" },
   tile: { width: 108, borderWidth: 1.5, borderRadius: 14, padding: 10, alignItems: "center", gap: 4 },
-  name: { fontSize: 12, fontWeight: "600" },
-  meta: { fontSize: 11 },
+  name: { fontSize: 13, fontWeight: "600" },
+  meta: { fontSize: 12 },
 });

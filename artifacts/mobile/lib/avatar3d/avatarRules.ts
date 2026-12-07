@@ -94,6 +94,26 @@ export const TATTOO_DESIGN_IDS = ["star", "heart", "bolt", "crown", "flame", "pa
 /** Bands that wrap round a limb: only on limb spots. */
 export const TATTOO_WRAP_DESIGNS = ["band", "tribal"];
 export const TATTOO_INKS = ["#1B1B1B", "#1F3A93", "#B71C1C", "#1B5E20", "#6A1B9A", "#E65100", "#00838F", "#C9A227"];
+/**
+ * Tattoo designs are bought once (users/{uid}/tattoos/{design}) and then worn
+ * on any spot in any ink. Prices are server-authoritative from here.
+ */
+export const TATTOO_PRICES: Record<string, { name: string; price: number; rarity: "common" | "uncommon" | "rare" | "epic" }> = {
+  star: { name: "Star", price: 12000, rarity: "common" },
+  heart: { name: "Heart", price: 12000, rarity: "common" },
+  bolt: { name: "Bolt", price: 15000, rarity: "common" },
+  paw: { name: "Paw", price: 16000, rarity: "common" },
+  ball: { name: "Ball", price: 19000, rarity: "common" },
+  crown: { name: "Crown", price: 34000, rarity: "uncommon" },
+  flame: { name: "Flames", price: 38000, rarity: "uncommon" },
+  band: { name: "Armband", price: 42000, rarity: "uncommon" },
+  tribal: { name: "Tribal Band", price: 72000, rarity: "rare" },
+};
+export const tattooName = (design: string) => TATTOO_PRICES[design]?.name ?? design;
+/** The designs a look wears, each once. */
+export function tattooDesignsOf(t: Tattoos | undefined | null): string[] {
+  return [...new Set(Object.values(t ?? {}).map((x) => x?.design).filter((d): d is string => !!d))];
+}
 
 /** A tattoo map as a valid one, in spot order (so equal looks compare equal), or undefined when empty or invalid. */
 export function cleanTattoos(v: unknown): Tattoos | undefined {
@@ -216,6 +236,12 @@ export const TEMPLATE_INFO: Record<string, TemplateInfo> = {
   acc_chain_diamond: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
   acc_chain_dogtag: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
   acc_chain_cuban: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+  acc_chain_chip: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+  acc_chain_dice: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+  acc_chain_horseshoe: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+  acc_chain_clover: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+  acc_chain_rope: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+  acc_chain_tennis: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
   acc_watch: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
   acc_watch_digital: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
   acc_watch_diver: { slot: "accessory", hairMode: null, excludes: [], hides: [] },

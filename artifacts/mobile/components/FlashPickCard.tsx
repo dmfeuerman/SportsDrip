@@ -11,12 +11,14 @@ import {
 } from "@/components/LiveFlashCard";
 import { Card, Pill } from "@/components/ui";
 import { useApp } from "@/context/AppContext";
+import { useToast } from "@/context/ToastContext";
 import { useColors } from "@/hooks/useColors";
 import { useFlashPicks } from "@/hooks/useFlashPicks";
 import { makeFlashPick } from "@/lib/api";
 import { haptic } from "@/lib/motion";
 import type { Game } from "@/types/game";
 
+import { PREMIUM } from "@/constants/colors";
 const QUICK_STAKES = [100, 250, 500, 1000] as const;
 
 /**
@@ -27,6 +29,7 @@ const QUICK_STAKES = [100, 250, 500, 1000] as const;
 export default function FlashPickCard({ game }: { game: Game }) {
   const c = useColors();
   const { profile, balance } = useApp();
+  const { betLocked } = useToast();
   const live = game.status === "live";
   const picks = useFlashPicks(profile?.uid, game.id, live || game.status === "final");
   // Shown the instant you tap; the server copy replaces it when it lands.
@@ -76,14 +79,37 @@ export default function FlashPickCard({ game }: { game: Game }) {
       }
     }
     const side = armedSide;
+    const pickedTeam = side === "home" ? game.homeTeam : game.awayTeam;
+    const placedStake = isFree ? 0 : activeStake;
+    const placedPayout = payout;
     haptic.medium();
     setErr(null);
     setArmedSide(null);
     setSending(side);
-    makeFlashPick({ gameId: game.id, side, stake: isFree ? undefined : activeStake }).catch((e: unknown) => {
-      setSending(null);
-      setErr(e instanceof Error ? e.message : "Couldn't place that pick.");
-    });
+    makeFlashPick({ gameId: game.id, side, stake: isFree ? undefined : activeStake })
+      .then((res) => {
+        const finalStake = res.paid ? (res.stake ?? placedStake) : 0;
+        const finalPayout = res.reward ?? placedPayout;
+        betLocked({
+          live: true,
+          teamName: pickedTeam.name,
+          pickLabel: `${pickedTeam.abbreviation} to score next`,
+          teamAbbr: pickedTeam.abbreviation,
+          teamColor: pickedTeam.color,
+          sport: game.sport,
+          odds: finalStake > 0 ? FLASH_PAID_ODDS : 0,
+          stake: finalStake,
+          payout: finalPayout,
+          currency: "credits",
+          walletLabel: finalStake > 0 ? "Live Pick" : "Free Live Pick",
+          gameId: game.id,
+          side,
+        });
+      })
+      .catch((e: unknown) => {
+        setSending(null);
+        setErr(e instanceof Error ? e.message : "Couldn't place that pick.");
+      });
   };
 
   const riding = open?.side ?? sending;
@@ -103,7 +129,7 @@ export default function FlashPickCard({ game }: { game: Game }) {
 
       {riding ? (
         <Text style={[styles.body, { color: c.foreground }]}>
-          You called <Text style={{ color: c.primary, fontFamily: "Inter_800ExtraBold" }}>{ridingAbbr}</Text> to score next (win +{ridingReward.toLocaleString()}). Settles when the scoreboard moves.
+          You called <Text style={{ color: c.primary, fontFamily: "Inter_700Bold" }}>{ridingAbbr}</Text> to score next (win +{ridingReward.toLocaleString()}). Settles when the scoreboard moves.
         </Text>
       ) : live ? (
         <>
@@ -129,11 +155,11 @@ export default function FlashPickCard({ game }: { game: Game }) {
                           styles.stakeChip,
                           {
                             backgroundColor: active ? "rgba(245, 196, 81, 0.22)" : c.secondary,
-                            borderColor: active ? "#F5C451" : c.alpha(c.foreground, 0.12),
+                            borderColor: active ? PREMIUM.gold : c.alpha(c.foreground, 0.12),
                           },
                         ]}
                       >
-                        <Text style={[styles.stakeChipText, { color: active ? "#FCE092" : c.foreground }]}>
+                        <Text style={[styles.stakeChipText, { color: active ? PREMIUM.goldLight : c.foreground }]}>
                           {val >= 1000 ? `${val / 1000}K` : String(val)}
                         </Text>
                       </View>
@@ -155,17 +181,17 @@ export default function FlashPickCard({ game }: { game: Game }) {
                       styles.stakeChip,
                       {
                         backgroundColor: customMode ? "rgba(245, 196, 81, 0.22)" : c.secondary,
-                        borderColor: customMode ? "#F5C451" : c.alpha(c.foreground, 0.12),
+                        borderColor: customMode ? PREMIUM.gold : c.alpha(c.foreground, 0.12),
                       },
                     ]}
                   >
-                    <Text style={[styles.stakeChipText, { color: customMode ? "#FCE092" : c.mutedForeground }]}>Custom</Text>
+                    <Text style={[styles.stakeChipText, { color: customMode ? PREMIUM.goldLight : c.mutedForeground }]}>Custom</Text>
                   </View>
                 </PressableScale>
               </View>
               {customMode ? (
-                <View style={[styles.customInputRow, { borderColor: "#F5C451", backgroundColor: c.secondary }]}>
-                  <MaterialCommunityIcons name="lightning-bolt" size={15} color="#F5C451" />
+                <View style={[styles.customInputRow, { borderColor: PREMIUM.gold, backgroundColor: c.secondary }]}>
+                  <MaterialCommunityIcons name="lightning-bolt" size={15} color={PREMIUM.gold} />
                   <TextInput
                     style={[styles.customInput, { color: c.foreground }]}
                     value={customText}
@@ -232,7 +258,7 @@ export default function FlashPickCard({ game }: { game: Game }) {
                     >
                       <View style={[styles.dot, { backgroundColor: t.color }]} />
                       <Text style={[styles.btnText, { color: c.foreground }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-                        {t.abbreviation} Next · <Text style={{ color: "#FCE092" }}>+{payout.toLocaleString()}</Text>
+                        {t.abbreviation} Next · <Text style={{ color: PREMIUM.goldLight }}>+{payout.toLocaleString()}</Text>
                       </Text>
                     </PressableScale>
                   );
@@ -265,18 +291,18 @@ export default function FlashPickCard({ game }: { game: Game }) {
 const styles = StyleSheet.create({
   card: { gap: 10 },
   head: { flexDirection: "row", alignItems: "center", gap: 8 },
-  title: { fontSize: 15, fontFamily: "Inter_800ExtraBold" },
-  left: { marginLeft: "auto", fontSize: 12, fontFamily: "Inter_600SemiBold", fontVariant: ["tabular-nums"] },
+  title: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  left: { marginLeft: "auto", fontSize: 13, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
   body: { fontSize: 13, lineHeight: 18, fontFamily: "Inter_500Medium" },
   chipRow: { flexDirection: "row", gap: 6 },
   stakeChip: { borderWidth: 1, borderRadius: 999, paddingVertical: 7, alignItems: "center", justifyContent: "center" },
-  stakeChipText: { fontSize: 12, fontFamily: "Inter_800ExtraBold", fontVariant: ["tabular-nums"] },
+  stakeChipText: { fontSize: 13, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
   customInputRow: { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 7 },
-  customInput: { flex: 1, fontSize: 15, fontFamily: "Inter_800ExtraBold", fontVariant: ["tabular-nums"], padding: 0 },
-  customAvail: { fontSize: 11, fontFamily: "Inter_600SemiBold", fontVariant: ["tabular-nums"] },
+  customInput: { flex: 1, fontSize: 16, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"], padding: 0 },
+  customAvail: { fontSize: 12, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
   row: { flexDirection: "row", gap: 10 },
   btn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1.5, borderRadius: 12, paddingVertical: 13, paddingHorizontal: 12, minWidth: 0 },
   dot: { width: 10, height: 10, borderRadius: 5 },
   btnText: { flexShrink: 1, fontSize: 14, fontFamily: "Inter_900Black", letterSpacing: -0.2, fontVariant: ["tabular-nums"] },
-  last: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  last: { fontSize: 13, fontFamily: "Inter_700Bold" },
 });

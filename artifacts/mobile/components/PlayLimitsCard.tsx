@@ -97,6 +97,6 @@ const styles = StyleSheet.create({
   card: { padding: 0, overflow: "hidden" },
   block: { gap: 8, padding: 14 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 13 },
-  rowTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
-  rowSub: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 1 },
+  rowTitle: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  rowSub: { fontSize: 13, fontFamily: "Inter_500Medium", marginTop: 1 },
 });

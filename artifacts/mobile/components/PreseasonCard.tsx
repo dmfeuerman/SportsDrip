@@ -178,15 +178,15 @@ export function PredictionsCard({ league }: { league: League }) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
-  kicker: { flex: 1, fontSize: 11, letterSpacing: 1.4, fontFamily: "Inter_900Black" },
+  kicker: { flex: 1, fontSize: 12, letterSpacing: 1.4, fontFamily: "Inter_900Black" },
   clock: { fontSize: 18, fontFamily: "Inter_900Black", fontVariant: ["tabular-nums"] },
-  sub: { fontSize: 12, fontFamily: "Inter_500Medium", lineHeight: 17 },
+  sub: { fontSize: 13, fontFamily: "Inter_500Medium", lineHeight: 18 },
   label: { fontSize: 14, fontFamily: "Inter_700Bold" },
   track: { height: 8, borderRadius: 4, overflow: "hidden" },
   fill: { height: 8, borderRadius: 4 },
   divider: { height: StyleSheet.hairlineWidth },
   pred: { borderRadius: 12, borderWidth: 1, padding: 10, gap: 2 },
-  predName: { fontSize: 11, letterSpacing: 0.4, fontFamily: "Inter_800ExtraBold" },
+  predName: { fontSize: 12, letterSpacing: 0.4, fontFamily: "Inter_700Bold" },
   predText: { fontSize: 13, fontFamily: "Inter_500Medium" },
   input: { borderWidth: 1, borderRadius: 12, padding: 10, minHeight: 60, fontSize: 14, fontFamily: "Inter_500Medium", textAlignVertical: "top" },
 });

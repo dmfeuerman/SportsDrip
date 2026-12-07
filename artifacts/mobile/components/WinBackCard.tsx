@@ -18,13 +18,17 @@ export default function WinBackCard() {
   if (!profile?.winBack?.pending || done) return null;
 
   const claim = async () => {
+    // Instant: the card opens and goes away now; the prize lands as a toast when the
+    // server answers, and a failure brings the card back.
     setBusy(true);
+    haptic.medium();
+    setDone(true);
     try {
       const r = await api.claimWinBackBox({});
       haptic.celebrate();
-      setDone(true);
       show({ kind: "win", title: "Welcome back!", body: "Your returning-player Prize Box is open.", amount: r.credits ? { value: r.credits, currency: "credits" } : undefined });
     } catch (e) {
+      setDone(false);
       show({ kind: "warning", title: "Couldn't open the box", body: e instanceof Error ? e.message : "Try again in a moment." });
     } finally {
       setBusy(false);

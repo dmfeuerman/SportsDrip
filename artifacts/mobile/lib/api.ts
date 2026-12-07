@@ -1,10 +1,14 @@
 import { trackEvent } from "@/lib/analytics";
 import { callable } from "@/lib/firebase";
+import * as OnDevice from "@/lib/onDevice";
 
 import type { AvatarConfig, Slot } from "@/types/avatar";
 import type { GameInsights } from "@/types/insights";
 import type { League, LeagueDuration, LeagueMode, MatchupCadence, ReactionEmoji, TrophyItem } from "@/constants/leagueTypes";
 import type { Market, Selection } from "@/lib/markets";
+
+// Static, not import(): a dynamic import makes Metro fetch a split bundle over the dev URL, which fails on device.
+const onDevice = () => Promise.resolve(OnDevice);
 export type { AvatarConfig, Slot } from "@/types/avatar";
 
 export interface PublicUser {
@@ -80,7 +84,7 @@ export const createProfile = callable<
 export const deleteAccount = callable<{ confirm: "DELETE" }, { ok: true }>("deleteAccount");
 export const blockUser = callable<{ otherUid: string }, { ok: true }>("blockUser");
 export const unblockUser = (args: { otherUid: string }) =>
-  import("@/lib/onDevice").then((m) => m.unblockUser(args));
+  onDevice().then((m) => m.unblockUser(args));
 export type ReportKind = "user" | "league_message" | "dm" | "bet_comment";
 export type ReportReason = "harassment" | "hate" | "sexual" | "spam" | "threat" | "other";
 export const reportContent = callable<
@@ -88,7 +92,7 @@ export const reportContent = callable<
   { ok: true; reportId: string }
 >("reportContent");
 export const acceptTerms = (args: { version: number }) =>
-  import("@/lib/onDevice").then((m) => m.acceptTerms(args));
+  onDevice().then((m) => m.acceptTerms(args));
 
 const checkUsernameRemote = callable<
   { username: string },
@@ -96,14 +100,14 @@ const checkUsernameRemote = callable<
 >("checkUsername");
 /** Read on the device (usernames/{name} is readable); the callable is only the fallback. */
 export const checkUsername = (args: { username: string }) =>
-  import("@/lib/onDevice").then((m) => m.checkUsername(args.username)).catch(() => checkUsernameRemote(args));
+  onDevice().then((m) => m.checkUsername(args.username)).catch(() => checkUsernameRemote(args));
 
 export const updateAvatar = callable<{ avatar: AvatarConfig }, { ok: true }>("updateAvatar");
 
 export const searchUsers = callable<{ q: string }, { results: PublicUser[] }>("searchUsers");
 
 export const setPlayLimits = (args: { dailyPicks?: number | null; breakDays?: 1 | 7 | 30 }) =>
-  import("@/lib/onDevice").then((m) => m.setPlayLimits(args));
+  onDevice().then((m) => m.setPlayLimits(args));
 
 export interface WeeklyQuest {
   id: string;
@@ -120,7 +124,7 @@ const getWeeklyQuestsRemote = callable<Record<string, never>, { week: string; qu
  * runs once a week (to draw the week's quests) and as the fallback.
  */
 export const getWeeklyQuests = (args: Record<string, never>) =>
-  import("@/lib/onDevice")
+  onDevice()
     .then((m) => m.weeklyQuests())
     .catch(() => null)
     .then((local) => local ?? getWeeklyQuestsRemote(args));
@@ -150,7 +154,7 @@ export function reportChallengeAction(action: ChallengeAction) {
 }
 
 export const setAlertPrefs = (args: { sweat?: boolean; quietHours?: boolean; tz?: string }) =>
-  import("@/lib/onDevice").then((m) => m.setAlertPrefs(args));
+  onDevice().then((m) => m.setAlertPrefs(args));
 
 export const makeDailyPick = callable<
   { side: "home" | "away" },
@@ -171,7 +175,7 @@ export const placeFreeBet = callable<
 >("placeFreeBet");
 
 export const updateFavoriteTeams = (args: { teams: FavoriteTeam[]; reminders?: boolean }) =>
-  import("@/lib/onDevice").then((m) => m.updateFavoriteTeams(args));
+  onDevice().then((m) => m.updateFavoriteTeams(args));
 
 // ── player profiles ────────────────────────────────────────────────────────
 export interface ProfileBet {
@@ -242,7 +246,7 @@ export interface PlayerProfile {
 
 export const getPlayerProfile = callable<{ uid: string; leagueId?: string }, PlayerProfile>("getPlayerProfile");
 export const setFeaturedTrophy = (args: { trophyId: string | null }) =>
-  import("@/lib/onDevice").then((m) => m.setFeaturedTrophy(args));
+  onDevice().then((m) => m.setFeaturedTrophy(args));
 
 // ── push ───────────────────────────────────────────────────────────────────
 export const registerPushToken = callable<
@@ -271,7 +275,7 @@ const listFriendsRemote = callable<Record<string, never>, { friends: PublicUser[
 );
 /** Built on the device from friendships + public profiles; the callable is only the fallback. */
 export const listFriends = (args: Record<string, never>) =>
-  import("@/lib/onDevice").then((m) => m.listFriends()).catch(() => listFriendsRemote(args));
+  onDevice().then((m) => m.listFriends()).catch(() => listFriendsRemote(args));
 
 // ── betting ────────────────────────────────────────────────────────────────
 export interface PlaceBetArgs {
@@ -486,7 +490,7 @@ export const purchaseMove = callable<
 >("purchaseMove");
 
 export const setMoveLoadout = (args: { moves: string[] }) =>
-  import("@/lib/onDevice").then((m) => m.setMoveLoadout(args));
+  onDevice().then((m) => m.setMoveLoadout(args));
 
 // ── backgrounds ────────────────────────────────────────────────────────────
 export const purchaseBackground = callable<
@@ -494,8 +498,13 @@ export const purchaseBackground = callable<
   { ok: true; balance: number | null; backgroundId: string }
 >("purchaseBackground");
 
+export const purchaseTattoo = callable<
+  { design: string; idempotencyKey: string },
+  { ok: true; balance: number | null; design: string }
+>("purchaseTattoo");
+
 export const setBackground = (args: { backgroundId: string | null }) =>
-  import("@/lib/onDevice").then((m) => m.setBackground(args));
+  onDevice().then((m) => m.setBackground(args));
 
 // ── levels & invites ───────────────────────────────────────────────────────
 export interface ReferralSummary {

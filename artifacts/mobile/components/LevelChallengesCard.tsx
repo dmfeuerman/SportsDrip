@@ -81,7 +81,8 @@ export default function LevelChallengesCard() {
   const lvlPct = Math.max(0.04, Math.min(1, lvl.pct ?? 0));
 
   if (!list?.length) {
-    if (DEMO) return null;
+    // Nothing to do (loaded and empty): hide instead of showing an empty card.
+    if (DEMO || (list && !failed)) return null;
     return (
       <View
         style={[
@@ -212,18 +213,18 @@ const styles = StyleSheet.create({
   },
   topSheen: { position: "absolute", top: 0, left: 20, right: 20, height: 1.5 },
   topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  kicker: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 1.2 },
-  doneCount: { fontSize: 12, fontFamily: "Inter_600SemiBold", fontVariant: ["tabular-nums"] },
+  kicker: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 1.2 },
+  doneCount: { fontSize: 13, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
   levelLine: { flexDirection: "row", alignItems: "baseline", gap: 6, flexWrap: "wrap" },
-  levelHead: { fontSize: 17, fontFamily: "Inter_800ExtraBold", letterSpacing: -0.3 },
+  levelHead: { fontSize: 16, fontFamily: "Inter_700Bold", letterSpacing: -0.3 },
   levelSub: { fontSize: 14, fontFamily: "Inter_500Medium", flexShrink: 1 },
   sub: { fontSize: 13, fontFamily: "Inter_500Medium" },
   divider: { height: StyleSheet.hairlineWidth },
   row: { gap: 8 },
   rowTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
   rowTitleWrap: { flexDirection: "row", alignItems: "center", gap: 6, flex: 1 },
-  qt: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
-  progressNum: { fontSize: 13, fontFamily: "Inter_600SemiBold", fontVariant: ["tabular-nums"] },
+  qt: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  progressNum: { fontSize: 13, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
   completedLabel: { fontSize: 13, fontFamily: "Inter_700Bold", color: "#34D399" },
   track: { height: 6, borderRadius: 3, overflow: "hidden" },
   fill: { height: 6, borderRadius: 3 },

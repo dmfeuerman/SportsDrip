@@ -139,9 +139,9 @@ export default function JoinLeagueSheet({
 
 const styles = StyleSheet.create({
   title: { fontSize: 20, fontFamily: "Inter_900Black" },
-  sub: { fontSize: 13, fontFamily: "Inter_400Regular" },
+  sub: { fontSize: 13, fontFamily: "Inter_500Medium" },
   input: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, fontSize: 24, letterSpacing: 6, fontFamily: "Inter_700Bold", textAlign: "center" },
   preview: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, borderWidth: 1 },
-  pName: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  pName: { fontSize: 16, fontFamily: "Inter_700Bold" },
   pSub: { fontSize: 13, fontFamily: "Inter_500Medium" },
 });

@@ -19,7 +19,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import BetModal, { type BetWallet, type SlipExtras } from "@/components/BetModal";
 import GameCard, { type MyPosition } from "@/components/GameCard";
-import LiveFlashCard from "@/components/LiveFlashCard";
 import FeaturedGameCard, { pickFeatured } from "@/components/FeaturedGameCard";
 import GameQuickView, { type FollowIntent } from "@/components/GameQuickView";
 import TailSheet from "@/components/TailSheet";
@@ -46,7 +45,7 @@ import { openGameCenter } from "@/lib/gameCenter";
 import * as api from "@/lib/api";
 import { newIdempotencyKey } from "@/lib/api";
 import { quoteMarket, weekKey, type Market, type Selection } from "@/lib/markets";
-import { SPORTS, sideOdds, type Game, type Side } from "@/types/game";
+import { SOCCER_COMPETITIONS, SPORTS, sideOdds, type Game, type Side } from "@/types/game";
 
 const ALL = "ALL";
 const LIVE_ONLY = "LIVE";
@@ -85,10 +84,15 @@ export default function GamesScreen() {
   const [query, setQuery] = useState("");
   const deferredSport = useDeferredValue(sport);
   const deferredQuery = useDeferredValue(query);
+  const [competition, setCompetition] = useState<string>(ALL);
+  const deferredCompetition = useDeferredValue(competition);
   const handleSportChange = useCallback((next: string) => {
     setSport(next);
-    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+    setCompetition(ALL);
   }, []);
+  useEffect(() => {
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [deferredSport, deferredCompetition]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [headerH, setHeaderH] = useState(124);
   const [pending, setPending] = useState<{
@@ -100,6 +104,11 @@ export default function GamesScreen() {
     friend?: boolean;
   } | null>(null);
   const [detail, setDetail] = useState<Game | null>(null);
+  const [detailSide, setDetailSide] = useState<Side | null>(null);
+  const openDetail = useCallback((g: Game, side?: Side) => {
+    setDetailSide(side ?? null);
+    setDetail(g);
+  }, []);
   const [tailGame, setTailGame] = useState<Game | null>(null);
   const [quickGame, setQuickGame] = useState<string | null>(null);
   const [follow, setFollow] = useState<FollowIntent | null>(null);
@@ -108,9 +117,6 @@ export default function GamesScreen() {
   const topPad = Platform.OS === "web" ? 24 : insets.top;
   const bottomPad = Platform.OS === "web" ? 100 : insets.bottom + 84;
 
-  const openBets =
-    bets.filter((b) => b.status === "pending").length +
-    Object.values(myLeagueBets).reduce((n, list) => n + list.filter((b) => b.status === "pending").length, 0);
 
   const positions = useMemo(() => {
     const map = new Map<string, MyPosition>();
@@ -153,16 +159,20 @@ export default function GamesScreen() {
     if (sport === LIVE_ONLY && live.length === 0) setSport(ALL);
   }, [sport, live.length]);
 
-  const rows: Row[] = useMemo(() => {
+  const { rows, footerAd } = useMemo(() => {
     const q = deferredQuery.trim().toLowerCase();
     const teamHit = (t: { name: string; abbreviation: string }) => t.name.toLowerCase().includes(q) || t.abbreviation.toLowerCase().includes(q);
     const isLiveFilter = deferredSport === LIVE_ONLY;
-    const match = (g: Game) => (deferredSport === ALL || isLiveFilter || g.sport === deferredSport) && (!q || teamHit(g.homeTeam) || teamHit(g.awayTeam));
+    const match = (g: Game) =>
+      (deferredSport === ALL || isLiveFilter || g.sport === deferredSport) &&
+      (deferredCompetition === ALL || g.providerPath === deferredCompetition) &&
+      (!q || teamHit(g.homeTeam) || teamHit(g.awayTeam));
     const l = live.filter(match);
     const u = isLiveFilter ? [] : upcoming.filter(match);
     const out: Row[] = [];
     let seen = 0;
     let ads = 0;
+    let sinceAd = 0;
     let pendingBig = false;
     let pendingThin = false;
     // An ad is placed lazily, just before the next row that follows it, so it never
@@ -174,14 +184,18 @@ export default function GamesScreen() {
         if (pendingBig && adsOn && ads < AD_POLICY.boardMax) {
           out.push({ kind: "ad", id: `ad-${ads}` });
           ads += 1;
+          sinceAd = 0;
         } else if (pendingThin && thinOn) out.push({ kind: "thin", id: `thin-${seen}` });
       }
       pendingBig = false;
       pendingThin = false;
     };
-    const pushGame = (g: Game) => {
+    const pushGame = (g: Game, countForAds = true) => {
       flush();
       out.push({ kind: "game", id: g.id, game: g });
+      sinceAd += 1;
+      // Live games never trigger an ad: nothing sponsored between games in play.
+      if (!countForAds) return;
       seen += 1;
       const slot = seen - AD_POLICY.boardFirstAfter;
       if (adsOn && slot >= 0 && slot % AD_POLICY.boardEvery === 0) pendingBig = true;
@@ -192,7 +206,7 @@ export default function GamesScreen() {
       flush();
       out.push({ kind: "section", id: "sec-live", title: `Live Now · ${l.length}`, live: true });
       out.push({ kind: "liveBanner", id: "live-betting-banner", count: l.length });
-      l.forEach(pushGame);
+      l.forEach((g) => pushGame(g, false));
     }
     let lastDay = "";
     for (const g of u) {
@@ -204,8 +218,10 @@ export default function GamesScreen() {
       }
       pushGame(g);
     }
-    return out;
-  }, [live, upcoming, deferredSport, adsOn, thinOn, deferredQuery]);
+    // The bottom card counts toward boardMax and needs a few games since the last ad.
+    const footerAd = out.length > 0 && ads < AD_POLICY.boardMax && sinceAd >= AD_POLICY.boardFooterMinGap;
+    return { rows: out, footerAd };
+  }, [live, upcoming, deferredSport, deferredCompetition, adsOn, thinOn, deferredQuery]);
   // The tutorials point at the first two games you can actually bet on (the second is a parlay's other leg).
   const listRef = useRef<FlatList<Row>>(null);
   const tourScroll = useTourScroll(listRef);
@@ -233,17 +249,14 @@ export default function GamesScreen() {
 
   const featured = useMemo(() => {
     const favs = new Set((profile?.favoriteTeams ?? []).map((t) => `${t.sport}:${t.abbr}`));
-    const pool = upcoming.filter((g) => deferredSport === ALL || g.sport === deferredSport);
+    const pool = upcoming.filter(
+      (g) => (deferredSport === ALL || g.sport === deferredSport) && (deferredCompetition === ALL || g.providerPath === deferredCompetition)
+    );
     return pickFeatured(pool, boardSides, favs, Date.now());
-  }, [upcoming, deferredSport, boardSides, profile?.favoriteTeams]);
+  }, [upcoming, deferredSport, deferredCompetition, boardSides, profile?.favoriteTeams]);
 
   // The game of the day steps aside while searching or filtering to Live.
   const featuredShown = !!featured && !deferredQuery.trim() && deferredSport !== LIVE_ONLY;
-  // A new array every render makes the list re-measure its sticky headers mid-scroll.
-  const stickyIdx = useMemo(
-    () => rows.map((r, i) => (r.kind === "section" ? i + (featuredShown ? 1 : 0) : -1)).filter((i) => i >= 0),
-    [rows, featuredShown]
-  );
 
   const openBetSheet = useCallback(
     (game: Game, side: Side, friend?: boolean, market?: Market, selection?: Selection) => {
@@ -262,6 +275,84 @@ export default function GamesScreen() {
   );
   const onCardChallenge = useCallback((g: Game, s: Side) => openBetSheet(g, s, true), [openBetSheet]);
   const onCardLiveBet = useCallback((g: Game) => openGameCenter(g.id, "live"), []);
+  // One stable row renderer: an inline one re-renders every mounted row on each screen update.
+  const renderRow = useCallback(
+    ({ item }: { item: Row }) =>
+    item.kind === "ad" ? (
+      <SponsoredCard compact style={styles.adRow} />
+    ) : item.kind === "thin" ? (
+      <BannerSlot thin style={styles.adRow} />
+    ) : item.kind === "liveBanner" ? (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Open Live Betting tab"
+        disabled={deferredSport === LIVE_ONLY}
+        onPress={() => {
+          buzz.tick();
+          handleSportChange(LIVE_ONLY);
+        }}
+        style={({ pressed }) => [styles.liveBannerWrap, { opacity: pressed ? 0.84 : 1 }]}
+      >
+        <LiquidGlass
+          lite
+          variant="tile"
+          tintColor={colors.alpha(colors.live, colors.isDark ? 0.16 : 0.1)}
+          borderColor={colors.alpha(colors.live, 0.45)}
+          contentStyle={styles.liveBanner}
+        >
+          <View style={[styles.liveBannerIcon, { backgroundColor: colors.alpha(colors.live, 0.22) }]}>
+            <MaterialCommunityIcons name="flash" size={17} color={colors.live} />
+          </View>
+          <View style={{ flex: 1, gap: 1 }}>
+            <Text style={[styles.liveBannerTitle, { color: colors.foreground }]}>
+              Live Betting Open · Flash Picks
+            </Text>
+            <Text style={[styles.liveBannerSub, { color: colors.mutedForeground }]}>
+              3 free live picks/day (+200 credits each), then 1.91x quick-stake live bets.
+            </Text>
+          </View>
+          {deferredSport !== LIVE_ONLY ? (
+            <MaterialCommunityIcons name="chevron-right" size={18} color={colors.mutedForeground} />
+          ) : null}
+        </LiquidGlass>
+      </Pressable>
+    ) : item.kind === "section" ? (
+      <View style={styles.sectionHeaderWrap}>
+        <LiquidGlass
+          lite
+          variant="pill"
+          tintColor={colors.isDark ? colors.alpha(colors.background, 0.72) : colors.alpha(colors.card, 0.84)}
+          borderColor={item.live ? colors.alpha(colors.live, 0.4) : colors.isDark ? colors.alpha("#FFFFFF", 0.12) : colors.alpha(colors.foreground, 0.1)}
+          contentStyle={styles.sectionHeader}
+        >
+          {item.live ? (
+            <View style={[styles.liveDot, { backgroundColor: colors.live }]} />
+          ) : (
+            <MaterialCommunityIcons name="calendar-clock" size={15} color={colors.mutedForeground} />
+          )}
+          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{item.title}</Text>
+        </LiquidGlass>
+      </View>
+    ) : (
+      (() => {
+        // Live and upcoming games share one card layout; live adds a Flash Pick button.
+        return (
+          <GameCard
+            tourKey={item.game.id === firstGameId ? "first" : item.game.id === secondGameId ? "second" : undefined}
+            game={item.game}
+            onBet={onCardBet}
+            onChallenge={onCardChallenge}
+            onLiveBet={onCardLiveBet}
+            onOpenDetail={touring ? undefined : openDetail}
+            position={positions.get(item.game.id) ?? null}
+            leagueMembers={boardSides.get(item.game.id)}
+            onLeaguePress={setTailGame}
+          />
+        );
+      })()
+    ),
+    [colors, deferredSport, firstGameId, secondGameId, onCardBet, onCardChallenge, onCardLiveBet, handleSportChange, touring, positions, boardSides]
+  );
 
   const onChallengeSent = useCallback(
     (sent: { friendName: string; teamAbbr: string; teamColor: string; stake: number; pot: number }) => {
@@ -500,23 +591,7 @@ export default function GamesScreen() {
           <BackToLevels />
           <Text accessibilityRole="header" style={[styles.title, { color: colors.foreground }]}>Games</Text>
           <View style={styles.headerRight}>
-            {openBets > 0 && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${openBets} open bets. Open My bets`}
-                onPress={() => router.push("/bets")}
-              >
-                <LiquidGlass
-                  variant="pill"
-                  interactive
-                  tintColor={colors.alpha(colors.accent, colors.isDark ? 0.24 : 0.16)}
-                  borderColor={colors.alpha(colors.accent, colors.isDark ? 0.6 : 0.45)}
-                  contentStyle={styles.pendingBadge}
-                >
-                  <Text style={[styles.pendingText, { color: colors.accent }]}>{openBets} open</Text>
-                </LiquidGlass>
-              </Pressable>
-            )}
+            <TourTarget id="games.balance"><TokenBalance tokens={balance} earn glass /></TourTarget>
             <Pressable
               onPress={() => {
                 if (searchOpen) setQuery("");
@@ -536,7 +611,6 @@ export default function GamesScreen() {
                 <MaterialCommunityIcons name={searchOpen ? "close" : "magnify"} size={18} color={searchOpen ? colors.primary : colors.foreground} />
               </LiquidGlass>
             </Pressable>
-            <TourTarget id="games.balance"><TokenBalance tokens={balance} earn glass /></TourTarget>
           </View>
         </View>
 
@@ -554,6 +628,29 @@ export default function GamesScreen() {
             ...SPORTS.map((sp) => ({ value: sp, label: sp, icon: SPORT_ICONS[sp] as never, color: SPORT_COLORS[sp] })),
           ]}
         />
+        {sport === "Soccer" && (
+          <>
+            <View
+              style={[
+                styles.subFilterDivider,
+                { backgroundColor: colors.isDark ? colors.alpha("#FFFFFF", 0.14) : colors.alpha(colors.foreground, 0.1) },
+              ]}
+            />
+            <FilterPills
+              glass
+              gap={8}
+              value={competition}
+              onChange={setCompetition}
+              options={[
+                { value: ALL, label: "All Soccer" },
+                ...SOCCER_COMPETITIONS.filter((c) => [...live, ...upcoming].some((g) => g.providerPath === c.path)).map((c) => ({
+                  value: c.path,
+                  label: c.label,
+                })),
+              ]}
+            />
+          </>
+        )}
         </TourTarget>
         {searchOpen ? (
         <LiquidGlass
@@ -624,85 +721,29 @@ export default function GamesScreen() {
           scrollEventThrottle={tourScroll.scrollEventThrottle}
           data={rows}
           keyExtractor={(r) => r.id}
-          ListFooterComponent={rows.length ? <SponsoredCard style={{ marginVertical: 12 }} /> : undefined}
-          // Child 0 is the featured header when there is one, so section rows sit one further down.
-          stickyHeaderIndices={stickyIdx}
-          // Ads load in after their row is laid out; keep what you're looking at still when one pops in above.
-          maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+          ListFooterComponent={footerAd ? <SponsoredCard style={{ marginVertical: 12 }} /> : undefined}
           ListHeaderComponent={
             featuredShown ? (
-              <TourTarget id="games.featured"><FeaturedGameCard game={featured} sides={boardSides.get(featured.id) ?? []} onOpen={setDetail} /></TourTarget>
+              <TourTarget id="games.featured"><FeaturedGameCard game={featured} sides={boardSides.get(featured.id) ?? []} onOpen={openDetail} /></TourTarget>
             ) : undefined
           }
-          renderItem={({ item }) =>
-            item.kind === "ad" ? (
-              <SponsoredCard compact style={styles.adRow} />
-            ) : item.kind === "thin" ? (
-              <BannerSlot thin style={styles.adRow} />
-            ) : item.kind === "liveBanner" ? (
-              <LiquidGlass
-                variant="tile"
-                tintColor={colors.alpha(colors.live, colors.isDark ? 0.16 : 0.1)}
-                borderColor={colors.alpha(colors.live, 0.45)}
-                style={styles.liveBannerWrap}
-                contentStyle={styles.liveBanner}
-              >
-                <View style={[styles.liveBannerIcon, { backgroundColor: colors.alpha(colors.live, 0.22) }]}>
-                  <MaterialCommunityIcons name="flash" size={17} color={colors.live} />
-                </View>
-                <View style={{ flex: 1, gap: 1 }}>
-                  <Text style={[styles.liveBannerTitle, { color: colors.foreground }]}>
-                    Live Betting Open · Flash Picks
-                  </Text>
-                  <Text style={[styles.liveBannerSub, { color: colors.mutedForeground }]}>
-                    3 free live picks/day (+200 credits each), then 1.91x quick-stake live bets.
-                  </Text>
-                </View>
-              </LiquidGlass>
-            ) : item.kind === "section" ? (
-              <View style={styles.sectionHeaderWrap}>
-                <LiquidGlass
-                  variant="pill"
-                  tintColor={colors.isDark ? colors.alpha(colors.background, 0.72) : colors.alpha(colors.card, 0.84)}
-                  borderColor={item.live ? colors.alpha(colors.live, 0.4) : colors.isDark ? colors.alpha("#FFFFFF", 0.12) : colors.alpha(colors.foreground, 0.1)}
-                  contentStyle={styles.sectionHeader}
-                >
-                  {item.live ? (
-                    <View style={[styles.liveDot, { backgroundColor: colors.live }]} />
-                  ) : (
-                    <MaterialCommunityIcons name="calendar-clock" size={15} color={colors.mutedForeground} />
-                  )}
-                  <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{item.title}</Text>
-                </LiquidGlass>
-              </View>
-            ) : deferredSport === LIVE_ONLY ? (
-              <LiveFlashCard game={item.game} onOpenGame={onCardLiveBet} />
-            ) : (
-              <GameCard
-                tourKey={item.game.id === firstGameId ? "first" : item.game.id === secondGameId ? "second" : undefined}
-                game={item.game}
-                onBet={onCardBet}
-                onChallenge={onCardChallenge}
-                onLiveBet={onCardLiveBet}
-                onOpenDetail={touring ? undefined : setDetail}
-                position={positions.get(item.game.id) ?? null}
-                leagueMembers={boardSides.get(item.game.id)}
-                onLeaguePress={setTailGame}
-              />
-            )
-          }
+          renderItem={renderRow}
           contentContainerStyle={[styles.listContent, { paddingTop: headerH + 12, paddingBottom: bottomPad }]}
           showsVerticalScrollIndicator={false}
-          initialNumToRender={8}
-          maxToRenderPerBatch={8}
-          windowSize={7}
+          // Small windows: every card off screen still costs layout and memory, and the list
+          // keeps rendering ahead while you scroll.
+          initialNumToRender={5}
+          maxToRenderPerBatch={4}
+          updateCellsBatchingPeriod={40}
+          windowSize={5}
+          removeClippedSubviews={Platform.OS === "android"}
           ListEmptyComponent={
             <EmptyState
               colors={colors}
               error={gamesError}
-              sport={deferredSport}
+              sport={deferredCompetition !== ALL ? SOCCER_COMPETITIONS.find((c) => c.path === deferredCompetition)?.label ?? deferredSport : deferredSport}
               query={deferredQuery.trim()}
-              onClearFilter={() => startTransition(() => setSport(ALL))}
+              onClearFilter={() => startTransition(() => { setSport(ALL); setCompetition(ALL); })}
             />
           }
         />
@@ -711,6 +752,7 @@ export default function GamesScreen() {
 
       <GameDetailSheet
         game={detail}
+        initialSide={detailSide}
         onClose={() => setDetail(null)}
         onBet={(g, side, market, selection) => betFromDetail(g, side, false, market, selection)}
         onChallenge={(g, side) => betFromDetail(g, side, true)}
@@ -878,7 +920,7 @@ const styles = StyleSheet.create({
   floatingHeader: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 10 },
   searchBoxWrap: { marginTop: 10, marginHorizontal: 16 },
   searchBox: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 8 },
-  searchInput: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular", padding: 0 },
+  searchInput: { flex: 1, fontSize: 16, fontFamily: "Inter_500Medium", padding: 0 },
   searchToggle: { width: 34, height: 34, alignItems: "center", justifyContent: "center" },
   header: { paddingBottom: 12 },
   headerRow: {
@@ -891,10 +933,11 @@ const styles = StyleSheet.create({
   title: { fontSize: 24, fontFamily: "Inter_900Black" },
   headerRight: { flexDirection: "row", alignItems: "center", gap: 8 },
   pendingBadge: { paddingHorizontal: 10, paddingVertical: 5 },
-  pendingText: { fontSize: 12, fontFamily: "Inter_700Bold" },
+  pendingText: { fontSize: 13, fontFamily: "Inter_700Bold" },
   filterList: { paddingHorizontal: 16, gap: 8 },
+  subFilterDivider: { height: 1, marginHorizontal: 16, marginTop: 10, marginBottom: 10 },
   chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, borderWidth: 1 },
-  chipText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  chipText: { fontSize: 13, fontFamily: "Inter_700Bold" },
   banner: {
     flexDirection: "row",
     alignItems: "center",
@@ -905,7 +948,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
   },
-  bannerText: { flex: 1, fontSize: 12, fontFamily: "Inter_500Medium" },
+  bannerText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium" },
   listContent: { padding: 16 },
   sectionHeaderWrap: {
     alignItems: "flex-start",
@@ -935,10 +978,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  liveBannerTitle: { fontSize: 13, fontFamily: "Inter_800ExtraBold", letterSpacing: -0.2 },
-  liveBannerSub: { fontSize: 11.5, fontFamily: "Inter_500Medium", lineHeight: 16 },
+  liveBannerTitle: { fontSize: 13, fontFamily: "Inter_700Bold", letterSpacing: -0.2 },
+  liveBannerSub: { fontSize: 13, fontFamily: "Inter_500Medium", lineHeight: 17 },
   adRow: { marginBottom: 10 },
-  sectionTitle: { fontSize: 15, fontFamily: "Inter_800ExtraBold" },
+  sectionTitle: { fontSize: 16, fontFamily: "Inter_700Bold" },
   skeletonWrap: { marginBottom: 10 },
   skeleton: { padding: 14, gap: 12 },
   skelBar: { height: 12, borderRadius: 6 },
@@ -949,9 +992,9 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 32,
   },
-  emptyTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", textAlign: "center" },
-  emptyBody: { fontSize: 13, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 19 },
+  emptyTitle: { fontSize: 16, fontFamily: "Inter_700Bold", textAlign: "center" },
+  emptyBody: { fontSize: 13, fontFamily: "Inter_500Medium", textAlign: "center", lineHeight: 19 },
   emptyBtn: { borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 9, minHeight: 38, justifyContent: "center", marginTop: 4 },
-  emptyBtnText: { fontSize: 14, fontFamily: "Inter_800ExtraBold" },
+  emptyBtnText: { fontSize: 14, fontFamily: "Inter_700Bold" },
 });
 

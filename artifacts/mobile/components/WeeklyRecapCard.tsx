@@ -82,9 +82,9 @@ function Stat({ label, value, color }: { label: string; value: string; color: st
 const styles = StyleSheet.create({
   card: { borderRadius: 18, borderWidth: 1.5, padding: 14, gap: 10 },
   head: { flexDirection: "row", alignItems: "center", gap: 8 },
-  kicker: { flex: 1, fontSize: 11, letterSpacing: 1.2, fontFamily: "Inter_800ExtraBold" },
+  kicker: { flex: 1, fontSize: 12, letterSpacing: 1.2, fontFamily: "Inter_700Bold" },
   stats: { flexDirection: "row" },
   value: { fontSize: 22, fontFamily: "Inter_900Black", fontVariant: ["tabular-nums"] },
-  label: { fontSize: 11, letterSpacing: 1, fontFamily: "Inter_700Bold" },
-  best: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  label: { fontSize: 12, letterSpacing: 1, fontFamily: "Inter_700Bold" },
+  best: { fontSize: 13, fontFamily: "Inter_500Medium" },
 });

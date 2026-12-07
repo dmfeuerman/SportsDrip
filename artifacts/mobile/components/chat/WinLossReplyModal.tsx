@@ -18,6 +18,7 @@ import { CloseButton } from "@/components/ui";
 import { useChat } from "@/context/ChatContext";
 import { useColors } from "@/hooks/useColors";
 
+import { CHAT_COLORS } from "@/constants/colors";
 export default function WinLossReplyModal({
   target,
   leagueId,
@@ -136,7 +137,7 @@ export default function WinLossReplyModal({
                       <Pressable onPress={() => onOpenProfile?.(item.uid, item.name)}>
                         <Text style={[styles.sender, { color: c.mutedForeground }]}>{item.name}</Text>
                       </Pressable>
-                      <View style={[styles.bubble, { backgroundColor: c.isDark ? c.secondary : "#E9E9EB" }]}>
+                      <View style={[styles.bubble, { backgroundColor: c.isDark ? c.secondary : CHAT_COLORS.incomingLight }]}>
                         <Text style={[styles.bubbleText, { color: c.foreground }]}>{item.text}</Text>
                       </View>
                     </View>
@@ -186,7 +187,7 @@ export default function WinLossReplyModal({
                 style={({ pressed }) => [
                   styles.sendBtn,
                   {
-                    backgroundColor: text.trim() ? "#007AFF" : c.secondary,
+                    backgroundColor: text.trim() ? CHAT_COLORS.blue : c.secondary,
                     opacity: !text.trim() ? 0.5 : pressed ? 0.8 : 1,
                   },
                 ]}
@@ -222,8 +223,8 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  title: { fontSize: 18, fontFamily: "Inter_800ExtraBold" },
-  subtitle: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 1 },
+  title: { fontSize: 18, fontFamily: "Inter_900Black" },
+  subtitle: { fontSize: 13, fontFamily: "Inter_500Medium", marginTop: 1 },
   parentBanner: {
     paddingHorizontal: 18,
     paddingVertical: 12,
@@ -255,8 +256,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginTop: 14,
   },
-  avatarText: { fontSize: 11, fontFamily: "Inter_700Bold" },
-  sender: { fontSize: 11, fontFamily: "Inter_600SemiBold", marginLeft: 4 },
+  avatarText: { fontSize: 12, fontFamily: "Inter_700Bold" },
+  sender: { fontSize: 12, fontFamily: "Inter_700Bold", marginLeft: 4 },
   bubble: {
     borderRadius: 16,
     borderBottomLeftRadius: 4,
@@ -264,10 +265,10 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     alignSelf: "flex-start",
   },
-  bubbleText: { fontSize: 14, lineHeight: 19, fontFamily: "Inter_400Regular" },
+  bubbleText: { fontSize: 14, lineHeight: 19, fontFamily: "Inter_500Medium" },
   emptyWrap: { flex: 1, alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 36 },
-  errText: { fontSize: 12, fontFamily: "Inter_500Medium", paddingHorizontal: 18, paddingBottom: 6 },
-  emptyText: { fontSize: 13, fontFamily: "Inter_400Regular", textAlign: "center", maxWidth: 260 },
+  errText: { fontSize: 13, fontFamily: "Inter_500Medium", paddingHorizontal: 18, paddingBottom: 6 },
+  emptyText: { fontSize: 13, fontFamily: "Inter_500Medium", textAlign: "center", maxWidth: 260 },
   inputBar: {
     flexDirection: "row",
     alignItems: "center",
@@ -283,8 +284,8 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    fontSize: 15,
-    fontFamily: "Inter_400Regular",
+    fontSize: 16,
+    fontFamily: "Inter_500Medium",
   },
   sendBtn: {
     width: 36,

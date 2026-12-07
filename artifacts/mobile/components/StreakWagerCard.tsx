@@ -88,18 +88,25 @@ export default function StreakWagerCard() {
     haptic.medium();
     setBusy(true);
     setErr(null);
+    // Instant: locked in on screen now; the server confirms behind it and a refusal undoes it.
+    const guess: StreakWagerInfo = {
+      stake,
+      startCount: alive ? count : 0,
+      startDay: today,
+      target: (alive ? count : 0) + WAGER_DAYS,
+    };
+    setLocalWager(guess);
+    setLockedPopup(guess);
     streakWager({ action: "place", stake })
       .then((res) => {
-        const placed: StreakWagerInfo = res.wager ?? {
-          stake,
-          startCount: alive ? count : 0,
-          startDay: today,
-          target: (alive ? count : 0) + WAGER_DAYS,
-        };
-        setLocalWager(placed);
-        setLockedPopup(placed);
+        if (res.wager) setLocalWager(res.wager);
       })
-      .catch((e: unknown) => setErr(friendlyError(e)))
+      .catch((e: unknown) => {
+        setLocalWager(null);
+        setLockedPopup(null);
+        haptic.error();
+        setErr(friendlyError(e));
+      })
       .finally(() => setBusy(false));
   };
 
@@ -251,7 +258,7 @@ function StreakWagerSetModal({ wager, onClose }: { wager: StreakWagerInfo; onClo
 const styles = StyleSheet.create({
   card: { gap: 10 },
   head: { flexDirection: "row", alignItems: "center", gap: 8 },
-  title: { fontSize: 15, fontFamily: "Inter_800ExtraBold", flex: 1 },
+  title: { fontSize: 16, fontFamily: "Inter_700Bold", flex: 1 },
   body: { fontSize: 13, lineHeight: 18, fontFamily: "Inter_500Medium" },
   rules: { gap: 6 },
   rule: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
@@ -283,7 +290,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  kicker: { fontSize: 11, fontFamily: "Inter_900Black", letterSpacing: 2.2 },
+  kicker: { fontSize: 12, fontFamily: "Inter_900Black", letterSpacing: 2.2 },
   modalTitle: { fontSize: 22, fontFamily: "Inter_900Black", letterSpacing: -0.5, textAlign: "center" },
   modalSub: { fontSize: 13, lineHeight: 18, fontFamily: "Inter_500Medium", textAlign: "center" },
   pipsWrap: {
@@ -294,8 +301,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   pipsLabelRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  pipsLabel: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 1 },
-  pipsValue: { fontSize: 12, fontFamily: "Inter_700Bold" },
+  pipsLabel: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 1 },
+  pipsValue: { fontSize: 13, fontFamily: "Inter_700Bold" },
   modalPip: { flex: 1, height: 8, borderRadius: 4, borderWidth: 1 },
   numsBox: {
     alignSelf: "stretch",
@@ -307,5 +314,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
-  numLabel: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 1 },
+  numLabel: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 1 },
 });

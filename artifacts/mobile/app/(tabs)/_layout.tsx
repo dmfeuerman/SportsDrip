@@ -112,7 +112,7 @@ function ClassicTabLayout() {
           ) : (
             <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]} />
           ),
-        tabBarLabelStyle: { fontFamily: "Inter_600SemiBold", fontSize: 11, marginBottom: isWeb ? 8 : 4 },
+        tabBarLabelStyle: { fontFamily: "Inter_700Bold", fontSize: 12, marginBottom: isWeb ? 8 : 4 },
       }}
     >
       {TABS.map((t) => (
@@ -123,7 +123,7 @@ function ClassicTabLayout() {
             title: t.title,
             tabBarAccessibilityLabel: badges[t.name] ? `${t.title}, ${badges[t.name]} new` : t.title,
             tabBarBadge: badgeText(badges[t.name]),
-            tabBarBadgeStyle: { backgroundColor: t.name === "games" ? colors.live : colors.accent, fontSize: 11, fontFamily: "Inter_700Bold" },
+            tabBarBadgeStyle: { backgroundColor: t.name === "games" ? colors.live : colors.accent, fontSize: 12, fontFamily: "Inter_700Bold" },
             tabBarIcon: ({ color }) =>
               isIOS ? (
                 <SymbolView name={t.sf as never} tintColor={color} size={22} />

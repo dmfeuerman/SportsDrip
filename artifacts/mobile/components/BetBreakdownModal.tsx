@@ -5,6 +5,7 @@ import { Modal, Platform, ScrollView, StyleSheet, Text, View } from "react-nativ
 import { Pressable } from "@/components/fx/Tap";
 import { Amount, Button, CloseButton, Pill, StatTile } from "@/components/ui";
 import { GlassModalSurface } from "@/components/ui/LiquidGlass";
+import { useModalClose } from "@/lib/modalClose";
 import { useColors } from "@/hooks/useColors";
 import { describeBet } from "@/lib/markets";
 import { formatOdds, formatPercent, impliedProbability, kickoffLabel, untilKickoff } from "@/lib/odds";
@@ -52,24 +53,28 @@ export interface BetBreakdownItem {
   legs?: BetBreakdownLeg[];
 }
 
-export default function BetBreakdownModal({
-  item,
-  onClose,
-  onOpenGame,
-  onReply,
-  game,
-}: {
+interface Props {
   item: BetBreakdownItem | null;
   /** The live game document, when the board still has it: adds live score, kickoff and team info. */
   game?: Game | null;
   onClose: () => void;
   onOpenGame?: (gameId: string) => void;
   onReply?: (item: BetBreakdownItem) => void;
-}) {
+}
+
+/** Mounted only while there's a bet to show; each bet gets a fresh sheet. */
+export default function BetBreakdownModal(props: Props) {
+  if (!props.item) return null;
+  return <BreakdownSheet key={props.item.id} {...props} item={props.item} />;
+}
+
+function BreakdownSheet({ item, onClose: closeNow, onOpenGame, onReply, game }: Props & { item: BetBreakdownItem }) {
   const c = useColors();
   const fmt = useOddsFormat();
-
-  if (!item) return null;
+  // Hide the Modal and let iOS finish dismissing it before unmounting it or opening the next one:
+  // tearing it down mid-dismiss left an invisible layer over the screen that blocked every touch.
+  const { visible, close, onModalDismiss } = useModalClose();
+  const onClose = () => close(closeNow);
 
   const won = item.status === "won";
   const lost = item.status === "lost";
@@ -137,7 +142,7 @@ export default function BetBreakdownModal({
   };
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} onDismiss={onModalDismiss} statusBarTranslucent navigationBarTranslucent>
       <View style={styles.scrim}>
         {Platform.OS !== "web" ? <BlurView intensity={34} tint={c.isDark ? "dark" : "light"} style={StyleSheet.absoluteFill} /> : null}
         <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: c.isDark ? "rgba(5, 9, 16, 0.46)" : c.overlay }]} onPress={onClose} accessibilityLabel="Close bet breakdown" />
@@ -350,8 +355,10 @@ export default function BetBreakdownModal({
                 variant="secondary"
                 onPress={() => {
                   const target = item;
-                  onClose();
-                  onReply(target);
+                  close(() => {
+                    closeNow();
+                    onReply(target);
+                  });
                 }}
                 style={{ flex: 1 }}
               />
@@ -370,8 +377,10 @@ export default function BetBreakdownModal({
                 icon="scoreboard-outline"
                 onPress={() => {
                   const gId = item.gameId!;
-                  onClose();
-                  onOpenGame(gId);
+                  close(() => {
+                    closeNow();
+                    onOpenGame(gId);
+                  });
                 }}
                 style={{ flex: 1.4 }}
               />
@@ -440,7 +449,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "flex-start", gap: 10, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10 },
   pills: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   title: { fontSize: 20, fontFamily: "Inter_900Black", letterSpacing: -0.5, marginTop: 2 },
-  subtitle: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  subtitle: { fontSize: 13, fontFamily: "Inter_500Medium" },
   body: { paddingHorizontal: 18, paddingBottom: 16, gap: 12 },
   scoreCard: {
     flexDirection: "row",
@@ -452,37 +461,37 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   scoreCol: { alignItems: "center", gap: 2 },
-  scoreTeam: { fontSize: 12, fontFamily: "Inter_800ExtraBold", letterSpacing: 0.6 },
+  scoreTeam: { fontSize: 13, fontFamily: "Inter_700Bold", letterSpacing: 0.6 },
   scoreNum: { fontSize: 28, fontFamily: "Inter_900Black", fontVariant: ["tabular-nums"] },
   scoreCenter: { alignItems: "center", gap: 2 },
-  scoreFinal: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 1 },
+  scoreFinal: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 1 },
   scoreVs: { fontSize: 16, fontFamily: "Inter_700Bold" },
   tiles: { flexDirection: "row", gap: 8 },
-  oddsText: { fontSize: 16, fontFamily: "Inter_800ExtraBold", fontVariant: ["tabular-nums"] },
+  oddsText: { fontSize: 16, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
   detailBox: { borderRadius: 16, borderWidth: 1, padding: 14, gap: 8 },
-  sectionTitle: { fontSize: 14, fontFamily: "Inter_800ExtraBold", marginBottom: 2 },
+  sectionTitle: { fontSize: 14, fontFamily: "Inter_700Bold", marginBottom: 2 },
   detailRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 10 },
-  detailLabel: { fontSize: 12, fontFamily: "Inter_400Regular" },
-  detailValue: { fontSize: 12, fontFamily: "Inter_700Bold", flexShrink: 1, textAlign: "right" },
+  detailLabel: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  detailValue: { fontSize: 13, fontFamily: "Inter_700Bold", flexShrink: 1, textAlign: "right" },
   legRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8 },
   legBadge: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  legNum: { fontSize: 11, fontFamily: "Inter_800ExtraBold" },
+  legNum: { fontSize: 12, fontFamily: "Inter_700Bold" },
   legTitle: { fontSize: 13, fontFamily: "Inter_700Bold" },
-  legSub: { fontSize: 11, fontFamily: "Inter_400Regular" },
-  legOdds: { fontSize: 13, fontFamily: "Inter_800ExtraBold", fontVariant: ["tabular-nums"] },
+  legSub: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  legOdds: { fontSize: 13, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
   typeBox: { borderRadius: 16, borderWidth: 1, padding: 14, gap: 8 },
   typeHead: { flexDirection: "row", alignItems: "center", gap: 10 },
   typeIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  typeLabel: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 0.8 },
+  typeLabel: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.8 },
   typePick: { fontSize: 18, fontFamily: "Inter_900Black", letterSpacing: -0.3 },
-  typeNeeds: { fontSize: 13, fontFamily: "Inter_800ExtraBold", lineHeight: 18 },
-  typeExplain: { fontSize: 11, fontFamily: "Inter_400Regular", lineHeight: 16 },
+  typeNeeds: { fontSize: 13, fontFamily: "Inter_700Bold", lineHeight: 18 },
+  typeExplain: { fontSize: 12, fontFamily: "Inter_500Medium", lineHeight: 17 },
   teamRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 4 },
   teamDot: { width: 10, height: 10, borderRadius: 5 },
   teamName: { fontSize: 13, fontFamily: "Inter_700Bold" },
-  teamMeta: { fontSize: 11, fontFamily: "Inter_400Regular" },
+  teamMeta: { fontSize: 12, fontFamily: "Inter_500Medium" },
   form: { flexDirection: "row", gap: 3 },
   formDot: { width: 16, height: 16, borderRadius: 4, alignItems: "center", justifyContent: "center" },
-  formText: { fontSize: 9, fontFamily: "Inter_800ExtraBold", color: "#FFFFFF" },
+  formText: { fontSize: 12, fontFamily: "Inter_700Bold", color: "#FFFFFF" },
   footer: { flexDirection: "row", gap: 10, paddingHorizontal: 18, paddingVertical: 14, borderTopWidth: StyleSheet.hairlineWidth },
 });

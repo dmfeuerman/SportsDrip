@@ -93,7 +93,7 @@ export default function InviteFriendsCard() {
 
       {count > 0 ? (
         <Text style={[styles.stat, { color: c.mutedForeground }]}>
-          <Text style={{ color: c.primary, fontFamily: "Inter_800ExtraBold" }}>{count}</Text> joined with your code
+          <Text style={{ color: c.primary, fontFamily: "Inter_700Bold" }}>{count}</Text> joined with your code
           {paidOut > 0 ? ` · ${paidOut.toLocaleString()} credits earned` : ""}
           {count >= REFERRAL.maxRewarded ? " · credit bonus maxed" : ""}
         </Text>
@@ -106,11 +106,11 @@ const styles = StyleSheet.create({
   card: { borderRadius: 18, borderWidth: 1, padding: 14, gap: 12, overflow: "hidden", marginBottom: 14 },
   head: { flexDirection: "row", gap: 12, alignItems: "center" },
   icon: { width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  title: { fontSize: 15, fontFamily: "Inter_800ExtraBold" },
-  sub: { fontSize: 12, fontFamily: "Inter_500Medium", lineHeight: 17, marginTop: 2 },
+  title: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  sub: { fontSize: 13, fontFamily: "Inter_500Medium", lineHeight: 18, marginTop: 2 },
   codeRow: { flexDirection: "row", gap: 10, alignItems: "stretch" },
   codeBox: { flex: 1, borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8 },
-  codeLabel: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 1.2 },
+  codeLabel: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 1.2 },
   code: { fontSize: 22, fontFamily: "Inter_900Black", letterSpacing: 4, fontVariant: ["tabular-nums"] },
-  stat: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  stat: { fontSize: 13, fontFamily: "Inter_500Medium" },
 });

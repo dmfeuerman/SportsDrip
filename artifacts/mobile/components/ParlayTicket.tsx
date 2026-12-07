@@ -63,11 +63,11 @@ export default function ParlayTicket({ p, onCancel, onOpen, busy }: { p: ParlayD
 const styles = StyleSheet.create({
   card: { padding: 14, gap: 8 },
   head: { flexDirection: "row", alignItems: "center", gap: 8 },
-  title: { fontSize: 15, fontFamily: "Inter_800ExtraBold" },
+  title: { fontSize: 16, fontFamily: "Inter_700Bold" },
   leg: { flexDirection: "row", alignItems: "center", gap: 6 },
-  legText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  legText: { fontSize: 13, fontFamily: "Inter_700Bold" },
   foot: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8 },
-  sub: { fontSize: 12, fontFamily: "Inter_500Medium" },
-  pay: { fontSize: 15, fontFamily: "Inter_800ExtraBold" },
+  sub: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  pay: { fontSize: 16, fontFamily: "Inter_700Bold" },
   cancel: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1, borderRadius: 10, paddingVertical: 8 },
 });

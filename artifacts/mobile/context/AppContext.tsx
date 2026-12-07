@@ -23,7 +23,7 @@ import type { TrophyItem } from "@/constants/leagueTypes";
 import type { Market, Selection } from "@/lib/markets";
 import { firebaseConfigured, getDb } from "@/lib/firebase";
 import { firstAnswer } from "@/lib/devtrace";
-import { SLOTS } from "@/lib/avatar3d/avatarRules";
+import { SLOTS, TATTOO_PRICES, tattooName } from "@/lib/avatar3d/avatarRules";
 import { DEMO, demoBets, demoCatalog, demoInventory, demoPrizeBoxes, demoProfile } from "@/lib/demo";
 import { FREE_MOVES, loadoutOf, MAX_LOADOUT, MOVES_BY_ID } from "@/constants/moves";
 import { backgroundOf, BACKGROUNDS_BY_ID, FREE_BACKGROUNDS } from "@/constants/backgrounds";
@@ -154,6 +154,8 @@ interface AppContextType {
   progress: LevelProgress;
   /** Backgrounds this player can use: the free ones plus bought and earned ones. */
   ownedBackgrounds: Set<string>;
+  /** Tattoo designs bought (wearable on any spot, any ink). */
+  ownedTattoos: Set<string>;
   /** The background in use (always a known id). */
   background: string;
   prizeBoxes: Record<BoxTier, PrizeBoxState>;
@@ -197,9 +199,12 @@ interface AppContextType {
   purchaseMove: (moveId: string) => Promise<boolean>;
   setLoadout: (moves: string[]) => Promise<boolean>;
   purchaseBackground: (backgroundId: string) => Promise<boolean>;
+  purchaseTattoo: (design: string) => Promise<boolean>;
   setBackground: (backgroundId: string) => Promise<boolean>;
   openBox: (tier: BoxTier) => Promise<boolean>;
   claimBox: (tier: BoxTier) => Promise<ClaimBoxResult | null>;
+  /** Show credits in the balance now, before the server's write lands. Returns an undo. */
+  creditOptimistic: (amount: number) => () => void;
   resetBox: (tier: BoxTier) => Promise<void>;
   saveAvatar: (avatar: AvatarConfig) => Promise<boolean>;
   /** Appearance + outfit in one server transaction (the character creator's Save). */
@@ -219,13 +224,18 @@ interface Opt {
   items: Record<string, number>;
   moves: Record<string, number>;
   bgs: Record<string, number>;
+  tats: Record<string, number>;
   /** Placed, not yet in the bets snapshot. */
   bets: Record<string, Bet>;
   /** Cancelled, snapshot still says pending. */
   cancelled: Record<string, true>;
   profile: ProfileOverlay;
+  /** Credits earned, not yet in the balance snapshot: id → amount and the server balance when earned. */
+  gains: Record<string, { amount: number; base: number }>;
 }
-const EMPTY_OPT: Opt = { items: {}, moves: {}, bgs: {}, bets: {}, cancelled: {}, profile: {} };
+const EMPTY_OPT: Opt = { items: {}, moves: {}, bgs: {}, tats: {}, bets: {}, cancelled: {}, profile: {}, gains: {} };
+/** An optimistic gain the server never confirms is dropped after this long. */
+const GAIN_TTL_MS = 20_000;
 /** How long a confirmed overlay may wait for its snapshot before it's dropped anyway. */
 const SETTLE_MS = 5000;
 
@@ -270,6 +280,7 @@ export function AppProvider({ children, uid }: { children: React.ReactNode; uid:
   const [trophies, setTrophies] = useState<TrophyItem[]>([]);
   const [serverMoves, setBoughtMoves] = useState<string[]>([]);
   const [serverBackgrounds, setBoughtBackgrounds] = useState<string[]>(DEMO ? ["night_stadium"] : []);
+  const [serverTattoos, setBoughtTattoos] = useState<string[]>([]);
   const [prizeBoxes, setPrizeBoxes] = useState<Record<BoxTier, PrizeBoxState>>(DEMO ? demoPrizeBoxes : DEFAULT_BOXES);
   const [profileLoaded, setProfileLoaded] = useState(DEMO);
   const [error, setError] = useState<string | null>(null);
@@ -296,6 +307,22 @@ export function AppProvider({ children, uid }: { children: React.ReactNode; uid:
   }, []);
   const failed = useCallback((err: unknown) => reportSyncFailure(api.friendlyError(err), "It's been undone and any credits are back."), [reportSyncFailure]);
   const patchOpt = useCallback((f: (o: Opt) => Opt) => setOpt(f), []);
+  const serverBalanceRef = useRef(0);
+  serverBalanceRef.current = serverProfile?.balance ?? 0;
+  const creditOptimistic = useCallback((amount: number) => {
+    if (!(amount > 0)) return () => {};
+    const id = `g_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    setOpt((o) => ({ ...o, gains: { ...o.gains, [id]: { amount, base: serverBalanceRef.current } } }));
+    const undo = () =>
+      setOpt((o) => {
+        if (!o.gains[id]) return o;
+        const next = { ...o.gains };
+        delete next[id];
+        return { ...o, gains: next };
+      });
+    setTimeout(undo, GAIN_TTL_MS);
+    return undo;
+  }, []);
   /** Overlays profile fields now; returns a function that drops them again (on failure, or once the server agrees). */
   const overlay = useCallback((fields: ProfileOverlay) => {
     setOpt((o) => ({ ...o, profile: { ...o.profile, ...fields } }));
@@ -329,6 +356,7 @@ export function AppProvider({ children, uid }: { children: React.ReactNode; uid:
   }, [serverInventory, opt.items]);
   const boughtMoves = useMemo(() => [...new Set([...serverMoves, ...Object.keys(opt.moves)])], [serverMoves, opt.moves]);
   const boughtBackgrounds = useMemo(() => [...new Set([...serverBackgrounds, ...Object.keys(opt.bgs)])], [serverBackgrounds, opt.bgs]);
+  const ownedTattoos = useMemo(() => new Set([...serverTattoos, ...Object.keys(opt.tats)]), [serverTattoos, opt.tats]);
   const bets = useMemo(() => {
     const have = new Set(serverBets.map((b) => b.id));
     const mine = Object.values(opt.bets).filter((b) => !have.has(b.id));
@@ -342,13 +370,16 @@ export function AppProvider({ children, uid }: { children: React.ReactNode; uid:
     for (const [id, price] of Object.entries(opt.items)) if (!serverInventory.includes(id)) spent += price;
     for (const [id, price] of Object.entries(opt.moves)) if (!serverMoves.includes(id)) spent += price;
     for (const [id, price] of Object.entries(opt.bgs)) if (!serverBackgrounds.includes(id)) spent += price;
+    for (const [id, price] of Object.entries(opt.tats)) if (!serverTattoos.includes(id)) spent += price;
     const placed = new Set(serverBets.map((b) => b.id));
     for (const b of Object.values(opt.bets)) if (!placed.has(b.id)) spent += b.stake;
     for (const b of serverBets) if (opt.cancelled[b.id] && b.status === "pending") spent -= b.stake;
+    // A gain counts only while the server balance hasn't moved since it was earned.
+    for (const g of Object.values(opt.gains)) if (serverProfile.balance === g.base) spent -= g.amount;
     const keys = Object.keys(opt.profile);
     if (!spent && !keys.length) return serverProfile;
     return { ...serverProfile, ...opt.profile, balance: serverProfile.balance - spent };
-  }, [serverProfile, opt, serverInventory, serverMoves, serverBackgrounds, serverBets]);
+  }, [serverProfile, opt, serverInventory, serverMoves, serverBackgrounds, serverTattoos, serverBets]);
 
   // Snapshots caught up: drop what they now show.
   useEffect(() => {
@@ -366,6 +397,7 @@ export function AppProvider({ children, uid }: { children: React.ReactNode; uid:
       const items = drop(o.items, (id) => serverInventory.includes(id));
       const moves = drop(o.moves, (id) => serverMoves.includes(id));
       const bgs = drop(o.bgs, (id) => serverBackgrounds.includes(id));
+      const tats = drop(o.tats, (id) => serverTattoos.includes(id));
       const betsOpt = drop(o.bets, (id) => placed.has(id));
       const cancelled = drop(o.cancelled, (id) => serverBets.some((b) => b.id === id && b.status !== "pending"));
       const prof = { ...o.profile };
@@ -377,9 +409,10 @@ export function AppProvider({ children, uid }: { children: React.ReactNode; uid:
           }
         }
       }
-      return changed ? { items, moves, bgs, bets: betsOpt, cancelled, profile: prof } : o;
+      const gains = serverProfile ? drop(o.gains, (id) => serverProfile.balance !== o.gains[id]!.base) : o.gains;
+      return changed ? { items, moves, bgs, tats, bets: betsOpt, cancelled, profile: prof, gains } : o;
     });
-  }, [serverProfile, serverInventory, serverMoves, serverBackgrounds, serverBets]);
+  }, [serverProfile, serverInventory, serverMoves, serverBackgrounds, serverTattoos, serverBets]);
 
   const profileRef = useRef(profile);
   profileRef.current = profile;
@@ -541,6 +574,21 @@ export function AppProvider({ children, uid }: { children: React.ReactNode; uid:
           cursorOf: (d) => toMillis(d.acquiredAt),
         },
         (items) => setBoughtBackgrounds(items.map((d) => d.id)),
+        () => {}
+      ).stop
+    );
+
+    unsubs.push(
+      subscribeCached<{ id: string } & Record<string, unknown>>(
+        {
+          key: `sd.cache.tattoos.${uid}`,
+          version: 1,
+          cursorType: "timestamp",
+          full: () => collection(db, "users", uid, "tattoos"),
+          delta: (after) => query(collection(db, "users", uid, "tattoos"), where("acquiredAt", ">", after)),
+          cursorOf: (d) => toMillis(d.acquiredAt),
+        },
+        (items) => setBoughtTattoos(items.map((d) => d.id)),
         () => {}
       ).stop
     );
@@ -849,6 +897,40 @@ export function AppProvider({ children, uid }: { children: React.ReactNode; uid:
     [guard, enqueue, overlay, settle, failed, patchOpt]
   );
 
+  const purchaseTattoo = useCallback(
+    (design: string) =>
+      guard(
+        `tat:${design}`,
+        async () => {
+          const t = TATTOO_PRICES[design];
+          if (!t) throw new Error("That tattoo isn't in the store.");
+          if ((profileRef.current?.balance ?? 0) < t.price) throw new Error("Not enough credits.");
+          if (DEMO) {
+            setBoughtTattoos((x) => (x.includes(design) ? x : [...x, design]));
+            setProfile((p) => (p ? { ...p, balance: p.balance - t.price } : p));
+            return true;
+          }
+          recordXpReason(`Bought Tattoo: ${tattooName(design)}`, "shopping-outline");
+          patchOpt((o) => ({ ...o, tats: { ...o.tats, [design]: t.price } }));
+          const key = api.newIdempotencyKey();
+          enqueue(() => api.purchaseTattoo({ design, idempotencyKey: key })).then(
+            () => {},
+            (err) => {
+              patchOpt((o) => {
+                const next = { ...o.tats };
+                delete next[design];
+                return { ...o, tats: next };
+              });
+              failed(err);
+            }
+          );
+          return true;
+        },
+        false
+      ),
+    [guard, enqueue, failed, patchOpt]
+  );
+
   const setBackground = useCallback(
     (backgroundId: string) =>
       guard(
@@ -1016,6 +1098,7 @@ export function AppProvider({ children, uid }: { children: React.ReactNode; uid:
       loadout,
       progress,
       ownedBackgrounds,
+      ownedTattoos,
       background,
       prizeBoxes,
       error,
@@ -1033,9 +1116,11 @@ export function AppProvider({ children, uid }: { children: React.ReactNode; uid:
       purchaseMove,
       setLoadout,
       purchaseBackground,
+      purchaseTattoo,
       setBackground,
       openBox,
       claimBox,
+      creditOptimistic,
       resetBox,
       saveAvatar,
       saveLook,
@@ -1055,6 +1140,7 @@ export function AppProvider({ children, uid }: { children: React.ReactNode; uid:
       loadout,
       progress,
       ownedBackgrounds,
+      ownedTattoos,
       background,
       prizeBoxes,
       error,
@@ -1072,9 +1158,11 @@ export function AppProvider({ children, uid }: { children: React.ReactNode; uid:
       purchaseMove,
       setLoadout,
       purchaseBackground,
+      purchaseTattoo,
       setBackground,
       openBox,
       claimBox,
+      creditOptimistic,
       resetBox,
       saveAvatar,
       saveLook,

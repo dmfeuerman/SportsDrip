@@ -61,20 +61,30 @@ exports.saveAppearance = (0, https_1.onCall)({ region: "us-central1" }, async (r
     }
     const userRef = economy_1.db.collection("users").doc(uid);
     const ids = [...new Set(Object.values(equipped))];
+    const designs = (0, avatarRules_1.tattooDesignsOf)(avatar.tattoos);
     await economy_1.db.runTransaction(async (tx) => {
         const [user, ...rest] = await Promise.all([
             tx.get(userRef),
             ...ids.map((id) => tx.get(userRef.collection("inventory").doc(id))),
             ...ids.map((id) => tx.get(economy_1.db.collection("catalog").doc(id))),
+            ...designs.map((d) => tx.get(userRef.collection("tattoos").doc(d))),
         ]);
         if (!user.exists)
             throw new https_1.HttpsError("failed-precondition", "Create your profile first.");
+        // Tattoos: every design must be bought, except ones already on the saved look
+        // (inked before tattoos had prices).
+        const wearing = new Set((0, avatarRules_1.tattooDesignsOf)(user.get("avatar")?.tattoos));
+        const tatOwned = rest.slice(ids.length * 2);
+        designs.forEach((d, i) => {
+            if (!tatOwned[i].exists && !wearing.has(d))
+                throw new https_1.HttpsError("permission-denied", "You don't own one of those tattoos.");
+        });
         const punishment = activePunishment(user);
         if (punishment && equipped[punishment.slot] !== punishment.itemId) {
             throw new https_1.HttpsError("failed-precondition", `Your last-place punishment (${punishment.leagueName ?? "league"}) is locked on for 7 days.`);
         }
         const owned = rest.slice(0, ids.length);
-        const catalog = rest.slice(ids.length);
+        const catalog = rest.slice(ids.length, ids.length * 2);
         const items = new Map();
         ids.forEach((id, i) => {
             if (!owned[i].exists)

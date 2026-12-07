@@ -403,5 +403,5 @@ export default function GameQuickView({
 const styles = StyleSheet.create({
   missing: { alignItems: "center", gap: 8, paddingHorizontal: 20, paddingVertical: 16 },
   missingTitle: { fontSize: 16, fontFamily: "Inter_700Bold", textAlign: "center" },
-  missingBody: { fontSize: 13, lineHeight: 18, fontFamily: "Inter_400Regular", textAlign: "center" },
+  missingBody: { fontSize: 13, lineHeight: 18, fontFamily: "Inter_500Medium", textAlign: "center" },
 });

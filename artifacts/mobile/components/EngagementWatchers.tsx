@@ -14,6 +14,7 @@ import { showSoonPill } from "@/lib/soonPill";
 import { openKickoffSheet } from "@/lib/kickoffSheet";
 import { useKickoffSoon } from "@/hooks/useKickoffSoon";
 import { planReminders, syncReminders } from "@/lib/localReminders";
+import { BOX_DISPLAY } from "@/constants/prizeTypes";
 import { nyDayOf } from "@/lib/streakGrid";
 
 const MIN = 60_000;
@@ -145,9 +146,9 @@ function useBetBeforeKickoff() {
   }, [games, show]);
 }
 
-/** Keeps the on-device reminders (kickoff, favourite team, streak, free bet) in step with your open picks. */
+/** Keeps the on-device reminders (kickoff, favourite team, streak, free bet, prize boxes) in step with your open picks. */
 function useLocalReminders() {
-  const { profile, bets } = useApp();
+  const { profile, bets, prizeBoxes } = useApp();
   const { games } = useGames();
   const { pushStatus } = useNotifications();
   const now = useNow(10 * 60_000);
@@ -175,9 +176,12 @@ function useLocalReminders() {
       pickedToday: lastDay === today,
       freeBetToday: bets.some((b) => b.freeBet && b.freeDay === today && b.status !== "cancelled"),
       teamGames,
+      boxes: Object.values(prizeBoxes).flatMap((b) =>
+        b.state === "waiting" && b.readyAt ? [{ tier: b.tier, label: BOX_DISPLAY[b.tier].label, readyAt: b.readyAt }] : []
+      ),
     });
     void syncReminders(plan);
-  }, [uid, pushStatus, name, bets, games, streak, lastDay, now, profile?.teamReminders, profile?.favoriteTeams]);
+  }, [uid, pushStatus, name, bets, games, streak, lastDay, now, profile?.teamReminders, profile?.favoriteTeams, prizeBoxes]);
 }
 
 /** A popup whenever a new trophy lands on the shelf (league finishes, achievements, punishments). */

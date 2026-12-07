@@ -2,7 +2,6 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import RollingNumber from "@/components/fx/RollingNumber";
-import EarnCreditsButton from "@/components/ads/EarnCreditsButton";
 import { LiquidGlass } from "@/components/ui/LiquidGlass";
 import { Pressable } from "@/components/fx/Tap";
 import { useColors } from "@/hooks/useColors";
@@ -77,13 +76,9 @@ export default function TokenBalance({ tokens, size = "md", earn, glass = false,
       {capsule}
     </Pressable>
   );
-  if (!earn) return balance;
-  return (
-    <View style={styles.withEarn}>
-      <EarnCreditsButton />
-      {balance}
-    </View>
-  );
+  // The header "+500 watch" pill is retired: bonus videos live on the Home bonus card.
+  void earn;
+  return balance;
 }
 
 const styles = StyleSheet.create({

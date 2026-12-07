@@ -40,6 +40,6 @@ export default function BackToLevels() {
 }
 
 const styles = StyleSheet.create({
-  btn: { flexDirection: "row", alignItems: "center", paddingLeft: 4, paddingRight: 10, height: 34, borderRadius: 17, borderWidth: 1, marginRight: 8 },
+  btn: { flexDirection: "row", alignItems: "center", paddingLeft: 4, paddingRight: 10, minHeight: 34, borderRadius: 17, borderWidth: 1, marginRight: 8 },
   text: { fontSize: 13, fontFamily: "Inter_700Bold" },
 });

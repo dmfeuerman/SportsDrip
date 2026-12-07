@@ -21,6 +21,7 @@ import { getDb } from "@/lib/firebase";
 import { flatInterest, loanSnapshot } from "@/lib/loanMath";
 import { haptic } from "@/lib/motion";
 
+import { CHAT_COLORS } from "@/constants/colors";
 const QUICK_RATES = [0, 5, 10, 15, 20] as const;
 const LEAGUE_QUICK_RATES = [3, 5, 8, 10, 15] as const;
 
@@ -226,7 +227,7 @@ export function LoanNegotiateModal({
 
           <View style={{ gap: 6 }}>
             <View style={styles.fieldHeaderRow}>
-              <Text style={[styles.fieldLabel, { color: c.subtleForeground }]}>PRINCIPAL AMOUNT</Text>
+              <Text style={[styles.fieldLabel, { color: c.subtleForeground }]}>Amount</Text>
               <Text style={[styles.fieldHint, { color: c.mutedForeground }]}>
                 Max {maxAmount.toLocaleString()} {currency === "league" ? "tokens" : "credits"}
               </Text>
@@ -259,7 +260,7 @@ export function LoanNegotiateModal({
 
           <View style={{ gap: 6 }}>
             <View style={styles.fieldHeaderRow}>
-              <Text style={[styles.fieldLabel, { color: c.subtleForeground }]}>FLAT INTEREST RATE (%)</Text>
+              <Text style={[styles.fieldLabel, { color: c.subtleForeground }]}>Interest rate (%)</Text>
               <Text style={[styles.fieldHint, { color: c.mutedForeground }]}>One-time flat fee</Text>
             </View>
             <View style={styles.presetRow}>
@@ -310,7 +311,7 @@ export function LoanNegotiateModal({
           </View>
 
           <View style={{ gap: 6 }}>
-            <Text style={[styles.fieldLabel, { color: c.subtleForeground }]}>NOTE / TERMS (OPTIONAL)</Text>
+            <Text style={[styles.fieldLabel, { color: c.subtleForeground }]}>Note (optional)</Text>
             <TextInput
               value={note}
               onChangeText={setNote}
@@ -586,7 +587,7 @@ function FriendLoanCard({
               {quickCounterOpen ? (
                 <View style={[styles.quickCounterBox, { backgroundColor: c.secondary, borderColor: c.border }]}>
                   <View style={styles.fieldHeaderRow}>
-                    <Text style={[styles.fieldLabel, { color: c.subtleForeground }]}>QUICK COUNTER RATE</Text>
+                    <Text style={[styles.fieldLabel, { color: c.subtleForeground }]}>Quick counter rate</Text>
                     <Pressable
                       onPress={() => {
                         haptic.tick();
@@ -594,7 +595,7 @@ function FriendLoanCard({
                         setEditorMode("counter");
                       }}
                     >
-                      <Text style={[styles.editPopupLink, { color: "#007AFF" }]}>Edit Amount / Terms ↗</Text>
+                      <Text style={[styles.editPopupLink, { color: CHAT_COLORS.blue }]}>Edit Amount / Terms ↗</Text>
                     </Pressable>
                   </View>
                   <View style={styles.presetRow}>
@@ -639,8 +640,8 @@ function FriendLoanCard({
                     }}
                     style={styles.inlineLinkBtn}
                   >
-                    <MaterialCommunityIcons name="tune-variant" size={13} color="#007AFF" />
-                    <Text style={[styles.editPopupLink, { color: "#007AFF" }]}>Negotiate in Popup</Text>
+                    <MaterialCommunityIcons name="tune-variant" size={13} color={CHAT_COLORS.blue} />
+                    <Text style={[styles.editPopupLink, { color: CHAT_COLORS.blue }]}>Negotiate in Popup</Text>
                   </Pressable>
                   {onReplyLoan ? (
                     <Pressable
@@ -657,8 +658,8 @@ function FriendLoanCard({
                       }}
                       style={styles.inlineLinkBtn}
                     >
-                      <MaterialCommunityIcons name="reply-outline" size={14} color="#007AFF" />
-                      <Text style={[styles.editPopupLink, { color: "#007AFF" }]}>Reply in Chat</Text>
+                      <MaterialCommunityIcons name="reply-outline" size={14} color={CHAT_COLORS.blue} />
+                      <Text style={[styles.editPopupLink, { color: CHAT_COLORS.blue }]}>Reply in Chat</Text>
                     </Pressable>
                   ) : null}
                 </View>
@@ -861,15 +862,21 @@ export function LeagueLoanChatCard({
     action: api.PeerLoanActionName,
     opts?: { rate?: number; amount?: number; message?: string; toastTitle?: string; patch?: Partial<LeagueLoan> }
   ) => {
-    setBusy(key);
+    // Instant when there's a patch to show: the card flips now and goes back if refused.
+    const instant = !!opts?.patch;
+    if (instant) {
+      setLocalOverride((prev) => ({ ...(prev ?? {}), ...opts!.patch }));
+      haptic.success();
+      if (opts?.toastTitle) show({ kind: "win", title: opts.toastTitle });
+      setQuickCounterOpen(false);
+    } else setBusy(key);
     try {
-      if (opts?.patch) setLocalOverride((prev) => ({ ...(prev ?? {}), ...opts.patch }));
       const err = await peerLoanAction(league.id, merged.id, action, opts?.rate, opts?.amount, opts?.message);
       if (err) {
         setLocalOverride(null);
         haptic.error();
         show({ kind: "warning", title: "Couldn't update loan", body: err });
-      } else {
+      } else if (!instant) {
         haptic.success();
         if (opts?.toastTitle) show({ kind: "win", title: opts.toastTitle });
         setQuickCounterOpen(false);
@@ -979,7 +986,7 @@ export function LeagueLoanChatCard({
           {quickCounterOpen ? (
             <View style={[styles.quickCounterBox, { backgroundColor: c.secondary, borderColor: c.border }]}>
               <View style={styles.fieldHeaderRow}>
-                <Text style={[styles.fieldLabel, { color: c.subtleForeground }]}>QUICK COUNTER RATE</Text>
+                <Text style={[styles.fieldLabel, { color: c.subtleForeground }]}>Quick counter rate</Text>
                 <Pressable
                   onPress={() => {
                     haptic.tick();
@@ -987,7 +994,7 @@ export function LeagueLoanChatCard({
                     setEditorMode("counter");
                   }}
                 >
-                  <Text style={[styles.editPopupLink, { color: "#007AFF" }]}>Edit Amount / Terms ↗</Text>
+                  <Text style={[styles.editPopupLink, { color: CHAT_COLORS.blue }]}>Edit Amount / Terms ↗</Text>
                 </Pressable>
               </View>
               <View style={styles.presetRow}>
@@ -1107,12 +1114,12 @@ export function LeagueLoanChatCard({
               loading={busy === "repay_half"}
               disabled={!!busy}
               onPress={async () => {
-                setBusy("repay_half");
+                haptic.success();
+                show({ kind: "win", title: "Repayment sent" });
                 const err = await repayLoan(league.id, merged.id, Math.ceil(snap.totalOwed / 2));
-                setBusy(null);
-                if (!err) {
-                  haptic.success();
-                  show({ kind: "win", title: "Repayment sent" });
+                if (err) {
+                  haptic.error();
+                  show({ kind: "warning", title: "Repayment didn't go through", body: err });
                 }
               }}
             />
@@ -1125,12 +1132,12 @@ export function LeagueLoanChatCard({
             loading={busy === "repay_all"}
             disabled={!!busy || myTokens <= 0}
             onPress={async () => {
-              setBusy("repay_all");
+              haptic.success();
+              show({ kind: "win", title: "Loan payment sent" });
               const err = await repayLoan(league.id, merged.id, Math.min(snap.totalOwed, myTokens));
-              setBusy(null);
-              if (!err) {
-                haptic.success();
-                show({ kind: "win", title: "Loan payment sent" });
+              if (err) {
+                haptic.error();
+                show({ kind: "warning", title: "Payment didn't go through", body: err });
               }
             }}
           />
@@ -1148,8 +1155,8 @@ export function LeagueLoanChatCard({
             }}
             style={styles.inlineLinkBtn}
           >
-            <MaterialCommunityIcons name="open-in-new" size={13} color="#007AFF" />
-            <Text style={[styles.editPopupLink, { color: "#007AFF" }]}>
+            <MaterialCommunityIcons name="open-in-new" size={13} color={CHAT_COLORS.blue} />
+            <Text style={[styles.editPopupLink, { color: CHAT_COLORS.blue }]}>
               {isBorrower ? "Edit in Popup" : "Negotiate in Popup"}
             </Text>
           </Pressable>
@@ -1170,8 +1177,8 @@ export function LeagueLoanChatCard({
             }}
             style={styles.inlineLinkBtn}
           >
-            <MaterialCommunityIcons name="reply-outline" size={14} color="#007AFF" />
-            <Text style={[styles.editPopupLink, { color: "#007AFF" }]}>Reply</Text>
+            <MaterialCommunityIcons name="reply-outline" size={14} color={CHAT_COLORS.blue} />
+            <Text style={[styles.editPopupLink, { color: CHAT_COLORS.blue }]}>Reply</Text>
           </Pressable>
         ) : null}
 
@@ -1221,15 +1228,15 @@ const styles = StyleSheet.create({
   loan: { gap: 7, padding: 12, borderRadius: 16, borderWidth: 1.5, minWidth: 255, maxWidth: "100%", marginBottom: 4 },
   row: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   amountHeaderRow: { flexDirection: "row", alignItems: "baseline", gap: 6 },
-  currencySub: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  currencySub: { fontSize: 13, fontFamily: "Inter_700Bold" },
   line: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 2 },
   disc: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
-  kicker: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 1.1 },
-  title: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  kicker: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 1.1 },
+  title: { fontSize: 16, fontFamily: "Inter_700Bold" },
   big: { fontSize: 24, fontFamily: "Inter_900Black", fontVariant: ["tabular-nums"], letterSpacing: -0.5 },
-  sub: { fontSize: 12, lineHeight: 17, fontFamily: "Inter_500Medium" },
-  noteQuote: { fontSize: 12, fontFamily: "Inter_600SemiBold", fontStyle: "italic" },
-  counterBanner: { fontSize: 12, fontFamily: "Inter_700Bold" },
+  sub: { fontSize: 13, lineHeight: 18, fontFamily: "Inter_500Medium" },
+  noteQuote: { fontSize: 13, fontFamily: "Inter_700Bold", fontStyle: "italic" },
+  counterBanner: { fontSize: 13, fontFamily: "Inter_700Bold" },
   track: { height: 6, borderRadius: 3, overflow: "hidden" },
   fill: { height: 6, borderRadius: 3 },
   quickCounterBox: {
@@ -1239,8 +1246,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   fieldHeaderRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  fieldLabel: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 1 },
-  fieldHint: { fontSize: 11, fontFamily: "Inter_500Medium" },
+  fieldLabel: { fontSize: 13, fontFamily: "Inter_700Bold" },
+  fieldHint: { fontSize: 12, fontFamily: "Inter_500Medium" },
   presetRow: { flexDirection: "row", gap: 6 },
   presetChip: {
     flex: 1,
@@ -1250,7 +1257,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  presetChipText: { fontSize: 12, fontFamily: "Inter_700Bold" },
+  presetChipText: { fontSize: 13, fontFamily: "Inter_700Bold" },
   secondaryActionRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 2 },
   cardFooterRow: {
     flexDirection: "row",
@@ -1262,7 +1269,7 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   inlineLinkBtn: { flexDirection: "row", alignItems: "center", gap: 4 },
-  editPopupLink: { fontSize: 11, fontFamily: "Inter_700Bold" },
+  editPopupLink: { fontSize: 12, fontFamily: "Inter_700Bold" },
   modalScrim: { flex: 1, alignItems: "center", justifyContent: "center", padding: 20 },
   modalCard: {
     width: "100%",
@@ -1278,8 +1285,8 @@ const styles = StyleSheet.create({
   },
   modalHeader: { flexDirection: "row", alignItems: "center", gap: 10 },
   modalIconWrap: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
-  modalTitle: { fontSize: 17, fontFamily: "Inter_800ExtraBold" },
-  modalSub: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  modalTitle: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  modalSub: { fontSize: 13, fontFamily: "Inter_500Medium" },
   inputBox: {
     flexDirection: "row",
     alignItems: "center",
@@ -1289,14 +1296,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     height: 46,
   },
-  inputBoxText: { flex: 1, fontSize: 17, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
+  inputBoxText: { flex: 1, fontSize: 16, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
   noteInput: {
     borderWidth: 1,
     borderRadius: 12,
     paddingHorizontal: 12,
     height: 42,
     fontSize: 14,
-    fontFamily: "Inter_400Regular",
+    fontFamily: "Inter_500Medium",
   },
   summaryBox: {
     borderRadius: 14,
@@ -1305,9 +1312,9 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   summaryRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  summaryLabel: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  summaryLabel: { fontSize: 13, fontFamily: "Inter_500Medium" },
   summaryTotalRow: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 6, marginTop: 2 },
   summaryTotalLabel: { fontSize: 13, fontFamily: "Inter_700Bold" },
-  errText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  errText: { fontSize: 13, fontFamily: "Inter_700Bold" },
   modalActions: { flexDirection: "row", gap: 10, marginTop: 2 },
 });

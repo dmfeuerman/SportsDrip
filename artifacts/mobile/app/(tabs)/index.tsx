@@ -9,6 +9,8 @@ import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Svg, { Circle, Defs, Line, LinearGradient as SvgGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
+import PeriodicSpin from "@/components/fx/PeriodicSpin";
+import Shimmer from "@/components/fx/Shimmer";
 import { Pressable } from "@/components/fx/Tap";
 import AvatarHero from "@/components/avatar/AvatarHero";
 import { isSceneBackdrop } from "@/components/avatar/AvatarBackdrop";
@@ -18,6 +20,8 @@ import CrewFeedModule, { useCrewFeed } from "@/components/CrewFeed";
 import { pickFeatured } from "@/components/FeaturedGameCard";
 import FirstWeekChecklist from "@/components/FirstWeekChecklist";
 import GameQuickView from "@/components/GameQuickView";
+import { useMyFlashPicks } from "@/hooks/useFlashPicks";
+import { useMyParlays } from "@/hooks/useMyParlays";
 import LadderPromotionHost from "@/components/LadderPromotionHost";
 import LevelChallengesCard from "@/components/LevelChallengesCard";
 import PlayerProfileSheet from "@/components/PlayerProfileSheet";
@@ -45,6 +49,7 @@ import { formatOdds, untilKickoff } from "@/lib/odds";
 import { useOddsFormat } from "@/lib/settings";
 import { nyDayOf } from "@/lib/streakGrid";
 
+import { PREMIUM } from "@/constants/colors";
 const NO_SIDE_MAP = new Map<string, never[]>();
 
 function formatCountdown(ms: number): string {
@@ -62,7 +67,7 @@ function formatSpread(n: number): string {
 
 /* ── theme: Home follows light/dark, the Settings colour scheme and Reduce Transparency ── */
 
-type Tone = "gold" | "blue" | "orange" | "green" | "slate" | "teal" | "red";
+type Tone = "gold" | "blue" | "orange" | "green" | "slate" | "teal" | "red" | "violet";
 const TONE: Record<Tone, string> = {
   gold: "#EAB308",
   blue: "#60A5FA",
@@ -71,6 +76,7 @@ const TONE: Record<Tone, string> = {
   slate: "#93C5FD",
   teal: "#2DD4BF",
   red: "#FF4D63",
+  violet: "#A855F7",
 };
 
 function rgbOf(color: string): [number, number, number] {
@@ -154,6 +160,11 @@ function themedStyles(t: HomeTheme): typeof styles {
     leagueDays: ink(t.muted),
     joinCreatePill: t.chip,
     joinCreateText: ink(t.strong),
+    bonusKicker: ink(t.accent("violet")),
+    bonusTitle: ink(t.strong),
+    bonusIconWrap: { backgroundColor: "rgba(168, 85, 247, 0.14)", borderColor: "rgba(168, 85, 247, 0.34)" },
+    bonusCtaPillDone: t.chip,
+    bonusCtaTextDone: ink(t.muted),
     streakTileTitle: ink(t.strong),
     streakBonusFoot: ink(t.muted),
     weeklyLabel: ink(t.body),
@@ -217,32 +228,58 @@ function GlassSheen({
   );
 }
 
-/** Custom metallic gold SVG prize box icon (replaces OS gift emoji). */
-function PrizeBoxIcon({ size = 24, id = "pb" }: { size?: number; id?: string }) {
+/** Custom metallic gold SVG prize box icon (replaces OS gift emoji). Spins periodically when active. */
+function PrizeBoxIcon({ size = 24, id = "pb", spin = false, delay = 1200 }: { size?: number; id?: string; spin?: boolean; delay?: number }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 28 28">
-      <Defs>
-        <SvgGradient id={`${id}Gold`} x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#FFE58F" />
-          <Stop offset="0.5" stopColor="#F5B82E" />
-          <Stop offset="1" stopColor="#B8760B" />
-        </SvgGradient>
-        <SvgGradient id={`${id}Lid`} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#FFF3C4" />
-          <Stop offset="1" stopColor="#E09F1F" />
-        </SvgGradient>
-        <SvgGradient id={`${id}Ribbon`} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#FFFDF5" />
-          <Stop offset="1" stopColor="#FDE68A" />
-        </SvgGradient>
-      </Defs>
-      <Path d="M14 8.5 C11 3.5, 6 5, 8.5 8.5 Z" fill={`url(#${id}Ribbon)`} />
-      <Path d="M14 8.5 C17 3.5, 22 5, 19.5 8.5 Z" fill={`url(#${id}Ribbon)`} />
-      <Rect x="4.5" y="12.5" width="19" height="12" rx="3" fill={`url(#${id}Gold)`} />
-      <Rect x="3" y="8" width="22" height="5.2" rx="2" fill={`url(#${id}Lid)`} />
-      <Rect x="12.2" y="8" width="3.6" height="16.5" rx="1" fill={`url(#${id}Ribbon)`} opacity="0.92" />
-      <Rect x="5" y="9" width="7" height="1.2" rx="0.6" fill="#FFFFFF" opacity="0.65" />
-    </Svg>
+    <PeriodicSpin active={spin} delay={delay}>
+      <Svg width={size} height={size} viewBox="0 0 28 28">
+        <Defs>
+          <SvgGradient id={`${id}Gold`} x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor="#FFE58F" />
+            <Stop offset="0.5" stopColor="#F5B82E" />
+            <Stop offset="1" stopColor="#B8760B" />
+          </SvgGradient>
+          <SvgGradient id={`${id}Lid`} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#FFF3C4" />
+            <Stop offset="1" stopColor="#E09F1F" />
+          </SvgGradient>
+          <SvgGradient id={`${id}Ribbon`} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#FFFDF5" />
+            <Stop offset="1" stopColor="#FDE68A" />
+          </SvgGradient>
+        </Defs>
+        <Path d="M14 8.5 C11 3.5, 6 5, 8.5 8.5 Z" fill={`url(#${id}Ribbon)`} />
+        <Path d="M14 8.5 C17 3.5, 22 5, 19.5 8.5 Z" fill={`url(#${id}Ribbon)`} />
+        <Rect x="4.5" y="12.5" width="19" height="12" rx="3" fill={`url(#${id}Gold)`} />
+        <Rect x="3" y="8" width="22" height="5.2" rx="2" fill={`url(#${id}Lid)`} />
+        <Rect x="12.2" y="8" width="3.6" height="16.5" rx="1" fill={`url(#${id}Ribbon)`} opacity="0.92" />
+        <Rect x="5" y="9" width="7" height="1.2" rx="0.6" fill="#FFFFFF" opacity="0.65" />
+      </Svg>
+    </PeriodicSpin>
+  );
+}
+
+/** Metallic gold play-coin SVG for the Bonus Credits card. Alternates spin & bounce when active. */
+function BonusCoinIcon({ size = 34, active = false, delay = 4200 }: { size?: number; active?: boolean; delay?: number }) {
+  return (
+    <PeriodicSpin active={active} delay={delay}>
+      <Svg width={size} height={size} viewBox="0 0 36 36">
+        <Defs>
+          <SvgGradient id="bcOuter" x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor="#FFF3B0" />
+            <Stop offset="0.48" stopColor="#F5B82E" />
+            <Stop offset="1" stopColor="#B4690E" />
+          </SvgGradient>
+          <SvgGradient id="bcInner" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#FFE58F" />
+            <Stop offset="1" stopColor="#E09819" />
+          </SvgGradient>
+        </Defs>
+        <Circle cx="18" cy="18" r="16" fill="url(#bcOuter)" />
+        <Circle cx="18" cy="18" r="12.5" fill="url(#bcInner)" stroke="#FFFBEB" strokeOpacity="0.55" strokeWidth="1.2" />
+        <Path d="M15 12.6 L24.2 18 L15 23.4 Z" fill="#8A4B08" />
+      </Svg>
+    </PeriodicSpin>
   );
 }
 
@@ -382,6 +419,7 @@ export default function HomeScreen() {
     () => BOX_TIERS.filter((t) => prizeBoxes[t]?.state === "idle"),
     [prizeBoxes]
   );
+  const vaultHasAction = readyBoxes > 0 || unstartedBoxes.length > 0;
 
   const nextWaitingBox = useMemo(() => {
     let best: { tier: (typeof BOX_TIERS)[number]; readyAt: number; openedAt: number } | null = null;
@@ -432,12 +470,35 @@ export default function HomeScreen() {
   const openLeague = leagues.flatMap((l) =>
     (myLeagueBets[l.id] ?? []).filter((b) => b.status === "pending").map((b) => ({ b, league: l.name }))
   );
-  const openTotal = openCredit.length + openLeague.length;
-
   const { incoming: challengeInbox, live: challengesLive, outgoing: challengesSent, escrowed } = useChallenges();
-  const crewItems = useCrewFeed(8);
-  const hasChallenges = challengeInbox.length + challengesLive.length + challengesSent.length > 0;
+  const flashPicks = useMyFlashPicks(profile?.uid);
+  const parlays = useMyParlays(profile?.uid);
+  // Same count as the Open tab on My Bets: bets, flash picks, parlays and open challenges.
+  const openTotal =
+    openCredit.length +
+    openLeague.length +
+    flashPicks.filter((p) => p.status === "pending").length +
+    parlays.filter((p) => p.status === "pending").length +
+    challengeInbox.length +
+    challengesSent.length +
+    challengesLive.length;
+  const crewAll = useCrewFeed(8);
+  // Only surface the crew feed when something happened in the last 48h.
+  const crewItems = useMemo(() => crewAll.filter((i) => now - i.at < 48 * 3_600_000), [crewAll, now]);
+  // Challenges card only when something needs you or is in play; "sent" lives on /challenges.
+  const hasChallenges = challengeInbox.length + challengesLive.length > 0;
   const hasCrew = hasChallenges || crewItems.length > 0;
+  // One animated card at a time: the most urgent action on the screen.
+  const attention: "free" | "claim" | "start" | "bonus" | null = freeBetReady
+    ? "free"
+    : readyBoxes > 0
+      ? "claim"
+      : unstartedBoxes.length > 0
+        ? "start"
+        : !bonusVideo.done
+          ? "bonus"
+          : null;
+  const [checklistShown, setChecklistShown] = useState(false);
 
   const settled = useMemo(() => bets.filter((b) => b.status === "won" || b.status === "lost"), [bets]);
   const wins = settled.filter((b) => b.status === "won").length;
@@ -656,7 +717,7 @@ export default function HomeScreen() {
                         accessibilityLabel={`Live bet ${bet.label ?? bet.teamAbbr}`}
                         onPress={() => {
                           buzz.tick();
-                          if (game.id !== "demo_live") setQuickGame(game.id);
+                          if (game.id !== "demo_live") openGameCenter(game.id, "live");
                         }}
                         style={({ pressed }) => [
                           styles.spotlightCard,
@@ -716,7 +777,7 @@ export default function HomeScreen() {
                 <View style={styles.liveKickerRow}>
                   <View style={styles.liveDot} />
                   <Text style={[styles.kicker, { color: c.mutedForeground, paddingLeft: 0 }]}>
-                    LIVE BETTING · {live.length} {live.length === 1 ? "GAME" : "GAMES"} LIVE
+                    LIVE BETTING · {live.length}
                   </Text>
                 </View>
                 <ScrollView
@@ -815,7 +876,7 @@ export default function HomeScreen() {
                           color="#F97316"
                         />
                         <Text style={styles.upNextMetaText} numberOfLines={1}>
-                          {featured.sport} · {untilKickoff(featured.startsAt, now).toUpperCase()}
+                          {featured.sport} · {untilKickoff(featured.startsAt, now)}
                         </Text>
                       </View>
                       <Text style={[styles.spotlightTitle, { color: t.strong }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3}>
@@ -880,7 +941,7 @@ export default function HomeScreen() {
                   cy="4%"
                 />
                 <View style={styles.nextStepIconWrap}>
-                  <PrizeBoxIcon size={24} id="pbNext" />
+                  <PrizeBoxIcon size={24} id="pbNext" spin={focused && attention === "start"} />
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={styles.nextStepKicker}>NEXT STEP</Text>
@@ -896,6 +957,7 @@ export default function HomeScreen() {
                   </Text>
                 </View>
                 <View style={styles.claimPill}>
+                  {focused && attention === "start" ? <Shimmer intensity={0.5} every={2800} sweep={850} /> : null}
                   <Text style={styles.claimPillText}>Start</Text>
                 </View>
               </Pressable>
@@ -914,7 +976,7 @@ export default function HomeScreen() {
                   }}
                   style={({ pressed }) => [
                     styles.bentoTile,
-                    t.tile("gold", readyBoxes > 0),
+                    t.tile("gold", vaultHasAction),
                     {
                       opacity: pressed ? 0.86 : 1,
                     },
@@ -923,7 +985,7 @@ export default function HomeScreen() {
                   <GlassSheen id="vault" color="#EAB308" highlight="#FEF3C7" rim="rgba(254, 240, 138, 0.78)" intensity={0.58} highlightOpacity={0.30} cx="66%" cy="6%" />
                   <View style={styles.tileHead}>
                     <Text style={styles.vaultLabel}>Prize Vault</Text>
-                    <PrizeBoxIcon size={27} />
+                    <PrizeBoxIcon size={22} spin={focused && attention === "claim"} />
                   </View>
 
                   {readyBoxes > 0 ? (
@@ -932,6 +994,7 @@ export default function HomeScreen() {
                         {readyBoxes} Ready
                       </Text>
                       <View style={styles.claimPill}>
+                        {focused && attention === "claim" ? <Shimmer intensity={0.5} every={2800} sweep={850} /> : null}
                         <Text style={styles.claimPillText}>Claim</Text>
                       </View>
                     </View>
@@ -968,14 +1031,6 @@ export default function HomeScreen() {
                     </Text>
                   )}
 
-                  {/* The free bet has one home on this screen: the Daily Free Bet strip. */}
-                  <Text style={styles.vaultFoot} numberOfLines={2}>
-                    {readyBoxes > 0
-                      ? "Tap to open"
-                      : nextWaitingBox
-                        ? `Next: ${BOX_DISPLAY[nextWaitingBox.tier].label}`
-                        : "Start a timer for free credits"}
-                  </Text>
                 </Pressable>
               </TourTarget>
 
@@ -1008,17 +1063,13 @@ export default function HomeScreen() {
                     <FormSparkline points={sparkPoints} />
                   </View>
 
-                  <View style={{ gap: 1 }}>
-                    <Text
-                      style={[styles.netMini, { color: lifetimeNet >= 0 ? t.positive : t.negative }]}
-                      numberOfLines={2}
-                    >
-                      {hitRate}% · {lifetimeNet >= 0 ? `+${lifetimeNet.toLocaleString()}` : lifetimeNet.toLocaleString()} Net
-                    </Text>
-                    <Text style={styles.tileFoot} numberOfLines={2}>
-                      {openTotal > 0 ? `${wins}–${losses} · View History` : "0 Open · View History"}
-                    </Text>
-                  </View>
+                  <Text
+                    style={[styles.netMini, { color: lifetimeNet >= 0 ? t.positive : t.negative }]}
+                    numberOfLines={1}
+                  >
+                    {openTotal > 0 ? `${wins}–${losses} · ` : ""}
+                    {hitRate}% · {lifetimeNet >= 0 ? `+${lifetimeNet.toLocaleString()}` : lifetimeNet.toLocaleString()} net
+                  </Text>
                 </Pressable>
               </TourTarget>
             </View>
@@ -1046,7 +1097,9 @@ export default function HomeScreen() {
                   cy="4%"
                 />
                 <View style={styles.freeBetIconWrap}>
-                  <MaterialCommunityIcons name="ticket-confirmation" size={21} color={t.accent("gold")} />
+                  <PeriodicSpin active={focused && attention === "free"} delay={2800}>
+                    <MaterialCommunityIcons name="ticket-confirmation" size={21} color={t.accent("gold")} />
+                  </PeriodicSpin>
                 </View>
                 <View style={{ flex: 1, gap: 1 }}>
                   <Text style={styles.freeBetTitle} numberOfLines={2}>
@@ -1057,8 +1110,9 @@ export default function HomeScreen() {
                   </Text>
                 </View>
                 <View style={styles.freeBetPill}>
+                  {focused && attention === "free" ? <Shimmer intensity={0.52} every={2600} sweep={850} /> : null}
                   <Text style={styles.freeBetPillText}>{freeBetReady ? "Use Now" : "Change"}</Text>
-                  <MaterialCommunityIcons name="chevron-right" size={14} color="#141006" />
+                  <MaterialCommunityIcons name="chevron-right" size={14} color={PREMIUM.ink} />
                 </View>
               </Pressable>
               </TourTarget>
@@ -1134,98 +1188,20 @@ export default function HomeScreen() {
           </View>
 
           {/* BELOW THE FOLD */}
-          <FirstWeekChecklist />
-
-          {/* XP Challenges (no Claim button — server auto-claims) */}
-          <LevelChallengesCard />
+          {/* One onboarding/progress card at a time: first-week checklist, else XP challenges. */}
+          <FirstWeekChecklist onVisibleChange={setChecklistShown} />
+          {!checklistShown ? <LevelChallengesCard /> : null}
           {hasPlayed ? <LadderPromotionHost /> : null}
 
-          {/* Asymmetric Streak + Weekly Recap Bento Pair (exact proportions & sheen of mockup) */}
-          <View style={styles.bentoPair}>
-            <TourTarget id="home.streak" style={{ flex: 0.78, flexDirection: "row" }}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${streakCount}-day streak. Open Prize Vault`}
-              onPress={() => {
-                buzz.tick();
-                openVault("boxes");
-              }}
-              style={({ pressed }) => [
-                styles.lowerTile,
-                t.tile("orange"),
-                {
-                  flex: 1,
-                  opacity: pressed ? 0.86 : 1,
-                },
-              ]}
-            >
-              <GlassSheen id="streak" color="#FB923C" highlight="#FEF3C7" rim="rgba(253, 186, 116, 0.78)" intensity={0.68} highlightOpacity={0.32} cx="78%" cy="10%" />
-              <Text style={styles.streakTileTitle}>
-                {streakCount > 0 ? `${streakCount}-Day\nStreak 🔥` : "Start a\nStreak 🔥"}
-              </Text>
-              <View style={styles.pipsRow}>
-                {Array.from({ length: STREAK_BONUS_MAX_DAYS }, (_, i) => (
-                  <View
-                    key={i}
-                    style={[
-                      styles.pip,
-                      { backgroundColor: i < streakDays ? "#F5B82E" : t.track },
-                    ]}
-                  />
-                ))}
-              </View>
-              <Text style={styles.streakBonusFoot}>
-                +{Math.max(1, streakDays) * STREAK_BONUS_PER_DAY.bronze} / +{Math.max(1, streakDays) * STREAK_BONUS_PER_DAY.silver} /{"\n"}+{Math.max(1, streakDays) * STREAK_BONUS_PER_DAY.gold} box{"\n"}bonus
-              </Text>
-            </Pressable>
-            </TourTarget>
-
-            <TourTarget id="home.recap" style={{ flex: 1.22, flexDirection: "row" }}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Weekly recap. Open settled bets"
-              onPress={() => {
-                buzz.tick();
-                router.push({ pathname: "/bets", params: { tab: "settled" } });
-              }}
-              style={({ pressed }) => [
-                styles.lowerTile,
-                t.tile("green"),
-                {
-                  flex: 1,
-                  opacity: pressed ? 0.86 : 1,
-                },
-              ]}
-            >
-              <GlassSheen id="weekly" color="#34D399" highlight="#D1FAE5" rim="rgba(167, 243, 208, 0.70)" intensity={0.44} highlightOpacity={0.22} cx="58%" cy="4%" />
-              <Text style={styles.weeklyLabel}>Weekly Recap</Text>
-              <Text
-                style={[styles.weeklyNet, { color: weekly.net >= 0 ? t.positive : t.negative }]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.7}
-                maxFontSizeMultiplier={1.2}
-              >
-                {weekly.net >= 0 ? `+${weekly.net.toLocaleString()}` : weekly.net.toLocaleString()}
-              </Text>
-              <Text style={styles.weeklyFoot} numberOfLines={2}>
-                {weekly.w}W – {weekly.l}L
-                {weekly.best > 0 ? (
-                  <>
-                    {" · Best Hit "}
-                    <Text style={styles.weeklyBestHit}>+{weekly.best.toLocaleString()}</Text>
-                  </>
-                ) : null}
-              </Text>
-            </Pressable>
-            </TourTarget>
-          </View>
-
-          {/* Compact Bonus Credits Liquid Glass Strip (always visible) */}
+          {/* Bonus Credits: always visible (dimmed "Done Today" once all videos are used) */}
           <TourTarget id="home.bonus">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Watch video for plus ${AD_REWARD_DISPLAY.credits} bonus credits`}
+            accessibilityLabel={
+              bonusVideo.done
+                ? "Bonus credits done for today"
+                : `Watch video for plus ${AD_REWARD_DISPLAY.credits} bonus credits. ${bonusVideo.left} left today`
+            }
             disabled={bonusVideo.done || (bonusVideo.available && bonusVideo.button.disabled)}
             onPress={() => {
               buzz.tick();
@@ -1235,19 +1211,130 @@ export default function HomeScreen() {
                 Alert.alert("Bonus Credits", "Rewarded bonus videos are available in the App Store build.");
               }
             }}
-            style={({ pressed }) => [styles.leagueStrip, t.tile("slate"), { opacity: pressed ? 0.85 : bonusVideo.done ? 0.65 : 1 }]}
+            style={({ pressed }) => [
+              styles.bonusCard,
+              t.tile("violet", !bonusVideo.done),
+              { opacity: pressed ? 0.86 : bonusVideo.done ? 0.68 : 1 },
+            ]}
           >
-            <GlassSheen id="bonus" color="#93C5FD" rim="rgba(255, 255, 255, 0.42)" intensity={0.22} highlightOpacity={0.14} />
-            <MaterialCommunityIcons name="play-circle-outline" size={20} color={t.muted} />
-            <Text style={[styles.leagueStripTitle, { flex: 1 }]}>Bonus Credits</Text>
-            <View style={styles.joinCreatePill}>
-              <Text style={styles.joinCreateText}>
-                {bonusVideo.done ? "Done Today" : `+${AD_REWARD_DISPLAY.credits} Watch`}
-              </Text>
-              {!bonusVideo.done ? <MaterialCommunityIcons name="chevron-right" size={14} color={t.muted} /> : null}
+            <GlassSheen
+              id="bonus"
+              color="#A855F7"
+              highlight="#F3E8FF"
+              rim="rgba(216, 180, 254, 0.80)"
+              intensity={0.56}
+              highlightOpacity={0.28}
+              cx="50%"
+              cy="4%"
+            />
+            <View style={styles.bonusIconWrap}>
+              <BonusCoinIcon size={34} active={focused && attention === "bonus"} />
+            </View>
+            <View style={{ flex: 1, gap: 7 }}>
+              <View style={{ gap: 1 }}>
+                <Text style={styles.bonusKicker} numberOfLines={1}>
+                  {bonusVideo.done ? "Daily bonus · done today" : `Daily bonus · ${bonusVideo.left} left`}
+                </Text>
+                <Text style={styles.bonusTitle} numberOfLines={1}>
+                  Bonus Credits
+                </Text>
+              </View>
+              <View style={styles.bonusBottomRow}>
+                <View style={styles.bonusPipsRow}>
+                  {Array.from({ length: AD_REWARD_DISPLAY.dailyLimit }, (_, i) => (
+                    <View
+                      key={i}
+                      style={[
+                        styles.bonusPip,
+                        { backgroundColor: i < bonusVideo.left ? (t.dark ? "#D8B4FE" : "#9333EA") : t.track },
+                      ]}
+                    />
+                  ))}
+                </View>
+                {bonusVideo.done ? (
+                  <View style={[styles.bonusCtaPill, styles.bonusCtaPillDone]}>
+                    <Text style={[styles.bonusCtaText, styles.bonusCtaTextDone]}>Done Today</Text>
+                  </View>
+                ) : (
+                  <LinearGradient
+                    colors={["#9333EA", "#A855F7", "#C026D3"]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.bonusCtaPill}
+                  >
+                    {focused && attention === "bonus" ? <Shimmer intensity={0.44} every={2800} sweep={850} /> : null}
+                    <Text style={styles.bonusCtaText} numberOfLines={1}>
+                      {bonusVideo.crediting ? "Adding…" : `+${AD_REWARD_DISPLAY.credits} Watch`}
+                    </Text>
+                    {!bonusVideo.crediting ? <MaterialCommunityIcons name="chevron-right" size={14} color="#FFFFFF" /> : null}
+                  </LinearGradient>
+                )}
+              </View>
             </View>
           </Pressable>
           </TourTarget>
+
+          {/* Streak + Weekly Recap: one card, two halves */}
+          <View style={[styles.comboTile, t.tile("slate")]}>
+            <TourTarget id="home.streak" style={styles.comboHalfWrap}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${streakCount}-day streak. Open Prize Vault`}
+                onPress={() => {
+                  buzz.tick();
+                  openVault("boxes");
+                }}
+                style={({ pressed }) => [styles.comboHalf, { opacity: pressed ? 0.8 : 1 }]}
+              >
+                <Text style={[styles.weeklyLabel, styles.comboLabel]}>Streak</Text>
+                <Text style={[styles.streakTileTitle, styles.comboValue]} numberOfLines={1}>
+                  {streakCount > 0 ? `${streakCount} days 🔥` : "Start one 🔥"}
+                </Text>
+                <View style={styles.pipsRow}>
+                  {Array.from({ length: STREAK_BONUS_MAX_DAYS }, (_, i) => (
+                    <View key={i} style={[styles.pip, { backgroundColor: i < streakDays ? "#F5B82E" : t.track }]} />
+                  ))}
+                </View>
+                <Text style={[styles.weeklyFoot, styles.comboFoot]} numberOfLines={1}>
+                  Box bonus +{Math.max(1, streakDays) * STREAK_BONUS_PER_DAY.bronze}/+{Math.max(1, streakDays) * STREAK_BONUS_PER_DAY.silver}/+{Math.max(1, streakDays) * STREAK_BONUS_PER_DAY.gold}
+                </Text>
+              </Pressable>
+            </TourTarget>
+
+            <View style={[styles.comboDivider, { backgroundColor: t.track }]} />
+
+            <TourTarget id="home.recap" style={styles.comboHalfWrap}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Weekly recap. Open settled bets"
+                onPress={() => {
+                  buzz.tick();
+                  router.push({ pathname: "/bets", params: { tab: "settled" } });
+                }}
+                style={({ pressed }) => [styles.comboHalf, { opacity: pressed ? 0.8 : 1 }]}
+              >
+                <Text style={[styles.weeklyLabel, styles.comboLabel]}>This week</Text>
+                <Text
+                  style={[styles.weeklyNet, styles.comboValue, { color: weekly.net >= 0 ? t.positive : t.negative }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.7}
+                  maxFontSizeMultiplier={1.2}
+                >
+                  {weekly.net >= 0 ? `+${weekly.net.toLocaleString()}` : weekly.net.toLocaleString()}
+                </Text>
+                <Text style={[styles.weeklyFoot, styles.comboFoot]} numberOfLines={1}>
+                  {weekly.w}W – {weekly.l}L
+                  {weekly.best > 0 ? (
+                    <>
+                      {" · Best "}
+                      <Text style={styles.weeklyBestHit}>+{weekly.best.toLocaleString()}</Text>
+                    </>
+                  ) : null}
+                </Text>
+              </Pressable>
+            </TourTarget>
+          </View>
 
           {/* Crew section — hidden completely when empty */}
           {hasCrew ? (
@@ -1321,10 +1408,10 @@ const styles = StyleSheet.create({
   // Minimalist 2026 top bar
   topBar: { flex: 1, flexDirection: "row", alignItems: "center", gap: 9 },
   levelRing: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
-  levelRingNum: { color: "#2FE38A", fontSize: 15, fontFamily: "Inter_800ExtraBold", fontVariant: ["tabular-nums"] },
+  levelRingNum: { color: "#2FE38A", fontSize: 16, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
   identityWrap: { flex: 1, minWidth: 64 },
   name: { fontSize: 16, lineHeight: 19, fontFamily: "Inter_700Bold", letterSpacing: -0.3 },
-  subHandle: { fontSize: 12, fontFamily: "Inter_500Medium", marginTop: 1 },
+  subHandle: { fontSize: 13, fontFamily: "Inter_500Medium", marginTop: 1 },
   onScene: { textShadowColor: "rgba(0,0,0,0.55)", textShadowRadius: 8, textShadowOffset: { width: 0, height: 1 } },
   glassCircle: {
     width: 40,
@@ -1340,7 +1427,7 @@ const styles = StyleSheet.create({
 
   // Bento Grid
   bentoSection: { gap: 10, marginTop: -24 },
-  kicker: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 1.1, paddingLeft: 2 },
+  kicker: { fontSize: 13, fontFamily: "Inter_700Bold", letterSpacing: 1.1, paddingLeft: 2 },
   spotlightCard: {
     borderRadius: 20,
     borderWidth: 1,
@@ -1351,10 +1438,10 @@ const styles = StyleSheet.create({
   },
   spotlightRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   liveKickerRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 2 },
-  liveSpotMeta: { color: "rgba(241, 245, 249, 0.92)", fontSize: 12.5, fontFamily: "Inter_600SemiBold", letterSpacing: 0.5 },
-  liveSpotTag: { color: "#FF5C70", fontFamily: "Inter_800ExtraBold" },
+  liveSpotMeta: { color: "rgba(241, 245, 249, 0.92)", fontSize: 13, fontFamily: "Inter_700Bold", letterSpacing: 0.5 },
+  liveSpotTag: { color: "#FF5C70", fontFamily: "Inter_700Bold" },
   liveFlashSubRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 1 },
-  liveFlashSub: { color: "rgba(255, 228, 232, 0.9)", fontSize: 12.5, fontFamily: "Inter_500Medium" },
+  liveFlashSub: { color: "rgba(255, 228, 232, 0.9)", fontSize: 13, fontFamily: "Inter_500Medium" },
   betLivePill: {
     flexDirection: "row",
     alignItems: "center",
@@ -1364,12 +1451,12 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: "#FF4D63",
   },
-  betLiveText: { color: "#1A070A", fontSize: 14, fontFamily: "Inter_800ExtraBold" },
+  betLiveText: { color: "#1A070A", fontSize: 14, fontFamily: "Inter_700Bold" },
   liveScoreRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  liveMatchup: { color: "rgba(255,255,255,0.7)", fontSize: 12.5, fontFamily: "Inter_600SemiBold" },
+  liveMatchup: { color: "rgba(255,255,255,0.7)", fontSize: 13, fontFamily: "Inter_700Bold" },
   liveTopRow: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
   sportTag: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
-  sportTagText: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 0.7 },
+  sportTagText: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.7 },
   livePill: {
     flexDirection: "row",
     alignItems: "center",
@@ -1381,12 +1468,12 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(47, 227, 138, 0.16)",
   },
   liveDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: "#FF4D63" },
-  livePillText: { color: "#A7F3D0", fontSize: 12.5, fontFamily: "Inter_700Bold", letterSpacing: 0.3 },
+  livePillText: { color: "#A7F3D0", fontSize: 13, fontFamily: "Inter_700Bold", letterSpacing: 0.3 },
   upNextMeta: { flexDirection: "row", alignItems: "center", gap: 6 },
-  upNextMetaText: { color: "rgba(226,242,240,0.9)", fontSize: 13.5, fontFamily: "Inter_600SemiBold", letterSpacing: 0.7 },
-  spotlightTitle: { fontSize: 28, lineHeight: 32, fontFamily: "Inter_800ExtraBold", letterSpacing: -0.7 },
-  spotlightScore: { color: "rgba(255,255,255,0.86)", fontSize: 15, fontFamily: "Inter_600SemiBold", fontVariant: ["tabular-nums"] },
-  scoreStrong: { color: "#FFFFFF", fontFamily: "Inter_800ExtraBold" },
+  upNextMetaText: { color: "rgba(226,242,240,0.9)", fontSize: 13, fontFamily: "Inter_700Bold" },
+  spotlightTitle: { fontSize: 28, lineHeight: 32, fontFamily: "Inter_900Black", letterSpacing: -0.7 },
+  spotlightScore: { color: "rgba(255,255,255,0.86)", fontSize: 16, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
+  scoreStrong: { color: "#FFFFFF", fontFamily: "Inter_700Bold" },
   payoutPill: {
     paddingHorizontal: 15,
     paddingVertical: 9,
@@ -1395,7 +1482,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(226, 232, 240, 0.30)",
   },
-  payoutText: { color: "#FFFFFF", fontSize: 17, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
+  payoutText: { color: "#FFFFFF", fontSize: 16, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
   oddsRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   oddsPill: {
     paddingHorizontal: 13,
@@ -1407,8 +1494,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     minWidth: 62,
   },
-  oddsTeam: { color: "rgba(241, 245, 249, 0.90)", fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  oddsVal: { color: "#FFFFFF", fontSize: 15.5, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"], marginTop: 2 },
+  oddsTeam: { color: "rgba(241, 245, 249, 0.90)", fontSize: 13, fontFamily: "Inter_700Bold" },
+  oddsVal: { color: "#FFFFFF", fontSize: 16, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"], marginTop: 2 },
 
   topRimSheen: { position: "absolute", top: 0, left: 16, right: 16, height: 1.5 },
   nextStepCard: {
@@ -1433,9 +1520,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(250, 212, 110, 0.34)",
   },
-  nextStepKicker: { color: "#F5C451", fontSize: 11.5, fontFamily: "Inter_800ExtraBold", letterSpacing: 1.1 },
-  nextStepTitle: { color: "#FCE3A1", fontSize: 14.5, fontFamily: "Inter_800ExtraBold", letterSpacing: -0.2 },
-  nextStepSub: { color: "rgba(255, 238, 206, 0.9)", fontSize: 12.5, fontFamily: "Inter_500Medium" },
+  nextStepKicker: { color: PREMIUM.gold, fontSize: 13, fontFamily: "Inter_700Bold", letterSpacing: 1.1 },
+  nextStepTitle: { color: "#FCE3A1", fontSize: 14, fontFamily: "Inter_700Bold", letterSpacing: -0.2 },
+  nextStepSub: { color: "rgba(255, 238, 206, 0.9)", fontSize: 13, fontFamily: "Inter_500Medium" },
   freeBetStrip: {
     flexDirection: "row",
     alignItems: "center",
@@ -1458,8 +1545,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(250, 212, 110, 0.36)",
   },
-  freeBetTitle: { color: "#FFFFFF", fontSize: 14.5, fontFamily: "Inter_800ExtraBold", letterSpacing: -0.2 },
-  freeBetSub: { color: "rgba(255, 238, 206, 0.9)", fontSize: 12.5, fontFamily: "Inter_500Medium" },
+  freeBetTitle: { color: "#FFFFFF", fontSize: 14, fontFamily: "Inter_700Bold", letterSpacing: -0.2 },
+  freeBetSub: { color: "rgba(255, 238, 206, 0.9)", fontSize: 13, fontFamily: "Inter_500Medium" },
   freeBetPill: {
     flexDirection: "row",
     alignItems: "center",
@@ -1467,14 +1554,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6.5,
     borderRadius: 999,
-    backgroundColor: "#F5C451",
+    backgroundColor: PREMIUM.gold,
+    overflow: "hidden",
   },
-  freeBetPillText: { color: "#141006", fontSize: 13, fontFamily: "Inter_800ExtraBold" },
+  freeBetPillText: { color: PREMIUM.ink, fontSize: 13, fontFamily: "Inter_700Bold" },
   equalCol: { flex: 1, minWidth: 0 },
+  comboTile: { flexDirection: "row", alignItems: "stretch", borderRadius: 20, borderWidth: 1, overflow: "hidden" },
+  comboHalfWrap: { flex: 1, minWidth: 0, flexDirection: "row" },
+  comboHalf: { flex: 1, minWidth: 0, paddingHorizontal: 14, paddingVertical: 12, gap: 5 },
+  comboDivider: { width: StyleSheet.hairlineWidth, marginVertical: 12 },
+  comboLabel: { fontSize: 13 },
+  comboValue: { fontSize: 22, lineHeight: 26, letterSpacing: -0.5 },
+  comboFoot: { fontSize: 12 },
   bentoPair: { flexDirection: "row", gap: 10, alignItems: "stretch" },
   bentoTile: {
     width: "100%",
-    minHeight: 110,
+    minHeight: 84,
     flexGrow: 1,
     borderRadius: 18,
     borderWidth: 1,
@@ -1494,20 +1589,20 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   tileHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 22 },
-  tileLabel: { color: "rgba(226,238,255,0.88)", fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  vaultLabel: { color: "#E6C98C", fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  tileLabel: { color: "rgba(226,238,255,0.88)", fontSize: 13, fontFamily: "Inter_700Bold" },
+  vaultLabel: { color: "#E6C98C", fontSize: 13, fontFamily: "Inter_700Bold" },
   vaultActiveRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6 },
-  vaultBigGold: { color: "#FCE3A1", fontSize: 25, lineHeight: 28, fontFamily: "Inter_800ExtraBold", letterSpacing: -0.6, fontVariant: ["tabular-nums"], flexShrink: 1 },
-  claimPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: "#F5C451" },
-  claimPillText: { color: "#141006", fontSize: 12.5, fontFamily: "Inter_800ExtraBold" },
+  vaultBigGold: { color: "#FCE3A1", fontSize: 22, lineHeight: 26, fontFamily: "Inter_900Black", letterSpacing: -0.6, fontVariant: ["tabular-nums"], flexShrink: 1 },
+  claimPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: PREMIUM.gold, overflow: "hidden" },
+  claimPillText: { color: PREMIUM.ink, fontSize: 13, fontFamily: "Inter_700Bold" },
   miniTrack: { height: 4, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.16)", overflow: "hidden" },
   miniFill: { height: 4, borderRadius: 2 },
-  vaultFoot: { color: "rgba(255, 238, 206, 0.9)", fontSize: 12, fontFamily: "Inter_500Medium" },
+  vaultFoot: { color: "rgba(255, 238, 206, 0.9)", fontSize: 13, fontFamily: "Inter_500Medium" },
 
   actionMainRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6 },
-  actionBig: { color: "#FFFFFF", fontSize: 25, lineHeight: 28, fontFamily: "Inter_800ExtraBold", letterSpacing: -0.6, fontVariant: ["tabular-nums"], flexShrink: 1 },
-  netMini: { fontSize: 12, fontFamily: "Inter_600SemiBold", fontVariant: ["tabular-nums"] },
-  tileFoot: { color: "rgba(214, 226, 244, 0.88)", fontSize: 12, fontFamily: "Inter_500Medium", fontVariant: ["tabular-nums"] },
+  actionBig: { color: "#FFFFFF", fontSize: 22, lineHeight: 26, fontFamily: "Inter_900Black", letterSpacing: -0.6, fontVariant: ["tabular-nums"], flexShrink: 1 },
+  netMini: { fontSize: 13, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
+  tileFoot: { color: "rgba(214, 226, 244, 0.88)", fontSize: 13, fontFamily: "Inter_500Medium", fontVariant: ["tabular-nums"] },
 
   leagueStrip: {
     flexDirection: "row",
@@ -1525,10 +1620,10 @@ const styles = StyleSheet.create({
   stripEmoji: { fontSize: 16 },
   avatarStack: { flexDirection: "row", alignItems: "center" },
   miniAvatar: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
-  leagueStripTitle: { color: "#FFFFFF", fontSize: 14, fontFamily: "Inter_600SemiBold" },
-  leagueStripSub: { color: "rgba(255,255,255,0.84)", fontSize: 12, fontFamily: "Inter_500Medium" },
+  leagueStripTitle: { color: "#FFFFFF", fontSize: 14, fontFamily: "Inter_700Bold" },
+  leagueStripSub: { color: "rgba(255,255,255,0.84)", fontSize: 13, fontFamily: "Inter_500Medium" },
   leagueStripRight: { flexDirection: "row", alignItems: "center", gap: 3 },
-  leagueDays: { color: "rgba(255,255,255,0.86)", fontSize: 12, fontFamily: "Inter_600SemiBold", fontVariant: ["tabular-nums"] },
+  leagueDays: { color: "rgba(255,255,255,0.86)", fontSize: 13, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
   joinCreatePill: {
     flexDirection: "row",
     alignItems: "center",
@@ -1540,22 +1635,87 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.18)",
   },
-  joinCreateText: { color: "#FFFFFF", fontSize: 12.5, fontFamily: "Inter_600SemiBold" },
+  joinCreateText: { color: "#FFFFFF", fontSize: 13, fontFamily: "Inter_700Bold" },
+
+  // Electric Violet Bonus Credits Card
+  bonusCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 13,
+    borderRadius: 20,
+    borderWidth: 1.25,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    overflow: "hidden",
+  },
+  bonusIconWrap: {
+    width: 52,
+    height: 52,
+    borderRadius: 15,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(168, 85, 247, 0.22)",
+    borderWidth: 1,
+    borderColor: "rgba(216, 180, 254, 0.42)",
+  },
+  bonusKicker: {
+    color: "#D8B4FE",
+    fontSize: 12,
+    fontFamily: "Inter_700Bold",
+    letterSpacing: 0,
+    fontVariant: ["tabular-nums"],
+  },
+  bonusTitle: {
+    color: "#FFFFFF",
+    fontSize: 18,
+    lineHeight: 22,
+    fontFamily: "Inter_900Black",
+    letterSpacing: -0.3,
+  },
+  bonusBottomRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  bonusPipsRow: { flexDirection: "row", alignItems: "center", gap: 5 },
+  bonusPip: { width: 13, height: 5, borderRadius: 999 },
+  bonusCtaPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    paddingHorizontal: 12,
+    paddingVertical: 6.5,
+    borderRadius: 999,
+    overflow: "hidden",
+  },
+  bonusCtaPillDone: {
+    backgroundColor: "rgba(255, 255, 255, 0.10)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.18)",
+  },
+  bonusCtaText: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontFamily: "Inter_700Bold",
+    fontVariant: ["tabular-nums"],
+  },
+  bonusCtaTextDone: { color: "rgba(226, 232, 240, 0.72)" },
 
   // Below-the-fold Streak & Weekly Recap Bento
-  streakTileTitle: { color: "#F7E4C8", fontSize: 17, lineHeight: 20, fontFamily: "Inter_600SemiBold", letterSpacing: -0.3 },
+  streakTileTitle: { color: "#F7E4C8", fontSize: 16, lineHeight: 20, fontFamily: "Inter_700Bold", letterSpacing: -0.3 },
   pipsRow: { flexDirection: "row", gap: 4 },
   pip: { width: 6.5, height: 11, borderRadius: 3.5 },
-  streakBonusFoot: { color: "rgba(245, 224, 198, 0.9)", fontSize: 12, lineHeight: 15.5, fontFamily: "Inter_500Medium", fontVariant: ["tabular-nums"] },
-  weeklyLabel: { color: "rgba(232, 245, 240, 0.90)", fontSize: 15, fontFamily: "Inter_500Medium" },
+  streakBonusFoot: { color: "rgba(245, 224, 198, 0.9)", fontSize: 13, lineHeight: 16.5, fontFamily: "Inter_500Medium", fontVariant: ["tabular-nums"] },
+  weeklyLabel: { color: "rgba(232, 245, 240, 0.90)", fontSize: 16, fontFamily: "Inter_500Medium" },
   weeklyNet: { fontSize: 40, lineHeight: 44, fontFamily: "Inter_700Bold", letterSpacing: -1.4, fontVariant: ["tabular-nums"] },
-  weeklyFoot: { color: "rgba(220, 234, 230, 0.88)", fontSize: 12.5, fontFamily: "Inter_500Medium", fontVariant: ["tabular-nums"] },
-  weeklyBestHit: { color: "#4ADE80", fontFamily: "Inter_600SemiBold" },
+  weeklyFoot: { color: "rgba(220, 234, 230, 0.88)", fontSize: 13, fontFamily: "Inter_500Medium", fontVariant: ["tabular-nums"] },
+  weeklyBestHit: { color: "#4ADE80", fontFamily: "Inter_700Bold" },
 
   // Crew & Prize Vault Sheet
   rowCard: { flexDirection: "row", alignItems: "center", gap: 12 },
-  rowTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
-  rowSub: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  rowTitle: { fontSize: 14, fontFamily: "Inter_700Bold" },
+  rowSub: { fontSize: 13, fontFamily: "Inter_500Medium" },
   vaultSheet: { padding: 16, gap: 14, paddingBottom: 32 },
   vaultSheetTitle: { fontSize: 22, fontFamily: "Inter_900Black", letterSpacing: -0.5 },
 });

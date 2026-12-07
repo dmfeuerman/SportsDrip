@@ -43,12 +43,14 @@ export default function SideOfferChatCard({ offerId, uid, now }: { offerId: stri
   const pot = (offer.stake * 2).toLocaleString();
 
   const run = async (fn: () => Promise<unknown>) => {
+    // Feedback on tap; the card updates when the server writes the offer.
+    haptic.success();
     setBusy(true);
     setErr(null);
     try {
       await fn();
-      haptic.success();
     } catch (e) {
+      haptic.error();
       setErr(api.friendlyError(e));
     } finally {
       setBusy(false);
@@ -91,5 +93,5 @@ const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: 14, padding: 12, gap: 8, marginTop: 6 },
   row: { flexDirection: "row", alignItems: "center", gap: 6 },
   title: { fontSize: 14, fontFamily: "Inter_700Bold" },
-  body: { fontSize: 13, lineHeight: 18, fontFamily: "Inter_400Regular" },
+  body: { fontSize: 13, lineHeight: 18, fontFamily: "Inter_500Medium" },
 });

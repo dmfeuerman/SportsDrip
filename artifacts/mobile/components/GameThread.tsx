@@ -113,11 +113,11 @@ export default function GameThread({ gameId }: { gameId: string }) {
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: 16, padding: 14, gap: 8 },
   head: { flexDirection: "row", alignItems: "center", gap: 6 },
-  title: { fontSize: 15, fontFamily: "Inter_800ExtraBold" },
+  title: { fontSize: 16, fontFamily: "Inter_700Bold" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   chip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, borderWidth: 1, maxWidth: 160 },
-  meta: { fontSize: 12, fontFamily: "Inter_500Medium" },
-  msg: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 19 },
+  meta: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  msg: { fontSize: 14, fontFamily: "Inter_500Medium", lineHeight: 19 },
   inputRow: { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 },
-  input: { flex: 1, fontSize: 14, fontFamily: "Inter_400Regular", padding: 0 },
+  input: { flex: 1, fontSize: 14, fontFamily: "Inter_500Medium", padding: 0 },
 });

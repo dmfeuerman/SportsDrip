@@ -20,7 +20,8 @@ import { useBreathe } from "@/hooks/useMotion";
 import { haptic } from "@/lib/motion";
 
 /** How long the box rattles before it bursts open (the claim runs underneath). */
-export const CHARGE_MS = 1300;
+/** Short rattle: the wheel starts spinning right after, while the server picks the prize. */
+export const CHARGE_MS = 450;
 
 interface Props {
   display: BoxDisplay;
@@ -225,12 +226,12 @@ const styles = StyleSheet.create({
   iconWrap: { width: 68, height: 68, borderRadius: 20, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
   emoji: { fontSize: 32 },
   tier: { fontSize: 13, fontFamily: "Inter_700Bold" },
-  range: { fontSize: 11, fontFamily: "Inter_500Medium", textAlign: "center" },
-  wait: { fontSize: 11, fontFamily: "Inter_400Regular" },
+  range: { fontSize: 12, fontFamily: "Inter_500Medium", textAlign: "center" },
+  wait: { fontSize: 12, fontFamily: "Inter_500Medium" },
   bonus: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: "rgba(255,122,26,0.18)", borderWidth: 1, borderColor: "#FF7A1A" },
-  bonusText: { fontSize: 11, fontFamily: "Inter_800ExtraBold", color: "#FF7A1A" },
+  bonusText: { fontSize: 12, fontFamily: "Inter_700Bold", color: "#FF7A1A" },
   timer: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, borderWidth: 1 },
-  timerText: { fontSize: 11, fontFamily: "Inter_700Bold" },
+  timerText: { fontSize: 12, fontFamily: "Inter_700Bold" },
   action: { width: "100%", paddingVertical: 10, borderRadius: 12, borderWidth: 1.5, alignItems: "center", marginTop: "auto", overflow: "hidden" },
-  actionText: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.4 },
+  actionText: { fontSize: 13, fontFamily: "Inter_700Bold", letterSpacing: 0.4 },
 });

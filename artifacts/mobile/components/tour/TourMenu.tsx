@@ -117,9 +117,9 @@ const styles = StyleSheet.create({
   sheet: { borderRadius: 22, borderWidth: 1, padding: 18, gap: 14, maxHeight: "85%", width: "100%", maxWidth: 520, alignSelf: "center" },
   head: { flexDirection: "row", alignItems: "center", gap: 10 },
   title: { fontSize: 22, fontFamily: "Inter_900Black" },
-  sub: { fontSize: 13, fontFamily: "Inter_400Regular", marginTop: 2 },
+  sub: { fontSize: 13, fontFamily: "Inter_500Medium", marginTop: 2 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, borderWidth: 1 },
   icon: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  rowTitle: { fontSize: 15, fontFamily: "Inter_700Bold" },
-  rowSub: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 2 },
+  rowTitle: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  rowSub: { fontSize: 13, fontFamily: "Inter_500Medium", marginTop: 2 },
 });

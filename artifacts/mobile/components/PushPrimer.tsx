@@ -37,5 +37,5 @@ const styles = StyleSheet.create({
   card: { width: "100%", maxWidth: 340, borderRadius: 22, borderWidth: 1, padding: 22, gap: 12, alignItems: "center" },
   icon: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center" },
   title: { fontSize: 20, fontFamily: "Inter_900Black", textAlign: "center" },
-  body: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 20 },
+  body: { fontSize: 14, fontFamily: "Inter_500Medium", textAlign: "center", lineHeight: 20 },
 });

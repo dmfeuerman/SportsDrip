@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 4 },
   title: { fontSize: 18, fontWeight: "700" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
-  teams: { fontSize: 15, fontWeight: "700" },
-  sub: { fontSize: 12 },
+  teams: { fontSize: 16, fontWeight: "700" },
+  sub: { fontSize: 13 },
   mins: { fontSize: 13, fontWeight: "700" },
 });

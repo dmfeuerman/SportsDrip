@@ -7,6 +7,7 @@ import { collection, doc, getDocs, onSnapshot, query, where } from "firebase/fir
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
+import PeriodicSpin from "@/components/fx/PeriodicSpin";
 import PressableScale from "@/components/fx/PressableScale";
 import { TourTarget } from "@/components/tour/TourTarget";
 import { tourEvent } from "@/lib/tour/store";
@@ -45,6 +46,7 @@ const SPORT_SHORT_LABEL: Record<Sport, string> = {
 };
 import { weekDays, weekGrid, weekRecord, type DailyResult } from "@/lib/streakGrid";
 
+import { PREMIUM } from "@/constants/colors";
 interface Team {
   abbreviation: string;
   name?: string;
@@ -318,7 +320,9 @@ export default function DailyPickCard({ onLeave }: { onLeave?: () => void } = {}
     return (
       <LiquidGlass variant="card" radius={24} borderColor="rgba(245, 196, 81, 0.45)" contentStyle={styles.ticket}>
         <View style={styles.head}>
-          <MaterialCommunityIcons name="ticket-confirmation" size={20} color="#F5C451" />
+          <PeriodicSpin>
+            <MaterialCommunityIcons name="ticket-confirmation" size={20} color={PREMIUM.gold} />
+          </PeriodicSpin>
           <Text style={styles.title}>DAILY FREE BET</Text>
           <View style={styles.freePill}>
             <Text style={styles.freePillText}>{freeStake.toLocaleString()} FREE</Text>
@@ -345,7 +349,7 @@ export default function DailyPickCard({ onLeave }: { onLeave?: () => void } = {}
           <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
             <Defs>
               <RadialGradient id="vip_gold" cx="50%" cy="6%" rx="78%" ry="60%">
-                <Stop offset="0" stopColor="#F5C451" stopOpacity="0.28" />
+                <Stop offset="0" stopColor={PREMIUM.gold} stopOpacity="0.28" />
                 <Stop offset="0.52" stopColor="#EAB308" stopOpacity="0.10" />
                 <Stop offset="1" stopColor="#EAB308" stopOpacity="0" />
               </RadialGradient>
@@ -367,7 +371,9 @@ export default function DailyPickCard({ onLeave }: { onLeave?: () => void } = {}
         {/* Header Row: Ticket icon + DAILY FREE BET | Glowing Gold Free Stake Pill */}
         <Pressable accessibilityRole="button" accessibilityLabel="Free bet details" onPress={() => setDetails(true)} style={{ gap: 6 }}>
           <View style={styles.head}>
-            <MaterialCommunityIcons name="ticket-confirmation" size={20} color="#F5C451" />
+            <PeriodicSpin>
+              <MaterialCommunityIcons name="ticket-confirmation" size={20} color={PREMIUM.gold} />
+            </PeriodicSpin>
             <Text style={styles.title} numberOfLines={1}>DAILY FREE BET</Text>
             <View style={styles.freePill}>
               <Text style={styles.freePillText} numberOfLines={1}>
@@ -436,14 +442,14 @@ export default function DailyPickCard({ onLeave }: { onLeave?: () => void } = {}
                       <MaterialCommunityIcons
                         name={iconName as never}
                         size={20}
-                        color={selected ? "#F5C451" : available ? "#F8FAFC" : "rgba(148, 163, 184, 0.55)"}
+                        color={selected ? PREMIUM.gold : available ? "#F8FAFC" : "rgba(148, 163, 184, 0.55)"}
                       />
                       <View
                         style={[
                           styles.sportDot,
                           {
                             backgroundColor: selected
-                              ? "#F5C451"
+                              ? PREMIUM.gold
                               : available
                                 ? c.positive
                                 : "rgba(148, 163, 184, 0.35)",
@@ -480,7 +486,7 @@ export default function DailyPickCard({ onLeave }: { onLeave?: () => void } = {}
               const ch: Choice = { market: "ml", selection: sd };
               const on = same(current, ch);
               const isBet = onPlacedGame && same(placedChoice, ch);
-              const tint = t.color || "#F5C451";
+              const tint = t.color || PREMIUM.gold;
               return (
                 <TourTarget key={sd} id={`vault.freeBet.${sd}`} style={{ flex: 1 }}>
                 <PressableScale
@@ -557,9 +563,9 @@ export default function DailyPickCard({ onLeave }: { onLeave?: () => void } = {}
                     <MaterialCommunityIcons
                       name={pillIcon as never}
                       size={13}
-                      color={on ? "#141006" : "rgba(245, 196, 81, 0.85)"}
+                      color={on ? PREMIUM.ink : "rgba(245, 196, 81, 0.85)"}
                     />
-                    <Text style={[styles.chipText, { color: on ? "#141006" : "rgba(226, 232, 240, 0.72)" }]}>
+                    <Text style={[styles.chipText, { color: on ? PREMIUM.ink : "rgba(226, 232, 240, 0.72)" }]}>
                       {g.awayTeam.abbreviation} @ {g.homeTeam.abbreviation}
                     </Text>
                   </Pressable>
@@ -587,7 +593,7 @@ export default function DailyPickCard({ onLeave }: { onLeave?: () => void } = {}
             style={[
               styles.goldBtn,
               {
-                backgroundColor: ctaEnabled ? "#F5C451" : "rgba(255, 255, 255, 0.10)",
+                backgroundColor: ctaEnabled ? PREMIUM.gold : "rgba(255, 255, 255, 0.10)",
                 opacity: ctaEnabled ? 1 : 0.65,
               },
             ]}
@@ -596,12 +602,12 @@ export default function DailyPickCard({ onLeave }: { onLeave?: () => void } = {}
             <MaterialCommunityIcons
               name={placed ? (showAction || canSwitch || (placed.startsAt && placed.startsAt > now) ? "swap-horizontal" : "lock") : "lock"}
               size={16}
-              color={ctaEnabled ? "#141006" : "rgba(255, 255, 255, 0.65)"}
+              color={ctaEnabled ? PREMIUM.ink : "rgba(255, 255, 255, 0.65)"}
             />
             <Text
               style={[
                 styles.goldBtnText,
-                { color: ctaEnabled ? "#141006" : "rgba(255, 255, 255, 0.65)" },
+                { color: ctaEnabled ? PREMIUM.ink : "rgba(255, 255, 255, 0.65)" },
               ]}
               numberOfLines={1}
               adjustsFontSizeToFit
@@ -636,7 +642,7 @@ export default function DailyPickCard({ onLeave }: { onLeave?: () => void } = {}
       </LiquidGlass>
 
       {/* Details Sheet: Moneyline / Spread / Total */}
-      <KeyboardSheet visible={details} onClose={() => setDetails(false)} maxHeight="80%" glowColor="#F5C451">
+      <KeyboardSheet visible={details} onClose={() => setDetails(false)} maxHeight="80%" glowColor={PREMIUM.gold}>
         <View style={styles.sheet} {...swipe}>
           {open && sportOptions.length > 1 ? (
             <View style={styles.pager}>
@@ -652,7 +658,7 @@ export default function DailyPickCard({ onLeave }: { onLeave?: () => void } = {}
             </View>
           ) : null}
           <View style={styles.head}>
-            <MaterialCommunityIcons name={sportIcon as never} size={20} color="#F5C451" />
+            <MaterialCommunityIcons name={sportIcon as never} size={20} color={PREMIUM.gold} />
             <Text style={[styles.sheetTitle, { color: c.foreground, flex: 1 }]}>
               {game ? `${game.awayTeam.abbreviation} @ ${game.homeTeam.abbreviation}` : "Daily Free Bet"}
             </Text>
@@ -660,7 +666,7 @@ export default function DailyPickCard({ onLeave }: { onLeave?: () => void } = {}
           </View>
           {placed ? (
             <View style={[styles.placed, { borderColor: "rgba(245, 196, 81, 0.55)", backgroundColor: "rgba(245, 196, 81, 0.10)" }]}>
-              <MaterialCommunityIcons name="lock" size={18} color="#F5C451" />
+              <MaterialCommunityIcons name="lock" size={18} color={PREMIUM.gold} />
               <View style={{ flex: 1 }}>
                 <Text style={[styles.placedTitle, { color: c.foreground }]} numberOfLines={1}>
                   {placed.label} vs {placed.opponentAbbr}
@@ -695,9 +701,9 @@ export default function DailyPickCard({ onLeave }: { onLeave?: () => void } = {}
                           accessibilityRole="button"
                           accessibilityState={{ selected: on }}
                           onPress={() => pick(ch)}
-                          style={[styles.option, { borderColor: on ? "#F5C451" : "rgba(255, 255, 255, 0.14)", borderWidth: on ? 2 : 1, backgroundColor: on ? "rgba(245, 196, 81, 0.20)" : "rgba(255, 255, 255, 0.06)" }]}
+                          style={[styles.option, { borderColor: on ? PREMIUM.gold : "rgba(255, 255, 255, 0.14)", borderWidth: on ? 2 : 1, backgroundColor: on ? "rgba(245, 196, 81, 0.20)" : "rgba(255, 255, 255, 0.06)" }]}
                         >
-                          <Text style={[styles.optionLabel, { color: on ? "#FCE092" : c.foreground }]} numberOfLines={1}>
+                          <Text style={[styles.optionLabel, { color: on ? PREMIUM.goldLight : c.foreground }]} numberOfLines={1}>
                             {on ? "✓ " : ""}{q.label} {isBet ? "🔒" : ""}
                           </Text>
                           <Text style={[styles.sub, { color: on ? "#FFFFFF" : c.mutedForeground }]}>
@@ -716,11 +722,11 @@ export default function DailyPickCard({ onLeave }: { onLeave?: () => void } = {}
                   onPress={() => void lockIn()}
                   accessibilityRole="button"
                   accessibilityLabel={actionLabel}
-                  style={[styles.goldBtn, { backgroundColor: current ? "#F5C451" : "rgba(255, 255, 255, 0.10)", opacity: current ? 1 : 0.65 }]}
+                  style={[styles.goldBtn, { backgroundColor: current ? PREMIUM.gold : "rgba(255, 255, 255, 0.10)", opacity: current ? 1 : 0.65 }]}
                 >
                   {current ? <Shimmer intensity={0.4} every={2200} /> : null}
-                  <MaterialCommunityIcons name={placed ? "swap-horizontal" : "lock"} size={16} color={current ? "#141006" : "rgba(255, 255, 255, 0.65)"} />
-                  <Text style={[styles.goldBtnText, { color: current ? "#141006" : "rgba(255, 255, 255, 0.65)" }]} numberOfLines={1} adjustsFontSizeToFit>
+                  <MaterialCommunityIcons name={placed ? "swap-horizontal" : "lock"} size={16} color={current ? PREMIUM.ink : "rgba(255, 255, 255, 0.65)"} />
+                  <Text style={[styles.goldBtnText, { color: current ? PREMIUM.ink : "rgba(255, 255, 255, 0.65)" }]} numberOfLines={1} adjustsFontSizeToFit>
                     {actionLabel}
                   </Text>
                 </PressableScale>
@@ -785,19 +791,19 @@ const styles = StyleSheet.create({
   notchRight: { right: -9 },
 
   head: { flexDirection: "row", alignItems: "center", gap: 7 },
-  title: { color: "#FFFFFF", fontSize: 15, fontFamily: "Inter_900Black", letterSpacing: 0.4, flex: 1 },
+  title: { color: "#FFFFFF", fontSize: 16, fontFamily: "Inter_900Black", letterSpacing: 0.4, flex: 1 },
   sheetTitle: { fontSize: 18, fontFamily: "Inter_900Black", letterSpacing: -0.2 },
   freePill: {
     paddingHorizontal: 10,
     paddingVertical: 4.5,
     borderRadius: 999,
-    backgroundColor: "#F5C451",
+    backgroundColor: PREMIUM.gold,
   },
-  freePillText: { color: "#141006", fontSize: 11, fontFamily: "Inter_900Black", fontVariant: ["tabular-nums"] },
+  freePillText: { color: PREMIUM.ink, fontSize: 12, fontFamily: "Inter_900Black", fontVariant: ["tabular-nums"] },
   matchupMeta: {
     color: "rgba(226, 232, 240, 0.72)",
-    fontSize: 11.5,
-    fontFamily: "Inter_600SemiBold",
+    fontSize: 13,
+    fontFamily: "Inter_700Bold",
     letterSpacing: 0.5,
     textAlign: "center",
   },
@@ -813,8 +819,8 @@ const styles = StyleSheet.create({
   },
   sportsStripLabel: {
     color: "rgba(226, 232, 240, 0.72)",
-    fontSize: 11,
-    fontFamily: "Inter_800ExtraBold",
+    fontSize: 12,
+    fontFamily: "Inter_700Bold",
     letterSpacing: 0.9,
     textAlign: "center",
   },
@@ -843,7 +849,7 @@ const styles = StyleSheet.create({
   sportCircleSelected: {
     backgroundColor: "rgba(245, 196, 81, 0.18)",
     borderWidth: 1.75,
-    borderColor: "#F5C451",
+    borderColor: PREMIUM.gold,
   },
   sportCircleOpen: {
     backgroundColor: "rgba(255, 255, 255, 0.08)",
@@ -866,11 +872,11 @@ const styles = StyleSheet.create({
     borderColor: "#141821",
   },
   sportBadgeLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: "Inter_700Bold",
     fontVariant: ["tabular-nums"],
   },
-  sportBadgeLabelSelected: { color: "#F5C451" },
+  sportBadgeLabelSelected: { color: PREMIUM.gold },
   sportBadgeLabelOpen: { color: "rgba(241, 245, 249, 0.88)" },
   sportBadgeLabelClosed: { color: "rgba(148, 163, 184, 0.65)" },
 
@@ -896,7 +902,7 @@ const styles = StyleSheet.create({
   },
   teamAbbr: { color: "#FFFFFF", fontSize: 16, fontFamily: "Inter_900Black", letterSpacing: -0.3 },
   teamOdds: { color: "rgba(241, 245, 249, 0.88)", fontSize: 13, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
-  teamProfit: { color: "#FCE092", fontSize: 11, fontFamily: "Inter_600SemiBold", fontVariant: ["tabular-nums"] },
+  teamProfit: { color: PREMIUM.goldLight, fontSize: 12, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
 
   switcherTrack: {
     borderRadius: 999,
@@ -915,7 +921,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 5.5,
   },
-  chipText: { fontSize: 11.5, fontFamily: "Inter_800ExtraBold" },
+  chipText: { fontSize: 13, fontFamily: "Inter_700Bold" },
 
   goldBtn: {
     flexDirection: "row",
@@ -926,17 +932,17 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     overflow: "hidden",
   },
-  goldBtnText: { fontSize: 14.5, fontFamily: "Inter_900Black", letterSpacing: -0.1 },
+  goldBtnText: { fontSize: 14, fontFamily: "Inter_900Black", letterSpacing: -0.1 },
 
   streakRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  betTypes: { color: "#FCE092", fontSize: 12, fontFamily: "Inter_700Bold" },
+  betTypes: { color: PREMIUM.goldLight, fontSize: 13, fontFamily: "Inter_700Bold" },
 
-  sub: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  sub: { fontSize: 13, fontFamily: "Inter_500Medium" },
   placed: { flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderRadius: 20, padding: 14 },
   placedTitle: { fontSize: 14, fontFamily: "Inter_700Bold" },
   pager: { flexDirection: "row", alignItems: "center", gap: 6 },
   sheet: { gap: 14, paddingHorizontal: 18, paddingTop: 4, paddingBottom: 18 },
-  group: { fontSize: 11, letterSpacing: 1.6, fontFamily: "Inter_800ExtraBold", color: "rgba(245, 196, 81, 0.85)" },
+  group: { fontSize: 12, letterSpacing: 1.6, fontFamily: "Inter_700Bold", color: "rgba(245, 196, 81, 0.85)" },
   option: { flex: 1, borderWidth: 1, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 8, alignItems: "center", gap: 3 },
-  optionLabel: { fontSize: 14, fontFamily: "Inter_800ExtraBold" },
+  optionLabel: { fontSize: 14, fontFamily: "Inter_700Bold" },
 });

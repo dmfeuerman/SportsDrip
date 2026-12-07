@@ -21,6 +21,7 @@ import { bodyD, drapeD, EAR_C, EYE, faceSurfaceZ, headD, limbParam, PARTS } from
 import { arm, leg, sgn } from "./anatomy.mjs";
 import { coverage, CUP, cupCentre, edgeAngle, HAT_FIT, hatInnerD, polar, R_MEAN, scalpD } from "./fit.mjs";
 import { noise3 } from "./hair.mjs";
+import * as THREE from "three";
 import { ellipsoid, torus, tube } from "./geometry.mjs";
 import { clamp, gauss, sdCone, sdEllipsoid, sdRoundBox, smax, smin, sstep } from "./sdf.mjs";
 
@@ -1006,11 +1007,22 @@ export function chainPath() {
   ];
   return [...half.map(([x, y, z]) => [-x, y, z]).reverse(), ...half.slice(1)].map((p) => onChainSurface(p));
 }
-const LINK = { R: 0.0056, Rz: 0.0044, r: 0.0016, step: 0.0105, seg: 5, tubeSeg: 3 };
-const CUBAN = { R: 0.0074, Rz: 0.0052, r: 0.0027, step: 0.0118, seg: 6, tubeSeg: 3, flat: true };
-function chainLinks(b, L = LINK) {
+/*
+ * Link styles. A link is an oval ring, its long axis along the chain; `phi`
+ * turns it about the chain (0 = lying flat on the chest), `tilt` leans it
+ * (a rope's twist). Steps shorter than a link make neighbours pass through
+ * each other, the way real links hang.
+ */
+// Cable: small oval links, every other one standing up.
+const LINK = { R: 0.0041, Rz: 0.0031, r: 0.00118, step: 0.0058, seg: 6, tubeSeg: 3, phi: (i) => (i % 2 ? Math.PI / 2 : 0) };
+// Cuban: heavy flat curb links, nested tight, each twisted a little against the last.
+const CUBAN = { R: 0.0056, Rz: 0.004, r: 0.0023, step: 0.0064, seg: 6, tubeSeg: 3, lift: 0.0012, phi: (i) => (i % 2 ? 0.32 : -0.32) };
+// Rope: many small leaning links turning round the chain, so it reads as a twisted cord.
+const ROPE = { R: 0.0037, Rz: 0.0029, r: 0.00145, step: 0.0044, seg: 5, tubeSeg: 3, lift: 0.0008, tilt: 0.5, phi: (i) => i * 0.62 };
+
+/** Points every `step` along the chain, with the chain's tangent and the surface normal there. */
+function chainStations(step) {
   const pts = chainPath();
-  // Resample by arc length, then a link every step, alternating orientation.
   const seg = [];
   let total = 0;
   for (let i = 1; i < pts.length; i++) {
@@ -1025,20 +1037,54 @@ function chainLinks(b, L = LINK) {
     const a = pts[i], c = pts[i + 1];
     return [[a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t, a[2] + (c[2] - a[2]) * t], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]];
   };
-  const step = L.step;
+  const out = [];
   const n = Math.floor(total / step);
   for (let i = 0; i < n; i++) {
     const [mid, dir] = at(i * step + step / 2);
-    // Every link back on the offset surface so it rests smoothly on top of shirts and along the neck.
-    const c = onChainSurface(mid, L.flat ? 0.0014 : 0);
-    const l = Math.hypot(...dir);
-    const t = dir.map((v) => v / l);
-    // Rotation taking +X to the tangent; alternate links turn 90° about it (a Cuban's lie flat, twisted a little).
-    const yaw = Math.atan2(-t[2], t[0]);
-    const pitch = Math.asin(clamp(t[1], -1, 1));
-    const roll = L.flat ? Math.PI / 2 + (i % 2 ? 0.35 : -0.35) : i % 2 ? Math.PI / 2 : 0;
-    torus(b, { c, R: L.R, Rz: L.Rz, r: L.r, rot: [roll, yaw, pitch], seg: L.seg, tubeSeg: L.tubeSeg });
+    const f = mid[1] < 1.42 ? drapedBodyD : bodyD;
+    const e = 0.0006;
+    const g = [f(mid[0] + e, mid[1], mid[2]) - f(mid[0] - e, mid[1], mid[2]), f(mid[0], mid[1] + e, mid[2]) - f(mid[0], mid[1] - e, mid[2]), f(mid[0], mid[1], mid[2] + e) - f(mid[0], mid[1], mid[2] - e)];
+    const t = new THREE.Vector3(...dir).normalize();
+    const nrm = new THREE.Vector3(...g).normalize();
+    nrm.addScaledVector(t, -nrm.dot(t)).normalize();
+    out.push({ mid, t, n: nrm });
   }
+  return out;
+}
+
+/** Euler (XYZ) for a link: its long axis (+X) on the tangent, ring normal (+Y) on the surface normal, then turned. */
+function linkRotation(t, n, phi, tilt = 0) {
+  const b = new THREE.Vector3().crossVectors(t, n);
+  const frame = new THREE.Matrix4().makeBasis(t, n, b);
+  const q = new THREE.Quaternion().setFromRotationMatrix(frame);
+  q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), phi));
+  if (tilt) q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), tilt));
+  const e = new THREE.Euler().setFromQuaternion(q, "XYZ");
+  return [e.x, e.y, e.z];
+}
+
+function chainLinks(b, L = LINK) {
+  chainStations(L.step).forEach(({ mid }, i, all) => {
+    const { t, n } = all[i];
+    // Every link back on the offset surface so it rests smoothly on top of shirts and along the neck.
+    const c = onChainSurface(mid, L.lift ?? 0);
+    torus(b, { c, R: L.R, Rz: L.Rz, r: L.r, rot: linkRotation(t, n, L.phi(i), L.tilt ?? 0), seg: L.seg, tubeSeg: L.tubeSeg });
+  });
+}
+
+/** Tennis chain: a row of stones in metal cups, touching edge to edge. */
+const TENNIS = { step: 0.0072, cup: 0.0031, stone: 0.0027 };
+function tennisCups(b) {
+  chainStations(TENNIS.step).forEach(({ mid, t, n }) => {
+    const c = onChainSurface(mid, 0.0006);
+    torus(b, { c, R: TENNIS.cup, Rz: TENNIS.cup, r: 0.001, rot: linkRotation(t, n, 0), seg: 6, tubeSeg: 2 });
+  });
+}
+function tennisStones(b) {
+  chainStations(TENNIS.step).forEach(({ mid, t, n }) => {
+    const c = onChainSurface(mid, 0.0006 + 0.0011);
+    ellipsoid(b, { c, r: [TENNIS.stone, TENNIS.stone * 0.62, TENNIS.stone], rows: 2, cols: 6, e1: 0.7, rot: linkRotation(t, n, 0) });
+  });
 }
 
 /* ── pendants ─────────────────────────────────────────────────────────────
@@ -1183,6 +1229,63 @@ const PENDANTS = {
       return Math.max(e, crown, table, -(w + PT));
     },
   },
+  // A casino chip: notched edge spots, a ring and a raised centre.
+  chip: {
+    top: 0.0175,
+    d: (u, v, w) => {
+      const r = Math.hypot(u, v), a = Math.atan2(v, u);
+      let d = extrude(circle(u, v, 0.0175), w, PT, 0.0008);
+      const spot = sstep(0.55, 0.75, Math.cos(a * 8)) * sstep(0.0128, 0.0138, r);
+      d += 0.0008 * spot * sstep(0, PT, w);
+      d += 0.0006 * sstep(0.0007, 0.0002, Math.abs(r - 0.0112)) * sstep(0, PT, w);
+      return Math.min(d, extrude(circle(u, v, 0.0072), w - 0.0007, PT, 0.0006));
+    },
+  },
+  // A die, turned a little, five pips on its face.
+  dice: {
+    top: 0.0135,
+    d: (u, v, w) => {
+      const a = 0.22, c = Math.cos(a), sn = Math.sin(a);
+      const x = u * c + v * sn, y = -u * sn + v * c, z = w - 0.0075;
+      let d = sdRoundBox(x, y, z, 0.0098, 0.0098, 0.0098, 0.0026);
+      for (const [px, py] of [[0, 0], [-0.0052, -0.0052], [0.0052, 0.0052], [-0.0052, 0.0052], [0.0052, -0.0052]]) d = Math.max(d, -(Math.hypot(x - px, y - py, z - 0.0108) - 0.0021));
+      return Math.max(d, -(w + PT));
+    },
+  },
+  // A horseshoe, open at the top to hold the luck, with nail holes.
+  horseshoe: {
+    top: 0.0165,
+    d: (u, v, w) => {
+      const r = Math.hypot(u * 0.92, v + 0.0015);
+      let e = Math.abs(r - 0.0128) - 0.0042;
+      // The gap at the top, between the heels.
+      if (v > 0.002) e = Math.max(e, 0.0058 - Math.abs(u));
+      let d = extrude(e, w, PT, 0.0007);
+      for (const k of [-2.0, -1.2, -0.4, 0.4, 1.2, 2.0]) d = Math.max(d, -(Math.hypot(u - (0.0128 * Math.sin(k)) / 0.92, v + 0.0015 + 0.0128 * Math.cos(k)) - 0.0011));
+      return d;
+    },
+  },
+  // A four-leaf clover: four round leaves, a vein down each, a short stem.
+  clover: {
+    top: 0.0142,
+    d: (u, v, w) => {
+      const y = v - 0.0025;
+      let e = 1;
+      for (let k = 0; k < 4; k++) {
+        const ang = Math.PI / 4 + (k * Math.PI) / 2;
+        e = Math.min(e, circle(u - Math.cos(ang) * 0.0066, y - Math.sin(ang) * 0.0066, 0.0061));
+      }
+      // The stem, curling off to one side.
+      const sx = u - 0.0012, sy = v + 0.006;
+      const t = clamp(-sy / 0.011, 0, 1);
+      e = Math.min(e, Math.hypot(sx - 0.0045 * t * t, sy + 0.011 * t) - 0.0013);
+      let d = extrude(e, w, PT + 0.0008 * clamp(-e / 0.004, 0, 1), 0.0007);
+      // Veins: a groove from the middle out along each leaf.
+      const vein = Math.min(Math.abs(u - y), Math.abs(u + y)) / Math.SQRT2;
+      d += 0.0005 * sstep(0.0007, 0.0002, vein) * sstep(0.0115, 0.009, Math.hypot(u, y)) * sstep(0, PT, w);
+      return d;
+    },
+  },
   dogtag: {
     top: 0.0195,
     d: (u, v, w) => {
@@ -1197,8 +1300,12 @@ const PENDANTS = {
   },
 };
 
+/** Pendants hang a fifth larger than drawn: big enough to read at phone size. */
+const PENDANT_SCALE = 1.2;
 function pendantField(shape) {
-  const P = PENDANTS[shape];
+  const P0 = PENDANTS[shape];
+  const k = PENDANT_SCALE;
+  const P = { top: P0.top * k, d: (u, v, w) => P0.d(u / k, v / k, (w + PT) / k - PT) * k };
   // Tilt ~14 deg around X so the pendant lies flush with the chest slope instead of sticking out.
   const ca = Math.cos(0.24), sa = Math.sin(0.24);
   return (x, y, z) => {
@@ -1209,21 +1316,21 @@ function pendantField(shape) {
     const body = P.d(u, v, w);
     // Bail: a ring at the top, in the plane facing sideways, that the chain runs through.
     const by = P.top + 0.0028;
-    const ring = Math.hypot(Math.hypot(v - by, w) - 0.0031, u) - 0.0011;
+    const ring = Math.hypot(Math.hypot(v - by, w) - 0.0034, u) - 0.0012;
     return Math.min(body, ring);
   };
 }
-const PENDANT_BOX = [[PC[0] - 0.03, PC[1] - 0.03, PC[2] - 0.012], [PC[0] + 0.03, PC[1] + 0.03, PC[2] + 0.03]];
+const PENDANT_BOX = [[PC[0] - 0.036, PC[1] - 0.036, PC[2] - 0.012], [PC[0] + 0.036, PC[1] + 0.036, PC[2] + 0.034]];
 
 function chainTemplate(shape) {
   return {
     slot: "accessory",
     socket: "Neck",
-    // The links take ~2.1k; the pendant needs the rest to keep its outline.
-    tris: 2850,
+    // The links take ~3.6k; the pendant gets the rest to keep its outline round.
+    tris: 4950,
     parts: [
       built("metal", (b) => chainLinks(b)),
-      rigid("secondary", pendantField(shape), PENDANT_BOX, { h: 0.00045, tris: 700, error: 0.00015 }),
+      rigid("secondary", pendantField(shape), PENDANT_BOX, { h: 0.0004, tris: 1300, error: 0.0001 }),
     ],
   };
 }
@@ -1301,12 +1408,30 @@ Object.assign(TEMPLATES, {
   acc_chain_number: chainTemplate("number"),
   acc_chain_diamond: chainTemplate("diamond"),
   acc_chain_dogtag: chainTemplate("dogtag"),
+  acc_chain_chip: chainTemplate("chip"),
+  acc_chain_dice: chainTemplate("dice"),
+  acc_chain_horseshoe: chainTemplate("horseshoe"),
+  acc_chain_clover: chainTemplate("clover"),
   // No pendant: heavy flat links.
   acc_chain_cuban: {
     slot: "accessory",
     socket: "Neck",
-    tris: 2800,
+    tris: 3000,
     parts: [built("metal", (b) => chainLinks(b, CUBAN))],
+  },
+  // No pendant: a twisted rope.
+  acc_chain_rope: {
+    slot: "accessory",
+    socket: "Neck",
+    tris: 4900,
+    parts: [built("metal", (b) => chainLinks(b, ROPE))],
+  },
+  // No pendant: stones set in a line of cups (secondary = the stones).
+  acc_chain_tennis: {
+    slot: "accessory",
+    socket: "Neck",
+    tris: 4800,
+    parts: [built("metal", (b) => tennisCups(b)), built("secondary", (b) => tennisStones(b))],
   },
 });
 

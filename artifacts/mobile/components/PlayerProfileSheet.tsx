@@ -1,5 +1,8 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import TrophyArt, { trophyLook } from "@/components/TrophyArt";
+import FeaturedTrophyCase from "@/components/FeaturedTrophyCase";
+import TrophyDetailModal, { pieceFromTrophy, useAchievementStats, type TrophyPiece } from "@/components/TrophyDetailModal";
+import * as api from "@/lib/api";
 import { haptic as buzz } from "@/lib/motion";
 import { router } from "expo-router";
 import React, { useMemo, useState } from "react";
@@ -120,7 +123,9 @@ function Body({
   const fmt = useOddsFormat();
   const insets = useSafeAreaInsets();
   const { byId } = useCatalog();
-  const { profile: myProfile, progress: myProgress, balance: myBalance } = useApp();
+  const { profile: myProfile, progress: myProgress, balance: myBalance, trophies: myTrophies, writeProfile } = useApp();
+  const achievementStats = useAchievementStats();
+  const [openTrophy, setOpenTrophy] = useState<TrophyPiece | null>(null);
   const { activeLeagues, inviteFriend } = useLeague();
   const { headToHead } = useChallenges();
   const { betComments } = useChat();
@@ -189,7 +194,9 @@ function Body({
   const hit = decided ? Math.round(((s?.betsWon ?? 0) / decided) * 100) : null;
   const rivalry = data?.league?.rivalry;
   const hasRivalry = !!rivalry && rivalry.myWins + rivalry.theirWins + rivalry.pushes > 0;
-  const trophies = p?.trophies ?? [];
+  // Your own sheet reads live local state, so a pin/unpin shows immediately without refetching the profile.
+  const trophies = isSelf && myTrophies.length ? myTrophies : p?.trophies ?? [];
+  const featuredTrophy = isSelf ? myProfile?.featuredTrophy ?? null : p?.featuredTrophy ?? null;
   const activePunishment = p?.punishment && p.punishment.expiresAt > Date.now() ? p.punishment : null;
 
   const h2h = useMemo(() => (isSelf ? null : headToHead(uid)), [isSelf, headToHead, uid]);
@@ -411,21 +418,15 @@ function Body({
         )}
 
         {(() => {
-          const pinned = p?.featuredTrophy ? trophies.find((t) => t.id === p.featuredTrophy) : null;
+          const pinned = featuredTrophy ? trophies.find((t) => t.id === featuredTrophy) : null;
           return pinned ? (
-            <View style={[styles.pinned, { backgroundColor: c.alpha(c.primary, 0.12), borderColor: c.primary }]}>
-              {(() => {
-                const look = trophyLook(pinned);
-                return <TrophyArt design={look.design} metal={look.metal} icon={look.icon} size={60} uid={`pin_${pinned.id}`} />;
-              })()}
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.pinnedKicker, { color: c.primary }]}>FEATURED TROPHY</Text>
-                <Text style={[styles.leagueTitle, { color: c.foreground }]}>{pinned.kind === "achievement" ? pinned.title : pinned.title || pinned.leagueName}</Text>
-                {pinned.kind !== "achievement" && pinned.leagueName && pinned.leagueName !== pinned.title ? (
-                  <Text style={[styles.meta, { color: c.mutedForeground }]}>{pinned.leagueName}</Text>
-                ) : null}
-              </View>
-            </View>
+            <FeaturedTrophyCase
+              piece={pieceFromTrophy(pinned, 0, achievementStats)}
+              onPress={() => {
+                buzz.light();
+                setOpenTrophy(pieceFromTrophy(pinned, 0, achievementStats));
+              }}
+            />
           ) : null;
         })()}
         {trophies.length > 0 && (
@@ -435,12 +436,21 @@ function Body({
               {trophies.map((t, idx) => {
                 const look = trophyLook(t);
                 return (
-                  <View key={`${t.id ?? t.leagueId}_${idx}`} style={styles.trophyMini} accessibilityLabel={t.title}>
+                  <Pressable
+                    key={`${t.id ?? t.leagueId}_${idx}`}
+                    style={({ pressed }) => [styles.trophyMini, { opacity: pressed ? 0.75 : 1 }]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t.title}. View details`}
+                    onPress={() => {
+                      buzz.light();
+                      setOpenTrophy(pieceFromTrophy(t, idx, achievementStats));
+                    }}
+                  >
                     <TrophyArt design={look.design} metal={look.metal} icon={look.icon} size={44} uid={`shelf_${t.id ?? idx}`} />
                     <Text style={[styles.trophyMiniText, { color: c.mutedForeground }]} numberOfLines={1}>
                       {t.kind === "achievement" ? t.title : t.leagueName ?? t.title}
                     </Text>
-                  </View>
+                  </Pressable>
                 );
               })}
             </ScrollView>
@@ -728,6 +738,19 @@ function Body({
         onClose={() => setReplyTarget(null)}
       />
 
+      <TrophyDetailModal
+        piece={openTrophy}
+        onClose={() => setOpenTrophy(null)}
+        featured={isSelf ? myProfile?.featuredTrophy ?? null : undefined}
+        onTogglePin={
+          isSelf
+            ? (id) => {
+                buzz.medium();
+                writeProfile({ featuredTrophy: id }, () => api.setFeaturedTrophy({ trophyId: id }));
+              }
+            : undefined
+        }
+      />
       <GameQuickView
         gameId={quickGame}
         onClose={() => setQuickGame(null)}
@@ -778,17 +801,17 @@ function BetRow({ b, currency, fmt, onPress }: { b: ProfileBet; currency: "credi
 const styles = StyleSheet.create({
   trophyRow: { gap: 10, paddingRight: 8 },
   trophyMini: { width: 64, alignItems: "center", gap: 2 },
-  trophyMiniText: { fontSize: 10, fontFamily: "Inter_600SemiBold", maxWidth: 64 },
+  trophyMiniText: { fontSize: 12, fontFamily: "Inter_700Bold", maxWidth: 64 },
   pinned: { flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1.5, borderRadius: 14, padding: 10 },
-  pinnedKicker: { fontSize: 11, letterSpacing: 1.2, fontFamily: "Inter_800ExtraBold" },
+  pinnedKicker: { fontSize: 12, letterSpacing: 1.2, fontFamily: "Inter_700Bold" },
   body: { paddingHorizontal: 20, paddingBottom: 24, gap: 18 },
   crown: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   name: { fontSize: 28, lineHeight: 32, fontFamily: "Inter_900Black", letterSpacing: -1 },
   handle: { fontSize: 13, fontFamily: "Inter_500Medium" },
   onScene: { textShadowColor: "rgba(0,0,0,0.55)", textShadowRadius: 8, textShadowOffset: { width: 0, height: 1 } },
   inline: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
-  meta: { fontSize: 12, lineHeight: 17, fontFamily: "Inter_400Regular" },
-  section: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  meta: { fontSize: 13, lineHeight: 18, fontFamily: "Inter_500Medium" },
+  section: { fontSize: 16, fontFamily: "Inter_700Bold" },
   actionsCard: { borderRadius: 16, borderWidth: 1, padding: 12, gap: 10 },
   primaryActionsRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   leagueSelectorBox: { borderRadius: 12, borderWidth: 1, padding: 10, gap: 8 },
@@ -798,19 +821,19 @@ const styles = StyleSheet.create({
   leagueTitle: { fontSize: 14, fontFamily: "Inter_700Bold", flexShrink: 1 },
   tiles: { flexDirection: "row", gap: 8 },
   tile: { flex: 1 },
-  tileValue: { fontSize: 15, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
+  tileValue: { fontSize: 16, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
   notice: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 12, borderWidth: 1 },
   betCardWrap: { gap: 4 },
   bet: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderLeftWidth: 4 },
-  betTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
-  time: { fontSize: 11, fontFamily: "Inter_500Medium" },
+  betTitle: { fontSize: 14, fontFamily: "Inter_700Bold" },
+  time: { fontSize: 12, fontFamily: "Inter_500Medium" },
   divider: { height: StyleSheet.hairlineWidth },
   removeLink: { alignSelf: "center", paddingVertical: 8, marginTop: 4 },
   safetyRow: { flexDirection: "row", justifyContent: "center", gap: 24 },
-  removeText: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  removeText: { fontSize: 13, fontFamily: "Inter_500Medium" },
   footer: { paddingHorizontal: 20, paddingTop: 12, gap: 10, borderTopWidth: StyleSheet.hairlineWidth },
   brag: { borderWidth: 2, borderRadius: 22, paddingVertical: 18, paddingHorizontal: 16, alignItems: "center", gap: 2, shadowColor: "#FFD54A", shadowOpacity: 0.35, shadowRadius: 18, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
-  bragLabel: { fontSize: 12, fontFamily: "Inter_800ExtraBold", letterSpacing: 1.5 },
+  bragLabel: { fontSize: 13, fontFamily: "Inter_700Bold", letterSpacing: 1.5 },
   bragValue: { fontSize: 56, fontFamily: "Inter_900Black", letterSpacing: -1.5, fontVariant: ["tabular-nums"] },
-  bragUnit: { fontSize: 13, fontFamily: "Inter_800ExtraBold", letterSpacing: 3 },
+  bragUnit: { fontSize: 13, fontFamily: "Inter_700Bold", letterSpacing: 3 },
 });

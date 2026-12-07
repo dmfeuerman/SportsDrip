@@ -36,7 +36,7 @@ export default function CheckoutScreen() {
   const insets = useSafeAreaInsets();
   const ready = useDeferredMount();
   const cart = useCart();
-  const { balance, inventory, purchaseItem, purchaseMove, purchaseBackground, saveLook, error, clearError, profile } = useApp();
+  const { balance, inventory, purchaseItem, purchaseMove, purchaseBackground, purchaseTattoo, saveLook, error, clearError, profile } = useApp();
   const { byId } = useCatalog();
   const showcaseRef = useRef<React.ComponentRef<typeof View>>(null);
   const { from } = useLocalSearchParams<{ from?: CartOrigin }>();
@@ -76,12 +76,14 @@ export default function CheckoutScreen() {
     const ok: CatalogItem[] = [];
     const okExtras: Array<{ id: string; name: string; price: number }> = [];
     const bad: string[] = [];
+    // Instant: every item is owned and paid for in the app now; the server confirms in the
+    // background, and a refusal is undone (credits back) with a toast.
     for (const item of items) {
-      if (await purchaseItem(item.id, item.price, true)) ok.push(item);
+      if (await purchaseItem(item.id, item.price)) ok.push(item);
       else bad.push(item.id);
     }
     for (const x of extras) {
-      const done = x.kind === "move" ? await purchaseMove(x.refId) : await purchaseBackground(x.refId);
+      const done = x.kind === "move" ? await purchaseMove(x.refId) : x.kind === "tattoo" ? await purchaseTattoo(x.refId) : await purchaseBackground(x.refId);
       if (done) {
         okExtras.push({ id: x.cartId, name: x.name, price: x.price });
         cart.remove(x.cartId);
@@ -347,7 +349,7 @@ function ExtraItem({ item, failed, disabled, onRemove }: { item: CartExtra; fail
           {item.name}
         </Text>
         <Text style={[styles.meta, { color: c.mutedForeground }]} numberOfLines={1}>
-          {item.kind === "move" ? "Dance move" : "Scene"} · {cap(item.rarity)} · Qty 1
+          {item.kind === "move" ? "Dance move" : item.kind === "tattoo" ? "Tattoo design" : "Scene"} · {cap(item.rarity)} · Qty 1
         </Text>
         {item.description ? (
           <Text style={[styles.desc, { color: c.subtleForeground }]} numberOfLines={2}>
@@ -444,49 +446,49 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   header: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingBottom: 10 },
   title: { fontSize: 20, fontFamily: "Inter_900Black" },
-  subtitle: { fontSize: 12, fontFamily: "Inter_500Medium", marginTop: 1 },
+  subtitle: { fontSize: 13, fontFamily: "Inter_500Medium", marginTop: 1 },
   body: { padding: 16, gap: 12, paddingBottom: 24 },
 
   card: { flexDirection: "row", gap: 12, padding: 12 },
   image: { width: 96, height: 108, borderRadius: 14, borderWidth: 1, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   rarityTag: { position: "absolute", left: 0, right: 0, bottom: 0, paddingVertical: 2, alignItems: "center" },
-  rarityText: { color: "#fff", fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 0.6 },
+  rarityText: { color: "#fff", fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.6 },
   cardBody: { flex: 1, gap: 3 },
-  name: { fontSize: 15, fontFamily: "Inter_700Bold" },
-  meta: { fontSize: 12, fontFamily: "Inter_500Medium" },
-  desc: { fontSize: 12, lineHeight: 16, fontFamily: "Inter_400Regular" },
+  name: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  meta: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  desc: { fontSize: 13, lineHeight: 17, fontFamily: "Inter_500Medium" },
   cardFoot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: "auto", paddingTop: 6 },
   priceRow: { flexDirection: "row", alignItems: "center", gap: 2 },
   price: { fontSize: 16, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
   remove: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 6 },
-  removeText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  removeText: { fontSize: 13, fontFamily: "Inter_700Bold" },
 
   cartActions: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
 
   summary: { padding: 16, gap: 8 },
-  kicker: { fontSize: 11, fontFamily: "Inter_900Black", letterSpacing: 1.4, marginBottom: 2 },
+  kicker: { fontSize: 12, fontFamily: "Inter_900Black", letterSpacing: 1.4, marginBottom: 2 },
   divider: { height: StyleSheet.hairlineWidth, marginVertical: 4 },
   line: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
   lineLabel: { fontSize: 13, fontFamily: "Inter_500Medium" },
-  lineValue: { fontSize: 13, fontFamily: "Inter_600SemiBold", fontVariant: ["tabular-nums"] },
-  strong: { fontSize: 15, fontFamily: "Inter_700Bold" },
-  note: { fontSize: 12, lineHeight: 17, fontFamily: "Inter_400Regular" },
+  lineValue: { fontSize: 13, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
+  strong: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  note: { fontSize: 13, lineHeight: 18, fontFamily: "Inter_500Medium" },
 
   footer: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingTop: 12 },
-  footLabel: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 1.2 },
+  footLabel: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 1.2 },
   footTotal: { flexDirection: "row", alignItems: "center", gap: 2 },
-  footValue: { fontSize: 20, fontFamily: "Inter_800ExtraBold", fontVariant: ["tabular-nums"] },
+  footValue: { fontSize: 20, fontFamily: "Inter_900Black", fontVariant: ["tabular-nums"] },
 
   empty: { flex: 1, justifyContent: "center", padding: 20 },
   emptyCard: { alignItems: "center", padding: 24, gap: 10 },
   emptyIcon: { width: 72, height: 72, borderRadius: 36, borderWidth: 1, alignItems: "center", justifyContent: "center", marginBottom: 4 },
   doneBody: { alignItems: "center", padding: 24, paddingTop: 32, gap: 10 },
   doneIcon: { width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", marginBottom: 6 },
-  doneTitle: { fontSize: 22, fontFamily: "Inter_800ExtraBold" },
-  doneText: { fontSize: 14, lineHeight: 20, fontFamily: "Inter_400Regular", textAlign: "center", marginBottom: 6 },
+  doneTitle: { fontSize: 22, fontFamily: "Inter_900Black" },
+  doneText: { fontSize: 14, lineHeight: 20, fontFamily: "Inter_500Medium", textAlign: "center", marginBottom: 6 },
   receipt: { padding: 16, gap: 8, marginBottom: 8 },
   receiptRow: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
   receiptName: { flex: 1, fontSize: 14, fontFamily: "Inter_500Medium" },
-  receiptPrice: { fontSize: 14, fontFamily: "Inter_600SemiBold", fontVariant: ["tabular-nums"] },
+  receiptPrice: { fontSize: 14, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
   stretch: { alignSelf: "stretch" },
 });

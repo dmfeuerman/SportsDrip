@@ -39,7 +39,9 @@ export default function BetLockedOverlay({ bet, onDone }: { bet: BetLockedInput;
   const sweep = useSharedValue(0);
 
   useEffect(() => {
-    AccessibilityInfo.announceForAccessibility(`${bet.test ? "Test bet" : "Bet"} locked in. ${bet.stake} on ${bet.teamName}.`);
+    const prefix = bet.test ? "Test bet" : bet.live ? "Live pick" : "Bet";
+    const stakeLabel = bet.stake > 0 ? `${bet.stake}` : "Free pick";
+    AccessibilityInfo.announceForAccessibility(`${prefix} locked in. ${stakeLabel} on ${bet.teamName}.`);
     haptic.medium();
     card.value = reduced ? 1 : withSpring(1, SPRING.pop);
     stamp.value = reduced ? 1 : withDelay(260, withSpring(1, { damping: 11, stiffness: 260, mass: 0.7 }));
@@ -71,14 +73,23 @@ export default function BetLockedOverlay({ bet, onDone }: { bet: BetLockedInput;
         <Animated.View pointerEvents="none" style={[styles.ticket, { backgroundColor: c.elevated, borderColor: tint, shadowColor: tint }, cardStyle]}>
           <View style={[styles.stripe, { backgroundColor: bet.teamColor }]} />
           <View style={styles.head}>
-            <TeamCrest abbr={bet.teamAbbr} name={bet.teamName} color={bet.teamColor} size={46} />
+            <TeamCrest abbr={bet.teamAbbr} name={bet.teamName} color={bet.teamColor} sport={bet.sport} size={46} />
             <View style={{ flex: 1 }}>
-              <Text style={[styles.k, { color: c.mutedForeground }]}>YOUR PICK</Text>
+              {bet.live ? (
+                <View style={styles.liveRow}>
+                  <View style={[styles.liveDot, { backgroundColor: c.live }]} />
+                  <Text style={[styles.k, { color: c.live }]}>LIVE PICK</Text>
+                </View>
+              ) : (
+                <Text style={[styles.k, { color: c.mutedForeground }]}>YOUR PICK</Text>
+              )}
               <Text style={[styles.team, { color: c.foreground }]} numberOfLines={1}>
                 {bet.pickLabel ?? `${bet.teamName} to win`}
               </Text>
               <Text style={[styles.k2, { color: c.mutedForeground }]}>
-                {bet.odds.toFixed(2)}x{bet.walletLabel ? ` · ${bet.walletLabel}` : ""}
+                {bet.odds > 0
+                  ? `${bet.odds.toFixed(2)}x${bet.walletLabel ? ` · ${bet.walletLabel}` : ""}`
+                  : (bet.walletLabel ?? "Free Pick")}
               </Text>
             </View>
           </View>
@@ -86,7 +97,11 @@ export default function BetLockedOverlay({ bet, onDone }: { bet: BetLockedInput;
           <View style={styles.nums}>
             <View>
               <Text style={[styles.k, { color: c.mutedForeground }]}>STAKE</Text>
-              <Amount value={bet.stake} currency={bet.currency} size="md" />
+              {bet.stake > 0 ? (
+                <Amount value={bet.stake} currency={bet.currency} size="md" />
+              ) : (
+                <Text style={[styles.freeStake, { color: tint }]}>FREE</Text>
+              )}
             </View>
             <MaterialCommunityIcons name="arrow-right" size={18} color={c.subtleForeground} />
             <View style={{ alignItems: "flex-end" }}>
@@ -126,9 +141,12 @@ const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16 },
   badge: { width: 50, height: 50, borderRadius: 25, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   abbr: { fontSize: 14, fontFamily: "Inter_900Black" },
-  k: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 1 },
-  k2: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
-  team: { fontSize: 17, fontFamily: "Inter_900Black", letterSpacing: -0.3 },
+  liveRow: { flexDirection: "row", alignItems: "center", gap: 5 },
+  liveDot: { width: 6, height: 6, borderRadius: 3 },
+  k: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 1 },
+  k2: { fontSize: 13, fontFamily: "Inter_700Bold" },
+  team: { fontSize: 16, fontFamily: "Inter_900Black", letterSpacing: -0.3 },
+  freeStake: { fontSize: 18, fontFamily: "Inter_900Black", letterSpacing: 0.4, marginTop: 1 },
   perf: { borderTopWidth: 1.5, borderStyle: "dashed", marginHorizontal: 12 },
   nums: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 14 },
   sweep: { position: "absolute", top: 0, bottom: 0, width: 140 },

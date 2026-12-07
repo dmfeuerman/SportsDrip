@@ -221,9 +221,9 @@ function useDailyPickOpen(uid: string | null, now: number) {
 const styles = StyleSheet.create({
   card: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 18, borderWidth: 1.5, padding: 12 },
   icon: { width: 42, height: 42, borderRadius: 13, alignItems: "center", justifyContent: "center" },
-  kicker: { fontSize: 11, letterSpacing: 1.2, fontFamily: "Inter_800ExtraBold" },
-  title: { fontSize: 15, fontFamily: "Inter_800ExtraBold" },
-  body: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  kicker: { fontSize: 12, letterSpacing: 1.2, fontFamily: "Inter_700Bold" },
+  title: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  body: { fontSize: 13, fontFamily: "Inter_500Medium" },
   cta: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, overflow: "hidden" },
-  ctaText: { fontSize: 13, fontFamily: "Inter_800ExtraBold" },
+  ctaText: { fontSize: 13, fontFamily: "Inter_700Bold" },
 });

@@ -7,6 +7,7 @@ import { Pill } from "@/components/ui";
 import { useColors } from "@/hooks/useColors";
 import { chatText } from "@/lib/chatText";
 
+import { CHAT_COLORS } from "@/constants/colors";
 /**
  * Quote payload for a chat reply thread.
  * Can quote either a parent chat message or a player's win/loss bet item.
@@ -100,7 +101,7 @@ export function QuotedParent({
 
       {/* Optional "X Replies" count label */}
       {replyCount != null && replyCount > 0 ? (
-        <Text style={[styles.replyCountLabel, { color: "#007AFF" }, isMine && { alignSelf: "flex-end", marginRight: 10 }]}>
+        <Text style={[styles.replyCountLabel, { color: CHAT_COLORS.blue }, isMine && { alignSelf: "flex-end", marginRight: 10 }]}>
           {replyCount} {replyCount === 1 ? "Reply" : "Replies"}
         </Text>
       ) : null}
@@ -155,7 +156,7 @@ export function ReplyComposerBar({
         : isLoss
           ? c.negative
           : c.primary
-      : "#007AFF";
+      : CHAT_COLORS.blue;
 
   return (
     <View style={[styles.composerBar, { backgroundColor: c.secondary, borderTopColor: c.border }]}>
@@ -218,12 +219,12 @@ export function WinLossReplyThread({
           <View style={styles.threadParentWrap}>
             <View style={[styles.threadParentBubble, { borderColor: c.alpha(c.foreground, 0.16), backgroundColor: c.isDark ? c.secondary : "#F6F7F9" }]}>
               <Text style={[styles.quoteText, { color: c.mutedForeground }]} numberOfLines={2}>
-                <Text style={{ color: "#007AFF", fontFamily: "Inter_700Bold" }}>{parentQuote.authorName}</Text>
+                <Text style={{ color: CHAT_COLORS.blue, fontFamily: "Inter_700Bold" }}>{parentQuote.authorName}</Text>
                 {": "}
                 {chatText(parentQuote.text)}
               </Text>
             </View>
-            <Text style={[styles.replyCountLabel, { color: "#007AFF" }]}>
+            <Text style={[styles.replyCountLabel, { color: CHAT_COLORS.blue }]}>
               {replies.length} {replies.length === 1 ? "Reply" : "Replies"}
             </Text>
           </View>
@@ -273,8 +274,8 @@ export function WinLossReplyThread({
                       style={[
                         styles.replyBubble,
                         mine
-                          ? { backgroundColor: "#007AFF", borderBottomRightRadius: 4 }
-                          : { backgroundColor: c.isDark ? c.secondary : "#E9E9EB", borderBottomLeftRadius: 4 },
+                          ? { backgroundColor: CHAT_COLORS.blue, borderBottomRightRadius: 4 }
+                          : { backgroundColor: c.isDark ? c.secondary : CHAT_COLORS.incomingLight, borderBottomLeftRadius: 4 },
                       ]}
                     >
                       <Text style={[styles.replyBubbleText, { color: mine ? "#FFFFFF" : c.foreground }]}>
@@ -296,14 +297,14 @@ export function WinLossReplyThread({
         style={({ pressed }) => [
           styles.replyTriggerBtn,
           {
-            backgroundColor: c.alpha("#007AFF", 0.1),
-            borderColor: c.alpha("#007AFF", 0.35),
+            backgroundColor: c.alpha(CHAT_COLORS.blue, 0.1),
+            borderColor: c.alpha(CHAT_COLORS.blue, 0.35),
             opacity: pressed ? 0.75 : 1,
           },
         ]}
       >
-        <MaterialCommunityIcons name="reply-outline" size={14} color="#007AFF" />
-        <Text style={[styles.replyTriggerText, { color: "#007AFF" }]}>
+        <MaterialCommunityIcons name="reply-outline" size={14} color={CHAT_COLORS.blue} />
+        <Text style={[styles.replyTriggerText, { color: CHAT_COLORS.blue }]}>
           {replies.length > 0 ? `Reply (${replies.length})` : "Comment / Reply"}
         </Text>
       </Pressable>
@@ -317,7 +318,7 @@ const styles = StyleSheet.create({
   quoteRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   quoteRowRight: { justifyContent: "flex-end" },
   miniAvatar: { width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center" },
-  miniAvatarText: { fontSize: 11, fontFamily: "Inter_700Bold" },
+  miniAvatarText: { fontSize: 12, fontFamily: "Inter_700Bold" },
   quoteBubble: {
     borderRadius: 16,
     borderWidth: 1,
@@ -327,9 +328,9 @@ const styles = StyleSheet.create({
     maxWidth: 260,
   },
   quoteHead: { flexDirection: "row", alignItems: "center", gap: 6 },
-  quoteAuthor: { fontSize: 11, fontFamily: "Inter_700Bold" },
-  quoteText: { fontSize: 12, lineHeight: 16, fontFamily: "Inter_400Regular" },
-  replyCountLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", marginLeft: 30, marginTop: 2 },
+  quoteAuthor: { fontSize: 12, fontFamily: "Inter_700Bold" },
+  quoteText: { fontSize: 13, lineHeight: 17, fontFamily: "Inter_500Medium" },
+  replyCountLabel: { fontSize: 12, fontFamily: "Inter_700Bold", marginLeft: 30, marginTop: 2 },
   connectorCurve: { width: 16, height: 12, marginTop: -2, marginBottom: 2 },
   composerBar: {
     flexDirection: "row",
@@ -340,8 +341,8 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   composerAccent: { width: 3, height: 28, borderRadius: 2 },
-  composerAuthor: { fontSize: 11, fontFamily: "Inter_700Bold" },
-  composerSnippet: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  composerAuthor: { fontSize: 12, fontFamily: "Inter_700Bold" },
+  composerSnippet: { fontSize: 13, fontFamily: "Inter_500Medium" },
   cancelBtn: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   threadContainer: { gap: 8, marginTop: 4 },
   threadList: { gap: 6, paddingLeft: 4 },
@@ -367,14 +368,14 @@ const styles = StyleSheet.create({
   threadReplyRow: { flexDirection: "row", alignItems: "flex-end", gap: 6, paddingVertical: 2 },
   threadReplyRowMine: { justifyContent: "flex-end" },
   replyAvatar: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  replyAvatarText: { fontSize: 11, fontFamily: "Inter_700Bold" },
-  replySenderName: { fontSize: 11, fontFamily: "Inter_600SemiBold", marginLeft: 4 },
+  replyAvatarText: { fontSize: 12, fontFamily: "Inter_700Bold" },
+  replySenderName: { fontSize: 12, fontFamily: "Inter_700Bold", marginLeft: 4 },
   replyBubble: {
     borderRadius: 16,
     paddingHorizontal: 12,
     paddingVertical: 7,
   },
-  replyBubbleText: { fontSize: 13, lineHeight: 18, fontFamily: "Inter_400Regular" },
+  replyBubbleText: { fontSize: 13, lineHeight: 18, fontFamily: "Inter_500Medium" },
   replyTriggerBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -385,5 +386,5 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
   },
-  replyTriggerText: { fontSize: 11, fontFamily: "Inter_700Bold" },
+  replyTriggerText: { fontSize: 12, fontFamily: "Inter_700Bold" },
 });

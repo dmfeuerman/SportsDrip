@@ -17,13 +17,15 @@ import PressableScale from "@/components/fx/PressableScale";
 import TeamCrest from "@/components/TeamCrest";
 import { LiquidGlass } from "@/components/ui/LiquidGlass";
 import { useApp } from "@/context/AppContext";
+import { useToast } from "@/context/ToastContext";
 import { useColors } from "@/hooks/useColors";
 import { useFlashPicks } from "@/hooks/useFlashPicks";
 import { makeFlashPick } from "@/lib/api";
 import { haptic } from "@/lib/motion";
 import { nyDayOf } from "@/lib/streakGrid";
-import type { Game } from "@/types/game";
+import type { Game, TeamSide } from "@/types/game";
 
+import { PREMIUM } from "@/constants/colors";
 /** Mirrors functions/src/lib/flash.ts. */
 export const FLASH_FREE_PER_DAY = 3;
 export const FLASH_REWARD = 200;
@@ -32,6 +34,16 @@ export const FLASH_MIN_STAKE = 10;
 export const FLASH_MAX_STAKE = 5_000;
 
 const QUICK_STAKES = [100, 250, 500, 1000] as const;
+
+function splitTeamLabel(team: TeamSide): { city: string | null; nickname: string } {
+  const full = team.name.trim();
+  const loc = team.location?.trim() ?? "";
+  if (loc && full.toLowerCase().startsWith(loc.toLowerCase())) {
+    const rest = full.slice(loc.length).trim();
+    if (rest.length > 0) return { city: loc, nickname: rest };
+  }
+  return { city: null, nickname: full || team.abbreviation };
+}
 
 export function freeFlashLeftToday(flashToday?: { day?: string; count?: number; freeCount?: number } | null): number {
   const today = nyDayOf(Date.now());
@@ -57,6 +69,7 @@ function LiveFlashCard({
 }) {
   const c = useColors();
   const { profile, balance } = useApp();
+  const { betLocked } = useToast();
   const live = game.status === "live" && !game.disrupted;
   const picks = useFlashPicks(profile?.uid, game.id, live || game.status === "final");
 
@@ -107,6 +120,8 @@ function LiveFlashCard({
   const ridingReward = open?.reward ?? payout;
 
   const armedTeam = armedSide === "home" ? game.homeTeam : armedSide === "away" ? game.awayTeam : null;
+  const awayLabel = splitTeamLabel(game.awayTeam);
+  const homeLabel = splitTeamLabel(game.homeTeam);
 
   const armPick = (side: "home" | "away") => {
     if (!live || sending || open) return;
@@ -130,19 +145,43 @@ function LiveFlashCard({
       }
     }
     const side = armedSide;
+    const pickedTeam = side === "home" ? game.homeTeam : game.awayTeam;
+    const placedStake = isFree ? 0 : activeStake;
+    const placedPayout = payout;
     haptic.medium();
     setErr(null);
     setArmedSide(null);
     setSending(side);
-    makeFlashPick({ gameId: game.id, side, stake: isFree ? undefined : activeStake }).catch((e: unknown) => {
-      setSending(null);
-      setErr(e instanceof Error ? e.message : "Couldn't place that live pick.");
-    });
+    makeFlashPick({ gameId: game.id, side, stake: isFree ? undefined : activeStake })
+      .then((res) => {
+        const finalStake = res.paid ? (res.stake ?? placedStake) : 0;
+        const finalPayout = res.reward ?? placedPayout;
+        betLocked({
+          live: true,
+          teamName: pickedTeam.name,
+          pickLabel: `${pickedTeam.abbreviation} to score next`,
+          teamAbbr: pickedTeam.abbreviation,
+          teamColor: pickedTeam.color,
+          sport: game.sport,
+          odds: finalStake > 0 ? FLASH_PAID_ODDS : 0,
+          stake: finalStake,
+          payout: finalPayout,
+          currency: "credits",
+          walletLabel: finalStake > 0 ? "Live Pick" : "Free Live Pick",
+          gameId: game.id,
+          side,
+        });
+      })
+      .catch((e: unknown) => {
+        setSending(null);
+        setErr(e instanceof Error ? e.message : "Couldn't place that live pick.");
+      });
   };
 
   return (
     <View style={styles.wrap}>
       <LiquidGlass
+        lite
         variant="card"
         radius={22}
         borderColor={c.alpha(c.live, 0.48)}
@@ -206,48 +245,82 @@ function LiveFlashCard({
           }}
           style={styles.scoreboard}
         >
-          <View style={styles.sideCol}>
-            <View
-              style={[
-                styles.crestRing,
-                armedSide === "away" && { borderColor: game.awayTeam.color || c.primary, backgroundColor: c.alpha(game.awayTeam.color || c.primary, 0.22) },
-              ]}
+          <View style={[styles.teamNameCol, styles.teamNameLeft]}>
+            {awayLabel.city ? (
+              <Text style={[styles.teamCity, styles.textRight, { color: c.mutedForeground }]} numberOfLines={1}>
+                {awayLabel.city}
+              </Text>
+            ) : null}
+            <Text
+              style={[styles.teamNickname, styles.textRight, { color: c.foreground }]}
+              numberOfLines={2}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
             >
-              <TeamCrest
-                abbr={game.awayTeam.abbreviation}
-                name={game.awayTeam.name}
-                color={game.awayTeam.color}
-                altColor={game.awayTeam.altColor}
-                size={44}
-                sport={game.sport}
-              />
-            </View>
-            <Text style={[styles.scoreNum, { color: c.foreground }]}>
-              {game.awayScore ?? 0}
+              {awayLabel.nickname}
             </Text>
           </View>
 
-          <Text style={[styles.dash, { color: c.subtleForeground }]}>–</Text>
-
-          <View style={styles.sideCol}>
-            <Text style={[styles.scoreNum, { color: c.foreground }]}>
-              {game.homeScore ?? 0}
-            </Text>
-            <View
-              style={[
-                styles.crestRing,
-                armedSide === "home" && { borderColor: game.homeTeam.color || c.primary, backgroundColor: c.alpha(game.homeTeam.color || c.primary, 0.22) },
-              ]}
-            >
-              <TeamCrest
-                abbr={game.homeTeam.abbreviation}
-                name={game.homeTeam.name}
-                color={game.homeTeam.color}
-                altColor={game.homeTeam.altColor}
-                size={44}
-                sport={game.sport}
-              />
+          <View style={styles.scoreCenter}>
+            <View style={styles.sideCol}>
+              <View
+                style={[
+                  styles.crestRing,
+                  armedSide === "away" && { borderColor: game.awayTeam.color || c.primary, backgroundColor: c.alpha(game.awayTeam.color || c.primary, 0.22) },
+                ]}
+              >
+                <TeamCrest
+                  abbr={game.awayTeam.abbreviation}
+                  name={game.awayTeam.name}
+                  color={game.awayTeam.color}
+                  altColor={game.awayTeam.altColor}
+                  size={42}
+                  sport={game.sport}
+                />
+              </View>
+              <Text style={[styles.scoreNum, { color: c.foreground }]}>
+                {game.awayScore ?? 0}
+              </Text>
             </View>
+
+            <Text style={[styles.dash, { color: c.subtleForeground }]}>–</Text>
+
+            <View style={styles.sideCol}>
+              <Text style={[styles.scoreNum, { color: c.foreground }]}>
+                {game.homeScore ?? 0}
+              </Text>
+              <View
+                style={[
+                  styles.crestRing,
+                  armedSide === "home" && { borderColor: game.homeTeam.color || c.primary, backgroundColor: c.alpha(game.homeTeam.color || c.primary, 0.22) },
+                ]}
+              >
+                <TeamCrest
+                  abbr={game.homeTeam.abbreviation}
+                  name={game.homeTeam.name}
+                  color={game.homeTeam.color}
+                  altColor={game.homeTeam.altColor}
+                  size={42}
+                  sport={game.sport}
+                />
+              </View>
+            </View>
+          </View>
+
+          <View style={[styles.teamNameCol, styles.teamNameRight]}>
+            {homeLabel.city ? (
+              <Text style={[styles.teamCity, styles.textLeft, { color: c.mutedForeground }]} numberOfLines={1}>
+                {homeLabel.city}
+              </Text>
+            ) : null}
+            <Text
+              style={[styles.teamNickname, styles.textLeft, { color: c.foreground }]}
+              numberOfLines={2}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+            >
+              {homeLabel.nickname}
+            </Text>
           </View>
         </Pressable>
 
@@ -277,11 +350,11 @@ function LiveFlashCard({
                         styles.stakeChip,
                         {
                           backgroundColor: active ? "rgba(245, 196, 81, 0.22)" : "rgba(255, 255, 255, 0.08)",
-                          borderColor: active ? "#F5C451" : "rgba(255, 255, 255, 0.16)",
+                          borderColor: active ? PREMIUM.gold : "rgba(255, 255, 255, 0.16)",
                         },
                       ]}
                     >
-                      <Text style={[styles.stakeChipText, { color: active ? "#FCE092" : c.foreground }]}>
+                      <Text style={[styles.stakeChipText, { color: active ? PREMIUM.goldLight : c.foreground }]}>
                         {val >= 1000 ? `${val / 1000}K` : String(val)}
                       </Text>
                     </View>
@@ -307,11 +380,11 @@ function LiveFlashCard({
                     styles.stakeChip,
                     {
                       backgroundColor: customMode ? "rgba(245, 196, 81, 0.22)" : "rgba(255, 255, 255, 0.08)",
-                      borderColor: customMode ? "#F5C451" : "rgba(255, 255, 255, 0.16)",
+                      borderColor: customMode ? PREMIUM.gold : "rgba(255, 255, 255, 0.16)",
                     },
                   ]}
                 >
-                  <Text style={[styles.stakeChipText, { color: customMode ? "#FCE092" : c.mutedForeground }]}>
+                  <Text style={[styles.stakeChipText, { color: customMode ? PREMIUM.goldLight : c.mutedForeground }]}>
                     Custom
                   </Text>
                 </View>
@@ -320,7 +393,7 @@ function LiveFlashCard({
 
             {customMode ? (
               <View style={[styles.customInputRow, { borderColor: "rgba(245, 196, 81, 0.55)", backgroundColor: "rgba(255,255,255,0.06)" }]}>
-                <MaterialCommunityIcons name="lightning-bolt" size={15} color="#F5C451" />
+                <MaterialCommunityIcons name="lightning-bolt" size={15} color={PREMIUM.gold} />
                 <TextInput
                   style={[styles.customInput, { color: c.foreground }]}
                   value={customText}
@@ -346,8 +419,8 @@ function LiveFlashCard({
           <View style={[styles.ridingBox, { backgroundColor: c.alpha(c.primary, 0.12), borderColor: c.alpha(c.primary, 0.42) }]}>
             <MaterialCommunityIcons name="flash" size={16} color={c.primary} />
             <Text style={[styles.ridingText, { color: c.foreground }]}>
-              Riding <Text style={{ color: c.primary, fontFamily: "Inter_800ExtraBold" }}>{ridingAbbr}</Text> to score next · Win{" "}
-              <Text style={{ color: "#FCE092", fontFamily: "Inter_800ExtraBold" }}>+{ridingReward.toLocaleString()}</Text>
+              Riding <Text style={{ color: c.primary, fontFamily: "Inter_700Bold" }}>{ridingAbbr}</Text> to score next · Win{" "}
+              <Text style={{ color: PREMIUM.goldLight, fontFamily: "Inter_700Bold" }}>+{ridingReward.toLocaleString()}</Text>
             </Text>
             {onOpenGame ? (
               <Pressable accessibilityRole="button" accessibilityLabel="Open game details" onPress={() => onOpenGame(game)} hitSlop={8}>
@@ -358,7 +431,7 @@ function LiveFlashCard({
         ) : live && armedSide && armedTeam ? (
           <View style={styles.pickBlock}>
             <Text style={[styles.promptLabel, { color: c.mutedForeground }]}>
-              {isFree ? "CONFIRM YOUR FREE DAILY PICK" : `CONFIRM YOUR ${activeStake.toLocaleString()}-CREDIT PICK`}
+              {isFree ? "Confirm your free daily pick" : `Confirm your ${activeStake.toLocaleString()}-credit pick`}
             </Text>
             <View style={styles.btnRow}>
               <PressableScale
@@ -394,7 +467,7 @@ function LiveFlashCard({
           </View>
         ) : live ? (
           <View style={styles.pickBlock}>
-            <Text style={[styles.promptLabel, { color: c.mutedForeground }]}>WHO SCORES NEXT?</Text>
+            <Text style={[styles.promptLabel, { color: c.mutedForeground }]}>Who scores next?</Text>
             <View style={styles.btnRow}>
               {(["away", "home"] as const).map((side) => {
                 const t = side === "home" ? game.homeTeam : game.awayTeam;
@@ -417,7 +490,7 @@ function LiveFlashCard({
                       ]}
                     >
                       <Text style={[styles.pickBtnText, { color: c.foreground }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-                        {t.abbreviation} Next · <Text style={{ color: "#FCE092" }}>+{payout.toLocaleString()}</Text>
+                        {t.abbreviation} Next · <Text style={{ color: PREMIUM.goldLight }}>+{payout.toLocaleString()}</Text>
                       </Text>
                     </View>
                   </PressableScale>
@@ -469,7 +542,7 @@ const styles = StyleSheet.create({
 
   topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6 },
   sportChip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
-  sportText: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 0.7 },
+  sportText: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.7 },
 
   livePill: {
     flexDirection: "row",
@@ -481,7 +554,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#FFFFFF" },
-  liveText: { color: "#FFFFFF", fontSize: 11, fontFamily: "Inter_900Black", letterSpacing: 0.5 },
+  liveText: { color: "#FFFFFF", fontSize: 12, fontFamily: "Inter_900Black", letterSpacing: 0.5 },
 
   tierPill: {
     borderWidth: 1,
@@ -489,19 +562,38 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
-  tierText: { color: "#FCE092", fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 0.4 },
+  tierText: { color: PREMIUM.goldLight, fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.4 },
 
   scoreboard: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 14,
+    justifyContent: "space-between",
+    gap: 8,
     paddingVertical: 4,
   },
-  sideCol: { flexDirection: "row", alignItems: "center", gap: 12 },
-  crestRing: { borderRadius: 26, padding: 2.5, borderWidth: 2, borderColor: "transparent" },
-  scoreNum: { fontSize: 34, lineHeight: 38, fontFamily: "Inter_900Black", fontVariant: ["tabular-nums"], letterSpacing: -0.8 },
-  dash: { fontSize: 22, fontFamily: "Inter_700Bold" },
+  teamNameCol: {
+    flex: 1,
+    minWidth: 0,
+    justifyContent: "center",
+    gap: 1,
+  },
+  teamNameLeft: { alignItems: "flex-end" },
+  teamNameRight: { alignItems: "flex-start" },
+  teamCity: { fontSize: 12, lineHeight: 14, fontFamily: "Inter_700Bold" },
+  teamNickname: { fontSize: 14, lineHeight: 17, fontFamily: "Inter_700Bold", letterSpacing: -0.2 },
+  textRight: { textAlign: "right" },
+  textLeft: { textAlign: "left" },
+  scoreCenter: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    flexShrink: 0,
+  },
+  sideCol: { flexDirection: "row", alignItems: "center", gap: 8 },
+  crestRing: { borderRadius: 25, padding: 2, borderWidth: 2, borderColor: "transparent" },
+  scoreNum: { fontSize: 30, lineHeight: 34, fontFamily: "Inter_900Black", fontVariant: ["tabular-nums"], letterSpacing: -0.8 },
+  dash: { fontSize: 20, fontFamily: "Inter_700Bold" },
 
   stakeBlock: { gap: 8 },
   chipRow: { flexDirection: "row", gap: 6 },
@@ -512,7 +604,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  stakeChipText: { fontSize: 12, fontFamily: "Inter_800ExtraBold", fontVariant: ["tabular-nums"] },
+  stakeChipText: { fontSize: 13, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
   customInputRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -524,15 +616,15 @@ const styles = StyleSheet.create({
   },
   customInput: {
     flex: 1,
-    fontSize: 15,
-    fontFamily: "Inter_800ExtraBold",
+    fontSize: 16,
+    fontFamily: "Inter_700Bold",
     fontVariant: ["tabular-nums"],
     padding: 0,
   },
-  customAvail: { fontSize: 11, fontFamily: "Inter_600SemiBold", fontVariant: ["tabular-nums"] },
+  customAvail: { fontSize: 12, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
 
   pickBlock: { gap: 7 },
-  promptLabel: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 1.1, textAlign: "center" },
+  promptLabel: { fontSize: 13, fontFamily: "Inter_700Bold", textAlign: "center" },
   btnRow: { flexDirection: "row", gap: 8 },
   pickBtn: {
     borderWidth: 1.5,
@@ -542,7 +634,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  pickBtnText: { flexShrink: 1, fontSize: 13.5, fontFamily: "Inter_800ExtraBold", fontVariant: ["tabular-nums"] },
+  pickBtnText: { flexShrink: 1, fontSize: 13, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
   cancelBtn: {
     borderWidth: 1,
     borderRadius: 14,
@@ -551,7 +643,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  cancelBtnText: { fontSize: 13.5, fontFamily: "Inter_700Bold" },
+  cancelBtnText: { fontSize: 13, fontFamily: "Inter_700Bold" },
   confirmBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -562,7 +654,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     minWidth: 0,
   },
-  confirmBtnText: { flexShrink: 1, color: "#061A0E", fontSize: 13.5, fontFamily: "Inter_900Black", fontVariant: ["tabular-nums"] },
+  confirmBtnText: { flexShrink: 1, color: "#061A0E", fontSize: 13, fontFamily: "Inter_900Black", fontVariant: ["tabular-nums"] },
 
   ridingBox: {
     flexDirection: "row",
@@ -573,7 +665,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 10,
   },
-  ridingText: { flex: 1, fontSize: 12.5, fontFamily: "Inter_600SemiBold" },
-  doneText: { fontSize: 12.5, fontFamily: "Inter_500Medium", textAlign: "center" },
-  feedback: { fontSize: 11.5, fontFamily: "Inter_600SemiBold", textAlign: "center" },
+  ridingText: { flex: 1, fontSize: 13, fontFamily: "Inter_700Bold" },
+  doneText: { fontSize: 13, fontFamily: "Inter_500Medium", textAlign: "center" },
+  feedback: { fontSize: 13, fontFamily: "Inter_700Bold", textAlign: "center" },
 });

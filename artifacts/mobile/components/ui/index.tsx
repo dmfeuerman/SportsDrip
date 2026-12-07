@@ -119,7 +119,8 @@ export function Button({
   const off = disabled || loading;
   const filled = variant === "primary" || variant === "league";
   const pad = size === "sm" ? { paddingVertical: 9, paddingHorizontal: 14 } : size === "lg" ? { paddingVertical: 16, paddingHorizontal: 20 } : { paddingVertical: 13, paddingHorizontal: 18 };
-  const font = size === "sm" ? 14 : size === "lg" ? 17 : 15;
+  const font = size === "sm" ? 15 : size === "lg" ? 17 : 16;
+  const minHeight = size === "sm" ? 40 : size === "lg" ? 56 : 48;
 
   return (
     <PressableScale
@@ -135,6 +136,7 @@ export function Button({
       style={[
         styles.btn,
         pad,
+        { minHeight },
         { backgroundColor: p.bg, borderColor: p.border, opacity: off ? 0.45 : 1 },
         filled && !off && { shadowColor: p.bg, shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
         style,
@@ -321,11 +323,11 @@ export function Amount({
         <RollingNumber
           value={Math.abs(value)}
           prefix={sign}
-          style={[{ color, fontSize: fs, fontFamily: size === "xl" || size === "lg" ? "Inter_900Black" : "Inter_800ExtraBold", letterSpacing: size === "xl" ? -1.2 : size === "lg" ? -0.6 : -0.2 }, style]}
+          style={[{ color, fontSize: fs, fontFamily: size === "xl" || size === "lg" ? "Inter_900Black" : "Inter_700Bold", letterSpacing: size === "xl" ? -1.2 : size === "lg" ? -0.6 : -0.2 }, style]}
           accessibilityLabel={`${Math.abs(value).toLocaleString()} ${currency === "league" ? "league tokens" : "credits"}`}
         />
       ) : (
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[{ color, fontSize: fs, fontFamily: size === "xl" || size === "lg" ? "Inter_900Black" : "Inter_800ExtraBold", fontVariant: ["tabular-nums"], letterSpacing: size === "xl" ? -1.2 : size === "lg" ? -0.6 : -0.2 }, style]}>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[{ color, fontSize: fs, fontFamily: size === "xl" || size === "lg" ? "Inter_900Black" : "Inter_700Bold", fontVariant: ["tabular-nums"], letterSpacing: size === "xl" ? -1.2 : size === "lg" ? -0.6 : -0.2 }, style]}>
           {sign}
           {Math.abs(value).toLocaleString()}
         </Text>
@@ -588,6 +590,7 @@ export function SegmentedControl<T extends string>({
           const on = o.value === value;
           return (
             <Pressable
+              hitSlop={4}
               key={o.value}
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
@@ -859,6 +862,7 @@ export function FilterPills<T extends string>({
         if (glass) {
           return (
             <Pressable
+              hitSlop={4}
               key={o.value}
               onLayout={(e) => {
                 const { x, width } = e.nativeEvent.layout;
@@ -888,6 +892,7 @@ export function FilterPills<T extends string>({
         }
         return (
           <Pressable
+            hitSlop={4}
             key={o.value}
             onLayout={(e) => {
               const { x, width } = e.nativeEvent.layout;
@@ -935,7 +940,7 @@ export function RoundBadge({ label, color, size = 30, filled }: { label: string 
         justifyContent: "center",
       }}
     >
-      <Text style={{ color: col, fontFamily: "Inter_800ExtraBold", fontSize: size * (String(label).length > 2 ? 0.32 : 0.4), fontVariant: ["tabular-nums"] }} numberOfLines={1}>
+      <Text style={{ color: col, fontFamily: "Inter_700Bold", fontSize: size * (String(label).length > 2 ? 0.32 : 0.4), fontVariant: ["tabular-nums"] }} numberOfLines={1}>
         {label}
       </Text>
     </View>
@@ -1133,19 +1138,19 @@ export function Initial({ name, color, size = 36 }: { name: string; color: strin
 
 const styles = StyleSheet.create({
   btn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 999, borderWidth: 1.5, minHeight: 44 },
-  btnText: { fontFamily: "Inter_800ExtraBold" },
+  btnText: { fontFamily: "Inter_700Bold" },
   iconBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   closeBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
   badge: { position: "absolute", top: -3, right: -3, minWidth: 18, height: 18, borderRadius: 9, borderWidth: 2, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
-  badgeText: { color: "#fff", fontSize: 11, fontFamily: "Inter_800ExtraBold" },
+  badgeText: { color: "#fff", fontSize: 12, fontFamily: "Inter_700Bold" },
   card: { padding: 14 },
   pill: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, alignSelf: "flex-start" },
-  pillText: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 0.8 },
+  pillText: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.8 },
   amountRow: { flexDirection: "row", alignItems: "center", gap: 3 },
   stat: { paddingHorizontal: 10, paddingVertical: 10, gap: 2, alignItems: "center" },
-  statLabel: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 0.9, marginTop: 2 },
-  statValue: { fontSize: 20, fontFamily: "Inter_800ExtraBold", fontVariant: ["tabular-nums"], letterSpacing: -0.3 },
-  statHint: { fontSize: 11, fontFamily: "Inter_400Regular", textAlign: "center" },
+  statLabel: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.9, marginTop: 2 },
+  statValue: { fontSize: 20, fontFamily: "Inter_900Black", fontVariant: ["tabular-nums"], letterSpacing: -0.3 },
+  statHint: { fontSize: 12, fontFamily: "Inter_500Medium", textAlign: "center" },
   header: { paddingHorizontal: 16, paddingBottom: 12, gap: 12 },
   headerRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40 },
   headerRight: { flexDirection: "row", alignItems: "center", gap: 8 },
@@ -1155,28 +1160,28 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 13, fontFamily: "Inter_500Medium", marginTop: 1 },
   sectionRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: 12, marginBottom: 8 },
   sectionTitleRow: { flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 },
-  section: { fontSize: 14, fontFamily: "Inter_800ExtraBold", letterSpacing: 0.7, flexShrink: 1 },
+  section: { fontSize: 14, fontFamily: "Inter_700Bold", letterSpacing: 0.7, flexShrink: 1 },
   sectionLink: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 32, paddingLeft: 12, paddingRight: 8, borderRadius: 999, borderWidth: 1.5 },
-  sectionLinkText: { fontSize: 13, fontFamily: "Inter_800ExtraBold" },
-  chip: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 34, paddingLeft: 12, paddingRight: 8, borderRadius: 999, borderWidth: 1.5 },
-  chipText: { fontSize: 13, fontFamily: "Inter_800ExtraBold", letterSpacing: -0.1 },
+  sectionLinkText: { fontSize: 13, fontFamily: "Inter_700Bold" },
+  chip: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 36, paddingLeft: 12, paddingRight: 8, borderRadius: 999, borderWidth: 1.5 },
+  chipText: { fontSize: 13, fontFamily: "Inter_700Bold", letterSpacing: -0.1 },
   sectionPill: { flexDirection: "row", alignItems: "center", gap: 2, minHeight: 36, paddingLeft: 14, paddingRight: 8, borderRadius: 999, borderWidth: 1 },
-  sectionPillText: { fontSize: 14, fontFamily: "Inter_800ExtraBold", letterSpacing: -0.1 },
+  sectionPillText: { fontSize: 14, fontFamily: "Inter_700Bold", letterSpacing: -0.1 },
   segment: { padding: 3 },
   segmentInner: { flexDirection: "row" },
-  segmentItem: { flex: 1, flexDirection: "row", gap: 6, paddingVertical: 8, borderRadius: 999, alignItems: "center", justifyContent: "center" },
+  segmentItem: { flex: 1, flexDirection: "row", gap: 6, paddingVertical: 8, minHeight: 38, borderRadius: 999, alignItems: "center", justifyContent: "center" },
   segmentText: { fontSize: 13, fontFamily: "Inter_700Bold", flexShrink: 1 },
   segmentBadge: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, alignItems: "center", justifyContent: "center" },
-  segmentBadgeText: { fontSize: 11, fontFamily: "Inter_800ExtraBold", fontVariant: ["tabular-nums"] },
+  segmentBadgeText: { fontSize: 12, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
   tabStrip: { borderBottomWidth: StyleSheet.hairlineWidth },
   tabBleed: { marginHorizontal: -16, marginBottom: -12, borderBottomWidth: 0 },
   tabRow: { flexDirection: "row" },
   tab: { alignItems: "center", justifyContent: "center", paddingTop: 10, paddingBottom: 12, minHeight: 44 },
   tabScroll: { paddingHorizontal: 14 },
   tabLabel: { flexDirection: "row", alignItems: "center", gap: 5 },
-  tabText: { fontSize: 13, fontFamily: "Inter_800ExtraBold", letterSpacing: 0.8 },
+  tabText: { fontSize: 13, fontFamily: "Inter_700Bold", letterSpacing: 0.8 },
   tabBadge: { minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 4, alignItems: "center", justifyContent: "center" },
-  tabBadgeText: { color: "#fff", fontSize: 11, fontFamily: "Inter_800ExtraBold" },
+  tabBadgeText: { color: "#fff", fontSize: 12, fontFamily: "Inter_700Bold" },
   tabBar: { position: "absolute", left: 0, bottom: 0, height: 3, borderTopLeftRadius: 2, borderTopRightRadius: 2 },
   pillsRow: { gap: 8, alignItems: "center" },
   filterPill: { flexDirection: "row", alignItems: "center", gap: 7, minHeight: 36, paddingLeft: 6, paddingRight: 14, borderRadius: 999, borderWidth: 1 },
@@ -1187,13 +1192,13 @@ const styles = StyleSheet.create({
   empty: { alignItems: "center", gap: 8, padding: 28 },
   emptyIcon: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", marginBottom: 4 },
   emptyTitle: { fontSize: 16, fontFamily: "Inter_700Bold", textAlign: "center" },
-  emptyBody: { fontSize: 13, lineHeight: 19, fontFamily: "Inter_400Regular", textAlign: "center", maxWidth: 320 },
+  emptyBody: { fontSize: 13, lineHeight: 19, fontFamily: "Inter_500Medium", textAlign: "center", maxWidth: 320 },
   emptyActions: { flexDirection: "row", gap: 10, marginTop: 8 },
   dialogScrim: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
   dialog: { width: "100%", maxWidth: 380 },
   dialogInner: { padding: 22, gap: 10 },
-  dialogTitle: { fontSize: 21, fontFamily: "Inter_800ExtraBold", letterSpacing: -0.4 },
-  dialogBody: { fontSize: 14, lineHeight: 20, fontFamily: "Inter_400Regular" },
+  dialogTitle: { fontSize: 20, fontFamily: "Inter_900Black", letterSpacing: -0.4 },
+  dialogBody: { fontSize: 14, lineHeight: 20, fontFamily: "Inter_500Medium" },
   dialogActions: { flexDirection: "row", gap: 10, marginTop: 10 },
   dialogStack: { gap: 8, marginTop: 10 },
   bannerWrap: { marginHorizontal: 16, marginTop: 10 },

@@ -62,7 +62,8 @@ export const TATTOO_DESIGNS: Array<{ id: string; label: string }> = [
   { id: "tribal", label: "Tribal Band" },
 ];
 
-export const TAT_ATTR = "sdTatPos";
+/** Rest-pose position in rig metres (xyz) and the mesh's file-units-to-metres scale (w). */
+export const TAT_ATTR = "sdTatPos4";
 const MAX = 8;
 
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -73,24 +74,25 @@ const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[
  * in rig space (`place`). The shader projects it into every inked spot, so
  * the coordinates stay continuous across the mesh (no seams at a spot's edge).
  */
-export function tattooAttribute(count: number, place: (i: number, out: THREE.Vector3) => THREE.Vector3): THREE.BufferAttribute {
-  const out = new Float32Array(count * 3);
+export function tattooAttribute(count: number, place: (i: number, out: THREE.Vector3) => THREE.Vector3, scale: number): THREE.BufferAttribute {
+  const out = new Float32Array(count * 4);
   const p = new THREE.Vector3();
   for (let i = 0; i < count; i++) {
     place(i, p);
-    out[i * 3] = p.x;
-    out[i * 3 + 1] = p.y;
-    out[i * 3 + 2] = p.z;
+    out[i * 4] = p.x;
+    out[i * 4 + 1] = p.y;
+    out[i * 4 + 2] = p.z;
+    // File units → rig metres, so the shader can add the blendshape offsets (build, body frame) on top.
+    out[i * 4 + 3] = scale;
   }
-  return new THREE.BufferAttribute(out, 3);
+  return new THREE.BufferAttribute(out, 4);
 }
 
 const f = (n: number) => n.toFixed(5);
 const v3 = (v: V3) => `vec3(${f(v[0])}, ${f(v[1])}, ${f(v[2])})`;
 /**
  * One spot's pass, with its frame baked in as constants: design coordinates
- * (across, along) in half-sizes, and for limbs the turn round the limb. Back
- * of the limb: only the wrap-around designs.
+ * (across, along) in half-sizes, and for limbs the turn round the limb.
  */
 function spotGLSL(k: number, id: string): string {
   const s = SPOTS[id]!;
@@ -104,11 +106,15 @@ function spotGLSL(k: number, id: string): string {
     bool on = abs(along) < 2.0;`;
   const body = s.axis && s.r
     ? `
+    // Wrapped round the limb like a decal, not projected flat: across is arc length from the
+    // spot's centre line, so the design keeps its shape as the skin curves away.
     vec3 qa = p - ${v3(s.axis)};
     vec3 rv = qa - dot(qa, ${v3(s.u)}) * ${v3(s.u)};
-    on = on && length(rv) < ${f(1.35 * s.r)};
-    turn = atan(dot(rv, ${v3(v)}), dot(rv, ${v3(s.n)})) / PI;
-    if (depth < ${f(-0.7 * s.r)}) across = 9.0;`
+    float rad = length(rv);
+    on = on && rad < ${f(1.35 * s.r)};
+    float ang = atan(dot(rv, ${v3(v)}), dot(rv, ${v3(s.n)}) );
+    turn = ang / PI;
+    across = ang * rad / ${f(s.size)};`
     : `
     on = on && abs(across) < 2.0 && depth > -0.035 && depth < 0.03;`;
   return `${head}${body}
@@ -267,8 +273,11 @@ float tatCover(float d, vec2 p, float w) {
 export function applyTattoos(shader: THREE.WebGLProgramParametersWithUniforms, u: TattooUniforms) {
   Object.assign(shader.uniforms, u);
   shader.vertexShader = shader.vertexShader
-    .replace("#include <common>", `#include <common>\nattribute vec3 ${TAT_ATTR};\nvarying vec3 vSdTatPos;`)
-    .replace("#include <begin_vertex>", `#include <begin_vertex>\nvSdTatPos = ${TAT_ATTR};`);
+    .replace("#include <common>", `#include <common>\nattribute vec4 ${TAT_ATTR};\nvarying vec3 vSdTatPos;`)
+    // Rest position plus this vertex's blendshape offset (build, feminine frame): the design sits on
+    // the surface as shaped, not on the base body. Without it, where two body pieces overlap the visible
+    // one switched triangle by triangle between two different sets of coordinates and designs broke up.
+    .replace("#include <morphtarget_vertex>", `#include <morphtarget_vertex>\nvSdTatPos = ${TAT_ATTR}.xyz + ${TAT_ATTR}.w * (transformed - position);`);
   shader.fragmentShader = shader.fragmentShader
     .replace("#include <common>", `#include <common>\n${GLSL}\nvec4 tatInk(vec3 p) {\n  vec4 ink = vec4(0.0);\n  ${SPOT_PASSES}\n  return ink;\n}`)
     .replace(

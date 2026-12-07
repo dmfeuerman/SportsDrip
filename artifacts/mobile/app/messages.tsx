@@ -47,6 +47,7 @@ import * as api from "@/lib/api";
 import { useToast } from "@/context/ToastContext";
 import ReactionRow from "@/components/chat/ReactionRow";
 
+import { CHAT_COLORS } from "@/constants/colors";
 /** Sets, switches or clears my one reaction on a DM (rules allow only my own key). */
 async function reactToDm(m: DirectMessage, uid: string, emoji: string): Promise<string | null> {
   const db = getDb();
@@ -108,7 +109,7 @@ function InlineReplyPreview({
       ? "#2EE6A6"
       : quote.betStatus === "lost"
         ? "#FF4D63"
-        : "#007AFF";
+        : CHAT_COLORS.blue;
 
   return (
     <View
@@ -189,7 +190,7 @@ function MessageActionTray({
               }}
               style={[
                 styles.trayEmojiBtn,
-                active && { backgroundColor: c.isDark ? "rgba(0,122,255,0.28)" : "#E5F1FF" },
+                active && { backgroundColor: c.isDark ? "rgba(0,122,255,0.28)" : CHAT_COLORS.reactionLight },
               ]}
             >
               <Text style={styles.trayEmoji}>{emoji}</Text>
@@ -209,8 +210,8 @@ function MessageActionTray({
           }}
           style={styles.trayActionBtn}
         >
-          <MaterialCommunityIcons name="reply-outline" size={15} color="#007AFF" />
-          <Text style={[styles.trayActionText, { color: "#007AFF" }]}>Reply</Text>
+          <MaterialCommunityIcons name="reply-outline" size={15} color={CHAT_COLORS.blue} />
+          <Text style={[styles.trayActionText, { color: CHAT_COLORS.blue }]}>Reply</Text>
         </Pressable>
         {onReport ? (
           <>
@@ -439,9 +440,9 @@ export default function MessagesScreen() {
   const topPad = Platform.OS === "web" ? 20 : insets.top;
 
   // Bubble colors modeled after iOS iMessage & WhatsApp dark/light palettes
-  const outgoingBubbleBg = "#007AFF";
-  const incomingBubbleBg = c.isDark ? "#1C1E26" : "#E9E9EB";
-  const chatWallpaperBg = c.isDark ? "#090A0F" : "#F2F2F7";
+  const outgoingBubbleBg = CHAT_COLORS.blue;
+  const incomingBubbleBg = c.isDark ? CHAT_COLORS.incomingDark : CHAT_COLORS.incomingLight;
+  const chatWallpaperBg = c.isDark ? CHAT_COLORS.wallpaperDark : CHAT_COLORS.wallpaperLight;
 
   return (
     <KeyboardAvoidingView
@@ -468,7 +469,7 @@ export default function MessagesScreen() {
             onPress={() => (router.canGoBack() ? router.back() : router.navigate("/(tabs)"))}
             style={styles.backBtn}
           >
-            <MaterialCommunityIcons name="chevron-left" size={28} color="#007AFF" />
+            <MaterialCommunityIcons name="chevron-left" size={28} color={CHAT_COLORS.blue} />
           </Pressable>
 
           {mode === "dm" && activeFriend ? (
@@ -534,7 +535,7 @@ export default function MessagesScreen() {
               }}
               style={[styles.headerActionBtn, { backgroundColor: c.secondary }]}
             >
-              <MaterialCommunityIcons name="hand-coin-outline" size={18} color="#007AFF" />
+              <MaterialCommunityIcons name="hand-coin-outline" size={18} color={CHAT_COLORS.blue} />
             </Pressable>
           ) : mode === "league" && activeLeague ? (
             <Pressable
@@ -585,8 +586,8 @@ export default function MessagesScreen() {
                     style={[
                       styles.roomChip,
                       {
-                        backgroundColor: active ? (c.isDark ? "rgba(0,122,255,0.22)" : "#E5F1FF") : c.secondary,
-                        borderColor: active ? "#007AFF" : c.border,
+                        backgroundColor: active ? (c.isDark ? "rgba(0,122,255,0.22)" : CHAT_COLORS.reactionLight) : c.secondary,
+                        borderColor: active ? CHAT_COLORS.blue : c.border,
                       },
                     ]}
                   >
@@ -594,14 +595,14 @@ export default function MessagesScreen() {
                     <Text
                       style={[
                         styles.roomChipText,
-                        { color: active ? (c.isDark ? "#FFFFFF" : "#007AFF") : c.mutedForeground },
+                        { color: active ? (c.isDark ? "#FFFFFF" : CHAT_COLORS.blue) : c.mutedForeground },
                       ]}
                       numberOfLines={1}
                     >
                       {f.displayName}
                     </Text>
                     {unread > 0 && !active ? (
-                      <View style={[styles.unreadDot, { backgroundColor: "#007AFF" }]}>
+                      <View style={[styles.unreadDot, { backgroundColor: CHAT_COLORS.blue }]}>
                         <Text style={styles.unreadDotText}>{unread}</Text>
                       </View>
                     ) : null}
@@ -1146,7 +1147,7 @@ export default function MessagesScreen() {
                 { backgroundColor: mode === "league" ? c.leagueSoft : c.secondary, opacity: pressed ? 0.75 : 1 },
               ]}
             >
-              <MaterialCommunityIcons name="plus" size={22} color={mode === "league" ? c.league : "#007AFF"} />
+              <MaterialCommunityIcons name="plus" size={22} color={mode === "league" ? c.league : CHAT_COLORS.blue} />
             </Pressable>
           ) : null}
 
@@ -1154,7 +1155,7 @@ export default function MessagesScreen() {
             style={[
               styles.inputCapsule,
               {
-                backgroundColor: c.isDark ? "#1C1E26" : "#FFFFFF",
+                backgroundColor: c.isDark ? CHAT_COLORS.incomingDark : "#FFFFFF",
                 borderColor: c.border,
               },
             ]}
@@ -1185,7 +1186,7 @@ export default function MessagesScreen() {
               style={({ pressed }) => [
                 styles.sendBtn,
                 {
-                  backgroundColor: text.trim() ? "#007AFF" : c.isDark ? "rgba(255,255,255,0.08)" : "#E5E5EA",
+                  backgroundColor: text.trim() ? CHAT_COLORS.blue : c.isDark ? "rgba(255,255,255,0.08)" : "#E5E5EA",
                   opacity: pressed ? 0.8 : 1,
                 },
               ]}
@@ -1309,7 +1310,7 @@ const styles = StyleSheet.create({
   },
   contactTitleRow: { flexDirection: "row", alignItems: "center", gap: 2 },
   headerTitle: { fontSize: 16, fontFamily: "Inter_700Bold", letterSpacing: -0.3, flexShrink: 1 },
-  headerSub: { fontSize: 11, fontFamily: "Inter_500Medium" },
+  headerSub: { fontSize: 12, fontFamily: "Inter_500Medium" },
   headerActionBtn: {
     width: 36,
     height: 36,
@@ -1327,7 +1328,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
   },
-  roomChipText: { fontSize: 12, fontFamily: "Inter_600SemiBold", maxWidth: 120 },
+  roomChipText: { fontSize: 13, fontFamily: "Inter_700Bold", maxWidth: 120 },
   unreadDot: {
     minWidth: 17,
     height: 17,
@@ -1336,7 +1337,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  unreadDotText: { color: "#FFFFFF", fontSize: 10, fontFamily: "Inter_800ExtraBold" },
+  unreadDotText: { color: "#FFFFFF", fontSize: 12, fontFamily: "Inter_700Bold" },
   dotOnly: { width: 7, height: 7, borderRadius: 3.5 },
   emptyContainer: { flex: 1, padding: 20, justifyContent: "center" },
   messagesList: {
@@ -1352,7 +1353,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 999,
   },
-  datePillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", letterSpacing: 0.2 },
+  datePillText: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.2 },
   systemPillWrap: { alignItems: "center", marginVertical: 4 },
   systemPill: {
     paddingHorizontal: 12,
@@ -1360,7 +1361,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     maxWidth: "85%",
   },
-  systemPillText: { fontSize: 11, fontFamily: "Inter_500Medium", textAlign: "center" },
+  systemPillText: { fontSize: 12, fontFamily: "Inter_500Medium", textAlign: "center" },
   msgGroup: { maxWidth: "82%" },
   msgGroupLeft: { alignSelf: "flex-start" },
   msgGroupRight: { alignSelf: "flex-end", alignItems: "flex-end" },
@@ -1375,10 +1376,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   senderDiscSpacer: { width: 28, height: 28 },
-  senderDiscText: { fontSize: 11, fontFamily: "Inter_700Bold" },
+  senderDiscText: { fontSize: 12, fontFamily: "Inter_700Bold" },
   bubbleCol: { flexShrink: 1 },
   groupSenderLabel: {
-    fontSize: 12,
+    fontSize: 13,
     fontFamily: "Inter_700Bold",
     marginBottom: 2,
   },
@@ -1398,8 +1399,8 @@ const styles = StyleSheet.create({
     marginBottom: 2,
     gap: 1,
   },
-  inlineQuoteAuthor: { fontSize: 11, fontFamily: "Inter_700Bold" },
-  inlineQuoteText: { fontSize: 12, lineHeight: 16, fontFamily: "Inter_400Regular" },
+  inlineQuoteAuthor: { fontSize: 12, fontFamily: "Inter_700Bold" },
+  inlineQuoteText: { fontSize: 13, lineHeight: 17, fontFamily: "Inter_500Medium" },
   bubbleContentWrap: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -1409,9 +1410,9 @@ const styles = StyleSheet.create({
     rowGap: 2,
   },
   bubbleText: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontFamily: "Inter_400Regular",
+    fontSize: 16,
+    lineHeight: 21,
+    fontFamily: "Inter_500Medium",
     flexShrink: 1,
   },
   inlineMeta: {
@@ -1420,7 +1421,7 @@ const styles = StyleSheet.create({
     alignSelf: "flex-end",
     marginBottom: -1,
   },
-  inlineTime: { fontSize: 11, fontFamily: "Inter_500Medium" },
+  inlineTime: { fontSize: 12, fontFamily: "Inter_500Medium" },
   actionTrayWrap: {
     marginTop: 6,
     marginBottom: 4,
@@ -1467,7 +1468,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
   },
-  trayActionText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  trayActionText: { fontSize: 13, fontFamily: "Inter_700Bold" },
   trayDivider: { width: StyleSheet.hairlineWidth, height: 18 },
   emptyChat: { paddingVertical: 40, alignItems: "center" },
   encryptedPill: {
@@ -1478,7 +1479,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 14,
   },
-  emptyChatText: { fontSize: 12, fontFamily: "Inter_500Medium", textAlign: "center" },
+  emptyChatText: { fontSize: 13, fontFamily: "Inter_500Medium", textAlign: "center" },
   inputDock: {
     flexDirection: "row",
     alignItems: "flex-end",
@@ -1509,9 +1510,9 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    fontSize: 15,
-    lineHeight: 20,
-    fontFamily: "Inter_400Regular",
+    fontSize: 16,
+    lineHeight: 21,
+    fontFamily: "Inter_500Medium",
     paddingTop: Platform.OS === "ios" ? 5 : 4,
     paddingBottom: Platform.OS === "ios" ? 5 : 4,
     paddingRight: 8,

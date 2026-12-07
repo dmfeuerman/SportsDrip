@@ -58,6 +58,6 @@ export default function ScrollHint({ visible, label = "Scroll For More", bg, onP
 const styles = StyleSheet.create({
   wrap: { position: "absolute", left: 0, right: 0, bottom: 0, height: 64, alignItems: "center", justifyContent: "flex-end", paddingBottom: 8 },
   pill: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
-  text: { fontSize: 12, fontFamily: "Inter_800ExtraBold" },
+  text: { fontSize: 13, fontFamily: "Inter_700Bold" },
   button: { paddingHorizontal: 14, paddingVertical: 8, shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
 });

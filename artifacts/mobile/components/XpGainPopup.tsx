@@ -358,7 +358,7 @@ function Coin({ x, y, delay, duration }: { x: number; y: number; delay: number; 
 const styles = StyleSheet.create({
   scrim: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
   card: { width: "100%", maxWidth: 360, gap: 14, alignItems: "center", padding: 24 },
-  kicker: { fontSize: 12, fontFamily: "Inter_900Black", letterSpacing: 3 },
+  kicker: { fontSize: 13, fontFamily: "Inter_900Black", letterSpacing: 3 },
   gain: { fontSize: 40, fontFamily: "Inter_900Black", letterSpacing: -1.2, fontVariant: ["tabular-nums"] },
   reasonPill: {
     flexDirection: "row",
@@ -377,10 +377,10 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   levelRow: { flexDirection: "row", alignItems: "center", gap: 14, alignSelf: "stretch", marginTop: 6 },
-  level: { fontSize: 15, fontFamily: "Inter_800ExtraBold" },
+  level: { fontSize: 16, fontFamily: "Inter_700Bold" },
   track: { height: 14, borderRadius: 7, overflow: "hidden" },
   fill: { height: "100%", borderRadius: 7 },
-  sub: { fontSize: 12, fontFamily: "Inter_600SemiBold", fontVariant: ["tabular-nums"] },
+  sub: { fontSize: 13, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
   coin: {
     position: "absolute",
     left: "50%",

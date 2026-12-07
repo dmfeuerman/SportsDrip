@@ -14,7 +14,8 @@
  *  - what equipping an item takes off
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.isHexColor = exports.HAIR_MODE_PRIORITY = exports.TEMPLATE_INFO = exports.DEFAULT_AVATAR = exports.FACE_STYLE_IDS = exports.MOUTH_SHAPE_IDS = exports.NOSE_SHAPE_IDS = exports.FACIAL_HAIR_IDS = exports.EYEBROW_IDS = exports.EYE_SHAPE_IDS = exports.FACE_SHAPE_IDS = exports.HAIR_STYLE_IDS = exports.EYE_COLORS = exports.HAIR_COLORS = exports.SKIN_TONES = exports.LEGACY_BASE = exports.DEFAULT_BASE = exports.BASE_MODELS = exports.TATTOO_INKS = exports.TATTOO_WRAP_DESIGNS = exports.TATTOO_DESIGN_IDS = exports.TATTOO_LIMB_SPOTS = exports.TATTOO_SPOT_IDS = exports.SLOT_LAYER = exports.BODY_REGIONS = exports.HAIR_MODES = exports.BODY_FRAME_IDS = exports.SLOTS = void 0;
+exports.isHexColor = exports.HAIR_MODE_PRIORITY = exports.TEMPLATE_INFO = exports.DEFAULT_AVATAR = exports.FACE_STYLE_IDS = exports.MOUTH_SHAPE_IDS = exports.NOSE_SHAPE_IDS = exports.FACIAL_HAIR_IDS = exports.EYEBROW_IDS = exports.EYE_SHAPE_IDS = exports.FACE_SHAPE_IDS = exports.HAIR_STYLE_IDS = exports.EYE_COLORS = exports.HAIR_COLORS = exports.SKIN_TONES = exports.LEGACY_BASE = exports.DEFAULT_BASE = exports.BASE_MODELS = exports.tattooName = exports.TATTOO_PRICES = exports.TATTOO_INKS = exports.TATTOO_WRAP_DESIGNS = exports.TATTOO_DESIGN_IDS = exports.TATTOO_LIMB_SPOTS = exports.TATTOO_SPOT_IDS = exports.SLOT_LAYER = exports.BODY_REGIONS = exports.HAIR_MODES = exports.BODY_FRAME_IDS = exports.SLOTS = void 0;
+exports.tattooDesignsOf = tattooDesignsOf;
 exports.cleanTattoos = cleanTattoos;
 exports.templateFor = templateFor;
 exports.hairModeOf = hairModeOf;
@@ -42,6 +43,27 @@ exports.TATTOO_DESIGN_IDS = ["star", "heart", "bolt", "crown", "flame", "paw", "
 /** Bands that wrap round a limb: only on limb spots. */
 exports.TATTOO_WRAP_DESIGNS = ["band", "tribal"];
 exports.TATTOO_INKS = ["#1B1B1B", "#1F3A93", "#B71C1C", "#1B5E20", "#6A1B9A", "#E65100", "#00838F", "#C9A227"];
+/**
+ * Tattoo designs are bought once (users/{uid}/tattoos/{design}) and then worn
+ * on any spot in any ink. Prices are server-authoritative from here.
+ */
+exports.TATTOO_PRICES = {
+    star: { name: "Star", price: 12000, rarity: "common" },
+    heart: { name: "Heart", price: 12000, rarity: "common" },
+    bolt: { name: "Bolt", price: 15000, rarity: "common" },
+    paw: { name: "Paw", price: 16000, rarity: "common" },
+    ball: { name: "Ball", price: 19000, rarity: "common" },
+    crown: { name: "Crown", price: 34000, rarity: "uncommon" },
+    flame: { name: "Flames", price: 38000, rarity: "uncommon" },
+    band: { name: "Armband", price: 42000, rarity: "uncommon" },
+    tribal: { name: "Tribal Band", price: 72000, rarity: "rare" },
+};
+const tattooName = (design) => exports.TATTOO_PRICES[design]?.name ?? design;
+exports.tattooName = tattooName;
+/** The designs a look wears, each once. */
+function tattooDesignsOf(t) {
+    return [...new Set(Object.values(t ?? {}).map((x) => x?.design).filter((d) => !!d))];
+}
 /** A tattoo map as a valid one, in spot order (so equal looks compare equal), or undefined when empty or invalid. */
 function cleanTattoos(v) {
     if (!v || typeof v !== "object" || Array.isArray(v))
@@ -154,6 +176,12 @@ exports.TEMPLATE_INFO = {
     acc_chain_diamond: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
     acc_chain_dogtag: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
     acc_chain_cuban: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+    acc_chain_chip: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+    acc_chain_dice: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+    acc_chain_horseshoe: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+    acc_chain_clover: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+    acc_chain_rope: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+    acc_chain_tennis: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
     acc_watch: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
     acc_watch_digital: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
     acc_watch_diver: { slot: "accessory", hairMode: null, excludes: [], hides: [] },

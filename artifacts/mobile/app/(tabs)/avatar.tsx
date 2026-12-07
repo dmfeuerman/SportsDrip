@@ -3,7 +3,7 @@ import SponsoredCard from "@/components/ads/SponsoredCard";
 import { haptic as buzz } from "@/lib/motion";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Modal, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { Pressable } from "@/components/fx/Tap";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AvatarDisplay from "@/components/AvatarDisplay";
@@ -20,9 +20,10 @@ import { GlassDomeSheen, LiquidGlass, ObsidianBackdrop } from "@/components/ui/L
 import { useApp } from "@/context/AppContext";
 import { useCatalog } from "@/hooks/useCatalog";
 import { useColors } from "@/hooks/useColors";
-import { openTourMenu } from "@/lib/tour/store";
+import { openTourMenu, useTourState } from "@/lib/tour/store";
 import { TourTarget, useTourScroll } from "@/components/tour/TourTarget";
-import { SLOT_ICONS, SLOT_LABELS, SLOT_ORDER } from "@/types/catalog";
+import { SLOT_LABELS, SLOT_ORDER } from "@/types/catalog";
+import SlotGlyph from "@/components/icons/SlotGlyph";
 import { loadoutOf, MAX_LOADOUT, MOVES_BY_ID } from "@/constants/moves";
 import { ACHIEVEMENTS } from "@/constants/achievements";
 
@@ -70,6 +71,12 @@ export default function LockerScreen() {
     router.setParams({ profile: undefined } as never);
   }, [params.profile]);
   const favoriteTeams = profile?.favoriteTeams ?? [];
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [styleOpen, setStyleOpen] = useState(false);
+  const { tour: tourNow } = useTourState();
+  // During any tour the ⋯ button opens the tutorials menu directly, and the Locker tour shows the Style card open.
+  const touring = !!tourNow;
+  const styleShown = styleOpen || tourNow?.id === "locker";
   const activePunishment = profile?.punishment && profile.punishment.expiresAt > Date.now() ? profile.punishment : null;
 
   const saved = profile?.equipped;
@@ -140,12 +147,16 @@ export default function LockerScreen() {
         <TokenBalance tokens={balance} earn glass />
         <TourTarget id="locker.help">
         <Pressable
-          onPress={openTourMenu}
+          onPress={() => {
+            buzz.tick();
+            if (touring) openTourMenu();
+            else setMenuOpen(true);
+          }}
           accessibilityRole="button"
-          accessibilityLabel="Tutorials"
+          accessibilityLabel="More: tutorials and settings"
         >
           <LiquidGlass variant="pill" interactive contentStyle={styles.iconBtn}>
-            <MaterialCommunityIcons name="help-circle-outline" size={17} color={c.foreground} />
+            <MaterialCommunityIcons name="dots-horizontal" size={18} color={c.foreground} />
           </LiquidGlass>
         </Pressable>
         </TourTarget>
@@ -193,17 +204,6 @@ export default function LockerScreen() {
           </View>
           <View pointerEvents="box-none" style={styles.shoulders}>
             <TourTarget id="locker.cart"><CartButton from="locker" /></TourTarget>
-            <TourTarget id="locker.settings">
-            <Pressable
-              onPress={() => router.push("/settings" as never)}
-              accessibilityRole="button"
-              accessibilityLabel="Settings"
-            >
-              <LiquidGlass variant="pill" interactive contentStyle={styles.iconBtn}>
-                <MaterialCommunityIcons name="cog-outline" size={17} color={c.foreground} />
-              </LiquidGlass>
-            </Pressable>
-            </TourTarget>
           </View>
           <View style={[styles.stageBar, { borderTopColor: c.isDark ? "rgba(255,255,255,0.12)" : c.border }]}>
             <TourTarget id="locker.scene">
@@ -262,6 +262,25 @@ export default function LockerScreen() {
         {/* Non-nested Card + Button to prevent <button> inside <button> on Web */}
         <TourTarget id="locker.moves">
         <Card style={{ gap: 10 }}>
+          <Pressable
+            onPress={() => {
+              buzz.tick();
+              setStyleOpen((v) => !v);
+            }}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: styleShown }}
+            accessibilityLabel="Style: moves and favorite teams"
+            style={styles.teamsHead}
+          >
+            <MaterialCommunityIcons name="palette-swatch-outline" size={18} color={c.primary} />
+            <Text style={[styles.quickTitle, { color: c.foreground, flex: 1 }]}>Style</Text>
+            <Text style={[styles.quickSub, { color: c.mutedForeground }]} numberOfLines={1}>
+              {loadout.length}/{MAX_LOADOUT} moves · {favoriteTeams.length} team{favoriteTeams.length === 1 ? "" : "s"}
+            </Text>
+            <MaterialCommunityIcons name={styleShown ? "chevron-up" : "chevron-down"} size={20} color={c.mutedForeground} />
+          </Pressable>
+          {styleShown ? (
+          <>
           <View style={styles.teamsHead}>
             <MaterialCommunityIcons name="human-handsup" size={18} color={c.primary} />
             <Text style={[styles.quickTitle, { color: c.foreground, flex: 1 }]}>Moves</Text>
@@ -288,10 +307,7 @@ export default function LockerScreen() {
             <Text style={[styles.quickSub, { color: c.mutedForeground, flex: 1 }]}>Tap the dance button on your character to pick one.</Text>
             <Button label="Get More" size="sm" variant="ghost" icon="cart-outline" onPress={() => router.push({ pathname: "/customize", params: { category: "moves" } })} />
           </View>
-        </Card>
-
-        </TourTarget>
-        <Card style={{ gap: 10 }}>
+          <View style={[styles.styleDivider, { backgroundColor: c.border }]} />
           <View style={styles.teamsHead}>
             <MaterialCommunityIcons name="heart-outline" size={18} color={c.primary} />
             <Text style={[styles.quickTitle, { color: c.foreground, flex: 1 }]}>Favorite Teams</Text>
@@ -305,7 +321,10 @@ export default function LockerScreen() {
           {profile?.uid ? (
             <Button label="View My Profile" size="sm" variant="ghost" icon="card-account-details-outline" onPress={() => setShowProfile(true)} />
           ) : null}
+          </>
+          ) : null}
         </Card>
+        </TourTarget>
 
         <TourTarget id="locker.wearing" style={{ gap: 12 }}>
         <Text style={[styles.section, { color: c.foreground }]}>WEARING</Text>
@@ -322,7 +341,7 @@ export default function LockerScreen() {
               >
                 <LiquidGlass variant="tile" radius={16} interactive contentStyle={styles.slot}>
                   <View style={[styles.slotArt, { backgroundColor: c.alpha(c.foreground, 0.06) }]}>
-                    {item ? <ItemIcon item={item} size={44} /> : <MaterialCommunityIcons name={SLOT_ICONS[slot] as never} size={20} color={c.subtleForeground} />}
+                    {item ? <ItemIcon item={item} size={44} /> : <SlotGlyph slot={slot} size={20} color={c.subtleForeground} />}
                   </View>
                   <Text style={[styles.slotLabel, { color: c.mutedForeground }]}>{SLOT_LABELS[slot].toUpperCase()}</Text>
                   <Text style={[styles.slotValue, { color: item ? c.foreground : c.subtleForeground }]} numberOfLines={1}>
@@ -372,6 +391,32 @@ export default function LockerScreen() {
         <SponsoredCard compact style={{ marginTop: 12 }} />
       </ScrollView>
 
+      <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={() => setMenuOpen(false)} accessibilityRole="button" accessibilityLabel="Close menu" />
+        <View pointerEvents="box-none" style={[styles.menuWrap, { top: (Platform.OS === "web" ? 24 : insets.top) + 60 }]}>
+          <LiquidGlass variant="card" contentStyle={styles.menu}>
+            {[
+              { icon: "help-circle-outline", label: "Tutorials", onPress: openTourMenu },
+              { icon: "cog-outline", label: "Settings", onPress: () => router.push("/settings" as never) },
+            ].map((row) => (
+              <Pressable
+                key={row.label}
+                accessibilityRole="button"
+                onPress={() => {
+                  buzz.tick();
+                  setMenuOpen(false);
+                  row.onPress();
+                }}
+                style={({ pressed }) => [styles.menuRow, { opacity: pressed ? 0.7 : 1 }]}
+              >
+                <MaterialCommunityIcons name={row.icon as never} size={18} color={c.foreground} />
+                <Text style={[styles.menuText, { color: c.foreground }]}>{row.label}</Text>
+              </Pressable>
+            ))}
+          </LiquidGlass>
+        </View>
+      </Modal>
+
       <FavoriteTeamsSheet visible={editTeams} initial={favoriteTeams} initialReminders={!!profile?.teamReminders} uid={profile?.uid} onClose={() => setEditTeams(false)} />
       <PlayerProfileSheet
         uid={showProfile ? profile?.uid ?? null : null}
@@ -386,7 +431,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   header: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingBottom: 12 },
   title: { fontSize: 24, fontFamily: "Inter_900Black", letterSpacing: -0.5 },
-  handle: { fontSize: 12, fontFamily: "Inter_500Medium", marginTop: 1 },
+  handle: { fontSize: 13, fontFamily: "Inter_500Medium", marginTop: 1 },
   iconBtn: { width: 34, height: 34, alignItems: "center", justifyContent: "center" },
   content: { padding: 16, gap: 14 },
   stage: { overflow: "hidden" },
@@ -396,24 +441,29 @@ const styles = StyleSheet.create({
   stageBar: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth },
   quickRow: { flexDirection: "row", gap: 10 },
   bentoTile: { flex: 1, borderRadius: 20, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, gap: 4, overflow: "hidden" },
-  bentoKicker: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 0.9 },
+  bentoKicker: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.9 },
   quickTitle: { fontSize: 14, fontFamily: "Inter_700Bold" },
   quickBig: { fontSize: 26, fontFamily: "Inter_900Black", letterSpacing: -0.6, fontVariant: ["tabular-nums"], marginTop: 2 },
-  quickSub: { fontSize: 11.5, fontFamily: "Inter_500Medium" },
+  quickSub: { fontSize: 13, fontFamily: "Inter_500Medium" },
   teamsHead: { flexDirection: "row", alignItems: "center", gap: 8 },
   moves: { flexDirection: "row", gap: 6 },
   moveSlot: { flex: 1, alignItems: "center", gap: 4, paddingVertical: 10, paddingHorizontal: 4, borderRadius: 12, borderWidth: 1 },
-  moveName: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
-  section: { fontSize: 12, fontFamily: "Inter_800ExtraBold", letterSpacing: 1.1, marginTop: 4 },
+  moveName: { fontSize: 12, fontFamily: "Inter_700Bold" },
+  section: { fontSize: 13, fontFamily: "Inter_700Bold", letterSpacing: 1.1, marginTop: 4 },
   slots: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   slotWrap: { width: "31.5%", flexGrow: 1 },
   slot: { padding: 10, gap: 4 },
   slotArt: { height: 52, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  slotLabel: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 0.6 },
-  slotValue: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  slotLabel: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.6 },
+  slotValue: { fontSize: 13, fontFamily: "Inter_700Bold" },
   wardrobe: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   wardrobeHead: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 8 },
   wItem: { width: 66, height: 66, alignItems: "center", justifyContent: "center" },
   privacy: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 12, marginTop: 4 },
-  privacyText: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  privacyText: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  styleDivider: { height: StyleSheet.hairlineWidth, marginVertical: 2 },
+  menuWrap: { position: "absolute", right: 16, width: 200 },
+  menu: { paddingVertical: 6 },
+  menuRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 12 },
+  menuText: { fontSize: 16, fontFamily: "Inter_700Bold" },
 });

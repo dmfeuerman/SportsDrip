@@ -9,6 +9,7 @@ import { useLeague } from "@/context/LeagueContext";
 import { useColors } from "@/hooks/useColors";
 import * as api from "@/lib/api";
 import { haptic } from "@/lib/motion";
+import { useToast } from "@/context/ToastContext";
 
 const QUICK = [100, 250, 500, 1000, 2500];
 
@@ -31,6 +32,7 @@ export default function SideOfferSheet({ target, onClose }: { target: SideOfferT
   const { getLeague, sendMessage } = useLeague();
   const [amount, setAmount] = useState(250);
   const [busy, setBusy] = useState(false);
+  const { show } = useToast();
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
     if (target) {
@@ -46,15 +48,16 @@ export default function SideOfferSheet({ target, onClose }: { target: SideOfferT
   const postOffer = async () => {
     if (!target) return;
     if (amount < 10) return setErr("Offer at least 10 credits.");
-    setBusy(true);
+    // Instant: closes now; the offer shows up in chat when the server posts it, and a
+    // refusal comes back as a warning.
     setErr(null);
+    haptic.success();
+    onClose();
     try {
       await api.postSideOffer({ leagueId: target.leagueId, gameId: target.gameId, side: target.side, stake: amount, idempotencyKey: api.newIdempotencyKey() });
-      haptic.success();
-      onClose();
     } catch (e) {
-      setErr(api.friendlyError(e));
-      setBusy(false);
+      haptic.error();
+      show({ kind: "warning", title: "Couldn't post your offer", body: api.friendlyError(e) });
     }
   };
 
@@ -80,7 +83,7 @@ export default function SideOfferSheet({ target, onClose }: { target: SideOfferT
       </Text>
       <Text style={[styles.small, { color: c.subtleForeground }]}>Nothing is charged until someone takes it. Untaken offers close at kickoff. This uses your credits, not league tokens.</Text>
 
-      <Text style={[styles.label, { color: c.subtleForeground }]}>HOW MUCH DO YOU WANT TO OFFER?</Text>
+      <Text style={[styles.label, { color: c.subtleForeground }]}>How much do you want to offer?</Text>
       <View style={styles.chips}>
         {QUICK.map((q) => {
           const on = q === amount;
@@ -117,11 +120,11 @@ export default function SideOfferSheet({ target, onClose }: { target: SideOfferT
 const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: 8 },
   title: { fontSize: 20, fontFamily: "Inter_700Bold", flexShrink: 1 },
-  body: { fontSize: 15, lineHeight: 21, fontFamily: "Inter_400Regular", marginTop: 8 },
-  small: { fontSize: 12.5, lineHeight: 17, fontFamily: "Inter_400Regular", marginTop: 6 },
-  label: { fontSize: 11, letterSpacing: 1, fontFamily: "Inter_700Bold", marginTop: 16, marginBottom: 8 },
+  body: { fontSize: 16, lineHeight: 22, fontFamily: "Inter_500Medium", marginTop: 8 },
+  small: { fontSize: 13, lineHeight: 17, fontFamily: "Inter_500Medium", marginTop: 6 },
+  label: { fontSize: 13, fontFamily: "Inter_700Bold", marginTop: 16, marginBottom: 8 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1 },
-  chipText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  chipText: { fontSize: 14, fontFamily: "Inter_700Bold" },
   input: { marginTop: 10, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 18, fontFamily: "Inter_700Bold", marginBottom: 12 },
 });

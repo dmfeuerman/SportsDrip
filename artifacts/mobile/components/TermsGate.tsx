@@ -60,6 +60,6 @@ export default function TermsGate() {
 const styles = StyleSheet.create({
   scrim: { flex: 1, alignItems: "center", justifyContent: "center", padding: 20 },
   card: { width: "100%", maxWidth: 420, borderRadius: 22, borderWidth: 1, padding: 20, gap: 10 },
-  title: { fontSize: 20, fontFamily: "Inter_800ExtraBold" },
-  body: { fontSize: 14, lineHeight: 20, fontFamily: "Inter_400Regular" },
+  title: { fontSize: 20, fontFamily: "Inter_900Black" },
+  body: { fontSize: 14, lineHeight: 20, fontFamily: "Inter_500Medium" },
 });

@@ -33,7 +33,7 @@ function createdAtMs(v: unknown): number | null {
  * First-7-days checklist. Derived from existing profile/league/friend state —
  * no new server state. Avatar is pre-checked so progress starts endowed.
  */
-export default function FirstWeekChecklist() {
+export default function FirstWeekChecklist({ onVisibleChange }: { onVisibleChange?: (visible: boolean) => void } = {}) {
   const c = useColors();
   const { profile } = useApp();
   const { leagues } = useLeague();
@@ -77,7 +77,11 @@ export default function FirstWeekChecklist() {
   }, [activated, uid, friendsInLeague]);
 
   const done = items.filter((i) => i.done).length;
-  if (!profile || !young || heldOut || done === items.length) return null;
+  const visible = !!profile && young && !heldOut && done !== items.length;
+  useEffect(() => {
+    onVisibleChange?.(visible);
+  }, [visible, onVisibleChange]);
+  if (!visible) return null;
 
   const next = items.find((i) => !i.done)!;
   const pct = `${(done / items.length) * 100}%` as const;
@@ -159,13 +163,13 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },
   compact: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 18, borderWidth: 1.5, padding: 12 },
   icon: { width: 42, height: 42, borderRadius: 13, alignItems: "center", justifyContent: "center" },
-  kicker: { fontSize: 11, letterSpacing: 1.2, fontFamily: "Inter_800ExtraBold" },
-  title: { fontSize: 15, fontFamily: "Inter_800ExtraBold" },
+  kicker: { fontSize: 12, letterSpacing: 1.2, fontFamily: "Inter_700Bold" },
+  title: { fontSize: 16, fontFamily: "Inter_700Bold" },
   cta: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999 },
-  ctaText: { fontSize: 13, fontFamily: "Inter_800ExtraBold" },
+  ctaText: { fontSize: 13, fontFamily: "Inter_700Bold" },
   overlay: { flex: 1, justifyContent: "center", padding: 16 },
   sheetWrap: { width: "100%" },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  headTitle: { fontSize: 20, fontFamily: "Inter_800ExtraBold", flex: 1 },
+  headTitle: { fontSize: 20, fontFamily: "Inter_900Black", flex: 1 },
   label: theme.type.body,
 });

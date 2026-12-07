@@ -97,6 +97,7 @@ import { useTourState } from "@/lib/tour/store";
 import SideOfferChatCard from "@/components/chat/SideOfferChatCard";
 import { markChatSeen, useChatSeen, useOddsFormat, useUnseenCount } from "@/lib/settings";
 
+import { CHAT_COLORS } from "@/constants/colors";
 type Tab = "standings" | "bets" | "bank" | "feed" | "info";
 
 function ago(at: number, now: number) {
@@ -883,7 +884,7 @@ function InvitePanel({ league, onShare }: { league: League; onShare: () => void 
                 {f.displayName} <Text style={{ color: c.mutedForeground }}>@{f.username}</Text>
               </Text>
               {st?.startsWith("error:") ? (
-                <Text style={{ color: c.negative, fontSize: 11, fontFamily: "Inter_500Medium", maxWidth: 140 }} numberOfLines={2}>
+                <Text style={{ color: c.negative, fontSize: 12, fontFamily: "Inter_500Medium", maxWidth: 140 }} numberOfLines={2}>
                   {st.slice(6)}
                 </Text>
               ) : null}
@@ -1170,7 +1171,7 @@ function BetsTab({
         <>
           {open.length > 0 && <SectionHeader title={`Open (${open.length})`} />}
           {open.map(row)}
-          {settled.length > 0 && <SectionHeader title="Settled Results (Tap for Breakdown)" />}
+          {settled.length > 0 && <SectionHeader title="Settled Results" />}
           {settled.map(row)}
         </>
       )}
@@ -1523,7 +1524,7 @@ function ReactionBar({
               },
             ]}
           >
-            <Text style={{ fontSize: 11 }}>{emoji}</Text>
+            <Text style={{ fontSize: 12 }}>{emoji}</Text>
             {count > 0 ? (
               <Text style={[styles.reactionCount, { color: mine ? c.league : c.mutedForeground }]}>{count}</Text>
             ) : null}
@@ -1563,6 +1564,9 @@ function BankTab({ league, loans, uid, me, tokens, now, closed }: { league: Leag
   const [err, setErr] = useState<string | null>(null);
   const borrow = Number.parseInt(amount, 10) || 0;
   const fee = flatInterest(borrow, league.bankInterestRate);
+  const [loansOpen, setLoansOpen] = useState(false);
+  const [boardOpen, setBoardOpen] = useState(false);
+  const owedToMe = lent.filter((l) => l.status === "active").reduce((s, l) => s + loanSnapshot(l, asOf).totalOwed, 0);
 
   const activeEdges = loans.filter((l) => l.status === "active");
   const lenderBoard = useMemo(() => {
@@ -1613,12 +1617,57 @@ function BankTab({ league, loans, uid, me, tokens, now, closed }: { league: Leag
         )}
       </Card>
 
+      {mine.length + lent.length > 0 ? (
+        <View style={{ gap: 10 }}>
+          <Card
+            onPress={() => {
+              buzz.tick();
+              setLoansOpen((v) => !v);
+            }}
+            accessibilityLabel={`Your loans. You owe ${totals.owed}. Owed to you ${owedToMe}. ${loansOpen ? "Collapse" : "Expand"}`}
+            style={{ gap: 4 }}
+          >
+            <View style={styles.inline}>
+              <MaterialCommunityIcons name="hand-coin-outline" size={18} color={c.league} />
+              <Text style={[styles.cardTitle, { color: c.foreground, flex: 1 }]}>Your Loans</Text>
+              <MaterialCommunityIcons name={loansOpen ? "chevron-up" : "chevron-down"} size={20} color={c.mutedForeground} />
+            </View>
+            <Text style={[styles.muted, { color: c.mutedForeground }]}>
+              You owe {totals.owed.toLocaleString()} · Owed to you {owedToMe.toLocaleString()}
+            </Text>
+          </Card>
+          {loansOpen ? (
+            <>
+              {mine.length > 0 && <SectionHeader title="What You Owe" />}
+              {mine.map((l) => (
+                <LoanCard key={l.id} loan={l} now={asOf} viewer="borrower" tokens={tokens} onRepay={closed ? undefined : (amt) => repayLoan(league.id, l.id, amt)} />
+              ))}
+              {lent.length > 0 && <SectionHeader title="What You're Owed" />}
+              {lent.map((l) => (
+                <LoanCard key={l.id} loan={l} now={asOf} viewer="lender" tokens={tokens} />
+              ))}
+            </>
+          ) : null}
+        </View>
+      ) : null}
+
       {(activeEdges.length > 0 || lenderBoard.length > 0) && (
         <Card style={{ gap: 8 }}>
-          <View style={styles.inline}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: boardOpen }}
+            onPress={() => {
+              buzz.tick();
+              setBoardOpen((v) => !v);
+            }}
+            style={styles.inline}
+          >
             <MaterialCommunityIcons name="graph-outline" size={18} color={c.league} />
-            <Text style={[styles.cardTitle, { color: c.foreground, flex: 1 }]}>Who owes who & Loan Sharks</Text>
-          </View>
+            <Text style={[styles.cardTitle, { color: c.foreground, flex: 1 }]}>Who Owes Who</Text>
+            <Text style={[styles.muted, { color: c.mutedForeground }]}>{activeEdges.length} active</Text>
+            <MaterialCommunityIcons name={boardOpen ? "chevron-up" : "chevron-down"} size={20} color={c.mutedForeground} />
+          </Pressable>
+          {boardOpen ? <>
           {activeEdges.map((l) => {
             const snap = loanSnapshot(l, asOf);
             return (
@@ -1632,7 +1681,7 @@ function BankTab({ league, loans, uid, me, tokens, now, closed }: { league: Leag
           })}
           {lenderBoard.length > 0 && (
             <View style={{ gap: 4, marginTop: 4 }}>
-              <Text style={[styles.champK, { color: c.subtleForeground }]}>TOP PEER LENDERS (INTEREST EARNED)</Text>
+              <Text style={[styles.champK, { color: c.subtleForeground }]}>TOP LENDERS BY INTEREST</Text>
               {lenderBoard.map((row, idx) => (
                 <View key={row.id} style={styles.inline}>
                   <Text style={[styles.memberSub, { color: c.foreground, flex: 1 }]}>
@@ -1643,6 +1692,7 @@ function BankTab({ league, loans, uid, me, tokens, now, closed }: { league: Leag
               ))}
             </View>
           )}
+          </> : null}
         </Card>
       )}
 
@@ -1726,14 +1776,6 @@ function BankTab({ league, loans, uid, me, tokens, now, closed }: { league: Leag
         </Card>
       ) : null}
 
-      {mine.length > 0 && <SectionHeader title="What You Owe" />}
-      {mine.map((l) => (
-        <LoanCard key={l.id} loan={l} now={asOf} viewer="borrower" tokens={tokens} onRepay={closed ? undefined : (amt) => repayLoan(league.id, l.id, amt)} />
-      ))}
-      {lent.length > 0 && <SectionHeader title="What you're owed" />}
-      {lent.map((l) => (
-        <LoanCard key={l.id} loan={l} now={asOf} viewer="lender" tokens={tokens} />
-      ))}
     </View>
   );
 }
@@ -2114,9 +2156,9 @@ function FeedTab({
     }
   };
 
-  const outgoingBubbleBg = "#007AFF";
-  const incomingBubbleBg = c.isDark ? "#1C1E26" : "#E9E9EB";
-  const chatWallpaperBg = c.isDark ? "#090A0F" : "#F2F2F7";
+  const outgoingBubbleBg = CHAT_COLORS.blue;
+  const incomingBubbleBg = c.isDark ? CHAT_COLORS.incomingDark : CHAT_COLORS.incomingLight;
+  const chatWallpaperBg = c.isDark ? CHAT_COLORS.wallpaperDark : CHAT_COLORS.wallpaperLight;
 
   return (
     <KeyboardAvoidingView
@@ -2145,7 +2187,7 @@ function FeedTab({
               }}
             >
               <MaterialCommunityIcons name="trophy-outline" size={14} color={c.league} />
-              <Text style={{ fontSize: 12, fontFamily: "Inter_500Medium", color: c.mutedForeground, textAlign: "center" }}>
+              <Text style={{ fontSize: 13, fontFamily: "Inter_500Medium", color: c.mutedForeground, textAlign: "center" }}>
                 Nothing yet — drop a message below or place the first league bet.
               </Text>
             </View>
@@ -2165,7 +2207,7 @@ function FeedTab({
                   {showDateHeader ? (
                     <View style={{ alignItems: "center", marginVertical: 8 }}>
                       <View style={{ paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, backgroundColor: c.isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)" }}>
-                        <Text style={{ fontSize: 11, fontFamily: "Inter_600SemiBold", color: c.mutedForeground }}>{formatChatDayPill(a.at)}</Text>
+                        <Text style={{ fontSize: 12, fontFamily: "Inter_700Bold", color: c.mutedForeground }}>{formatChatDayPill(a.at)}</Text>
                       </View>
                     </View>
                   ) : null}
@@ -2188,7 +2230,7 @@ function FeedTab({
                         color={isWinAct ? c.positive : isLossAct ? c.negative : c.mutedForeground}
                       />
                       <Pressable disabled={!a.uid} onPress={() => a.uid && setProfileUid(a.uid)} style={{ flexShrink: 1 }}>
-                        <Text style={{ fontSize: 11, fontFamily: "Inter_500Medium", color: c.mutedForeground }}>{a.text}</Text>
+                        <Text style={{ fontSize: 12, fontFamily: "Inter_500Medium", color: c.mutedForeground }}>{a.text}</Text>
                       </Pressable>
                       {!closed && (isWinAct || isLossAct || a.type === "bet_placed") ? (
                         <Pressable
@@ -2205,7 +2247,7 @@ function FeedTab({
                             });
                           }}
                         >
-                          <Text style={{ fontSize: 11, fontFamily: "Inter_700Bold", color: "#007AFF" }}>Reply</Text>
+                          <Text style={{ fontSize: 12, fontFamily: "Inter_700Bold", color: CHAT_COLORS.blue }}>Reply</Text>
                         </Pressable>
                       ) : null}
                     </View>
@@ -2221,13 +2263,13 @@ function FeedTab({
                   {showDateHeader ? (
                     <View style={{ alignItems: "center", marginVertical: 8 }}>
                       <View style={{ paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, backgroundColor: c.isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)" }}>
-                        <Text style={{ fontSize: 11, fontFamily: "Inter_600SemiBold", color: c.mutedForeground }}>{formatChatDayPill(m.at)}</Text>
+                        <Text style={{ fontSize: 12, fontFamily: "Inter_700Bold", color: c.mutedForeground }}>{formatChatDayPill(m.at)}</Text>
                       </View>
                     </View>
                   ) : null}
                   <View style={{ alignItems: "center", marginVertical: 2 }}>
                     <View style={{ paddingHorizontal: 12, paddingVertical: 5, borderRadius: 12, maxWidth: "85%", backgroundColor: c.isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.05)" }}>
-                      <Text style={{ fontSize: 11, fontFamily: "Inter_500Medium", color: c.mutedForeground, textAlign: "center" }}>{chatText(m.text)}</Text>
+                      <Text style={{ fontSize: 12, fontFamily: "Inter_500Medium", color: c.mutedForeground, textAlign: "center" }}>{chatText(m.text)}</Text>
                     </View>
                   </View>
                 </View>
@@ -2268,7 +2310,7 @@ function FeedTab({
                 {showDateHeader ? (
                   <View style={{ alignItems: "center", marginVertical: 8 }}>
                     <View style={{ paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, backgroundColor: c.isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)" }}>
-                      <Text style={{ fontSize: 11, fontFamily: "Inter_600SemiBold", color: c.mutedForeground }}>{formatChatDayPill(m.at)}</Text>
+                      <Text style={{ fontSize: 12, fontFamily: "Inter_700Bold", color: c.mutedForeground }}>{formatChatDayPill(m.at)}</Text>
                     </View>
                   </View>
                 ) : null}
@@ -2292,7 +2334,7 @@ function FeedTab({
                             justifyContent: "center",
                           }}
                         >
-                          <Text style={{ fontSize: 11, fontFamily: "Inter_700Bold", color: nameTint }}>{initials}</Text>
+                          <Text style={{ fontSize: 12, fontFamily: "Inter_700Bold", color: nameTint }}>{initials}</Text>
                         </Pressable>
                       ) : (
                         <View style={{ width: 28, height: 28 }} />
@@ -2338,7 +2380,7 @@ function FeedTab({
                       >
                         {!mine && isFirstInGroup ? (
                           <Pressable onPress={() => setProfileUid(m.uid)}>
-                            <Text style={{ fontSize: 12, fontFamily: "Inter_700Bold", color: nameTint, marginBottom: 1 }}>{m.name}</Text>
+                            <Text style={{ fontSize: 13, fontFamily: "Inter_700Bold", color: nameTint, marginBottom: 1 }}>{m.name}</Text>
                           </Pressable>
                         ) : null}
 
@@ -2346,7 +2388,7 @@ function FeedTab({
                           <View
                             style={{
                               borderLeftWidth: 3,
-                              borderLeftColor: mine ? "#FFFFFF" : quote.betStatus === "won" ? "#2EE6A6" : quote.betStatus === "lost" ? "#FF4D63" : "#007AFF",
+                              borderLeftColor: mine ? "#FFFFFF" : quote.betStatus === "won" ? "#2EE6A6" : quote.betStatus === "lost" ? "#FF4D63" : CHAT_COLORS.blue,
                               borderRadius: 8,
                               paddingHorizontal: 9,
                               paddingVertical: 5,
@@ -2354,15 +2396,15 @@ function FeedTab({
                               backgroundColor: mine ? "rgba(0,0,0,0.18)" : c.isDark ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.06)",
                             }}
                           >
-                            <Text style={{ fontSize: 11, fontFamily: "Inter_700Bold", color: mine ? "#FFFFFF" : "#007AFF" }} numberOfLines={1}>
+                            <Text style={{ fontSize: 12, fontFamily: "Inter_700Bold", color: mine ? "#FFFFFF" : CHAT_COLORS.blue }} numberOfLines={1}>
                               {quote.authorName}
                               {quote.kind === "bet_result" && quote.betStatus ? ` · ${quote.betStatus.toUpperCase()}` : ""}
                             </Text>
                             <Text
                               style={{
-                                fontSize: 12,
-                                lineHeight: 16,
-                                fontFamily: "Inter_400Regular",
+                                fontSize: 13,
+                                lineHeight: 17,
+                                fontFamily: "Inter_500Medium",
                                 color: mine ? "rgba(255,255,255,0.86)" : c.mutedForeground,
                               }}
                               numberOfLines={2}
@@ -2406,11 +2448,11 @@ function FeedTab({
                         ) : null}
 
                         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "flex-end", columnGap: 8, rowGap: 2 }}>
-                          <Text style={{ fontSize: 15, lineHeight: 20, fontFamily: "Inter_400Regular", color: mine ? "#FFFFFF" : c.foreground, flexShrink: 1 }}>
+                          <Text style={{ fontSize: 16, lineHeight: 21, fontFamily: "Inter_500Medium", color: mine ? "#FFFFFF" : c.foreground, flexShrink: 1 }}>
                             {chatText(m.text)}
                           </Text>
                           <View style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-end", marginBottom: -1 }}>
-                            <Text style={{ fontSize: 11, fontFamily: "Inter_500Medium", color: mine ? "rgba(255,255,255,0.72)" : c.subtleForeground }}>
+                            <Text style={{ fontSize: 12, fontFamily: "Inter_500Medium", color: mine ? "rgba(255,255,255,0.72)" : c.subtleForeground }}>
                               {formatChatClock(m.at)}
                             </Text>
                             {mine ? (
@@ -2465,7 +2507,7 @@ function FeedTab({
                             }}
                             style={[
                               { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-                              myReaction === emoji && { backgroundColor: c.isDark ? "rgba(0,122,255,0.28)" : "#E5F1FF" },
+                              myReaction === emoji && { backgroundColor: c.isDark ? "rgba(0,122,255,0.28)" : CHAT_COLORS.reactionLight },
                             ]}
                           >
                             <Text style={{ fontSize: 18 }}>{emoji}</Text>
@@ -2498,8 +2540,8 @@ function FeedTab({
                           }}
                           style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 12, paddingVertical: 7 }}
                         >
-                          <MaterialCommunityIcons name="reply-outline" size={15} color="#007AFF" />
-                          <Text style={{ fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#007AFF" }}>Reply</Text>
+                          <MaterialCommunityIcons name="reply-outline" size={15} color={CHAT_COLORS.blue} />
+                          <Text style={{ fontSize: 13, fontFamily: "Inter_700Bold", color: CHAT_COLORS.blue }}>Reply</Text>
                         </Pressable>
                         {!mine && m.kind === "text" ? (
                           <Pressable
@@ -2517,7 +2559,7 @@ function FeedTab({
                             style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 12, paddingVertical: 7 }}
                           >
                             <MaterialCommunityIcons name="flag-outline" size={14} color={c.negative} />
-                            <Text style={{ fontSize: 12, fontFamily: "Inter_600SemiBold", color: c.negative }}>Report</Text>
+                            <Text style={{ fontSize: 13, fontFamily: "Inter_700Bold", color: c.negative }}>Report</Text>
                           </Pressable>
                         ) : null}
                       </View>
@@ -2541,7 +2583,7 @@ function FeedTab({
         >
           <ReplyComposerBar quote={replyQuote} onCancel={() => setReplyQuote(null)} />
           {sendErr ? (
-            <Text accessibilityRole="alert" style={{ color: c.negative, fontSize: 12, fontFamily: "Inter_500Medium", paddingHorizontal: 14, paddingTop: 8 }}>
+            <Text accessibilityRole="alert" style={{ color: c.negative, fontSize: 13, fontFamily: "Inter_500Medium", paddingHorizontal: 14, paddingTop: 8 }}>
               {sendErr}
             </Text>
           ) : null}
@@ -2573,7 +2615,7 @@ function FeedTab({
                 alignItems: "flex-end",
                 borderWidth: StyleSheet.hairlineWidth,
                 borderColor: c.border,
-                backgroundColor: c.isDark ? "#1C1E26" : "#FFFFFF",
+                backgroundColor: c.isDark ? CHAT_COLORS.incomingDark : "#FFFFFF",
                 borderRadius: 20,
                 paddingLeft: 14,
                 paddingRight: 5,
@@ -2585,9 +2627,9 @@ function FeedTab({
               <TextInput
                 style={{
                   flex: 1,
-                  fontSize: 15,
-                  lineHeight: 20,
-                  fontFamily: "Inter_400Regular",
+                  fontSize: 16,
+                  lineHeight: 21,
+                  fontFamily: "Inter_500Medium",
                   color: c.foreground,
                   paddingTop: Platform.OS === "ios" ? 5 : 4,
                   paddingBottom: Platform.OS === "ios" ? 5 : 4,
@@ -2614,7 +2656,7 @@ function FeedTab({
                   borderRadius: 15,
                   alignItems: "center",
                   justifyContent: "center",
-                  backgroundColor: text.trim() ? "#007AFF" : c.isDark ? "rgba(255,255,255,0.08)" : "#E5E5EA",
+                  backgroundColor: text.trim() ? CHAT_COLORS.blue : c.isDark ? "rgba(255,255,255,0.08)" : "#E5E5EA",
                   opacity: pressed ? 0.8 : 1,
                 })}
               >
@@ -2798,7 +2840,7 @@ function InfoTab({
                     backgroundColor: on ? c.alpha(c.league, 0.22) : c.alpha(c.secondary, 0.6),
                   }}
                 >
-                  <Text style={{ fontFamily: "Inter_600SemiBold", fontSize: 14, color: on ? c.foreground : c.mutedForeground }}>{m.label}</Text>
+                  <Text style={{ fontFamily: "Inter_700Bold", fontSize: 14, color: on ? c.foreground : c.mutedForeground }}>{m.label}</Text>
                 </Pressable>
               );
             })}
@@ -2983,36 +3025,36 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   body: { padding: 16, gap: 12 },
   switch: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, maxWidth: 170 },
-  switchText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  switchText: { fontSize: 13, fontFamily: "Inter_700Bold" },
   hero: { flexDirection: "row", gap: 8 },
   heroRank: { fontSize: 18, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
-  heroOf: { fontSize: 12, fontFamily: "Inter_500Medium" },
-  cardTitle: { fontSize: 15, fontFamily: "Inter_700Bold" },
-  muted: { fontSize: 13, lineHeight: 19, fontFamily: "Inter_400Regular" },
+  heroOf: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  cardTitle: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  muted: { fontSize: 13, lineHeight: 19, fontFamily: "Inter_500Medium" },
   inline: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   member: { flexDirection: "row", alignItems: "center", gap: 10, padding: 11 },
   rankNum: { width: 22, textAlign: "center", fontSize: 16, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
-  memberName: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
-  memberSub: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  memberName: { fontSize: 14, fontFamily: "Inter_700Bold" },
+  memberSub: { fontSize: 13, fontFamily: "Inter_500Medium" },
   betRow: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12 },
   betTop: { flexDirection: "row", alignItems: "center", gap: 10 },
   followRow: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
   followBtn: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
-  followText: { fontSize: 12, fontFamily: "Inter_700Bold" },
+  followText: { fontSize: 13, fontFamily: "Inter_700Bold" },
   reactionRow: { flexDirection: "row", gap: 5, flexWrap: "wrap" },
   reactionChip: { flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 999, borderWidth: 1 },
-  reactionCount: { fontSize: 11, fontFamily: "Inter_700Bold" },
+  reactionCount: { fontSize: 12, fontFamily: "Inter_700Bold" },
   miniAction: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, borderWidth: 1 },
-  miniActionText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
+  miniActionText: { fontSize: 12, fontFamily: "Inter_700Bold" },
   parlayBox: { borderRadius: 12, borderWidth: 1, padding: 10, gap: 6 },
   qrCard: { flexDirection: "row", alignItems: "center", gap: 14, flexWrap: "wrap" },
-  qrCode: { fontSize: 20, fontFamily: "Inter_800ExtraBold", letterSpacing: 4 },
+  qrCode: { fontSize: 20, fontFamily: "Inter_900Black", letterSpacing: 4 },
   feedRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 11 },
-  feedText: { flex: 1, fontSize: 13, lineHeight: 18, fontFamily: "Inter_400Regular" },
-  feedTime: { fontSize: 11, fontFamily: "Inter_500Medium" },
+  feedText: { flex: 1, fontSize: 13, lineHeight: 18, fontFamily: "Inter_500Medium" },
+  feedTime: { fontSize: 12, fontFamily: "Inter_500Medium" },
   input: { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
   inputText: { flex: 1, fontSize: 18, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
-  field: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, fontFamily: "Inter_500Medium" },
+  field: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, fontFamily: "Inter_500Medium" },
   infoRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
   closedBanner: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   champ: {
@@ -3022,11 +3064,11 @@ const styles = StyleSheet.create({
   },
   champTop: { flexDirection: "row", alignItems: "center", gap: 8 },
   champBadge: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
-  champBadgeText: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 0.8, color: "#2A1E00" },
+  champBadgeText: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.8, color: "#2A1E00" },
   champMain: { flexDirection: "row", alignItems: "center", gap: 14 },
   champName: { fontSize: 22, fontFamily: "Inter_900Black", letterSpacing: -0.4, flexShrink: 1 },
   champStats: { flexDirection: "row", alignItems: "flex-end", gap: 12, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12 },
-  champK: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 0.6, marginBottom: 2 },
-  champV: { fontSize: 18, fontFamily: "Inter_800ExtraBold", fontVariant: ["tabular-nums"] },
+  champK: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.6, marginBottom: 2 },
+  champV: { fontSize: 18, fontFamily: "Inter_900Black", fontVariant: ["tabular-nums"] },
   dock: { position: "absolute", left: 0, right: 0, bottom: 0 },
 });

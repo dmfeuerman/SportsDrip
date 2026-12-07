@@ -4,17 +4,19 @@ import { useCart } from "@/context/CartContext";
 import { useBackgrounds } from "@/hooks/useBackgrounds";
 import { useCatalog } from "@/hooks/useCatalog";
 import { useMoves } from "@/hooks/useMoves";
+import { TATTOO_PRICES } from "@/lib/avatar3d/avatarRules";
 import type { CatalogItem } from "@/types/catalog";
 
 /** Cart ids for things that aren't clothing: prefixed so they never collide with catalog ids. */
 export const moveCartId = (id: string) => `move:${id}`;
 export const backgroundCartId = (id: string) => `bg:${id}`;
+export const tattooCartId = (design: string) => `tat:${design}`;
 
 /** A dance move or scene in the cart (clothing stays a CatalogItem). */
 export interface CartExtra {
   /** The id in the cart ("move:moonwalk"). */
   cartId: string;
-  kind: "move" | "background";
+  kind: "move" | "background" | "tattoo";
   /** The move or background id. */
   refId: string;
   name: string;
@@ -31,7 +33,7 @@ export interface CartExtra {
  */
 export function useCartItems() {
   const cart = useCart();
-  const { inventory, ownedMoves, ownedBackgrounds } = useApp();
+  const { inventory, ownedMoves, ownedBackgrounds, ownedTattoos } = useApp();
   const { byId } = useCatalog();
   const { byId: movesById } = useMoves();
   const { byId: bgById } = useBackgrounds();
@@ -46,9 +48,13 @@ export function useCartItems() {
       } else if (id.startsWith("bg:")) {
         const b = bgById.get(id.slice(3));
         if (b && !ownedBackgrounds.has(b.id)) extras.push({ cartId: id, kind: "background", refId: b.id, name: b.name, price: b.price, rarity: b.rarity, icon: "image-filter-hdr", description: b.description });
+      } else if (id.startsWith("tat:")) {
+        const d = id.slice(4);
+        const t = TATTOO_PRICES[d];
+        if (t && !ownedTattoos.has(d)) extras.push({ cartId: id, kind: "tattoo", refId: d, name: `${t.name} Tattoo`, price: t.price, rarity: t.rarity, icon: "needle", description: "Wear it on any spot, in any ink." });
       }
     }
     const total = items.reduce((s, i) => s + i.price, 0) + extras.reduce((s, e) => s + e.price, 0);
     return { items, extras, count: items.length + extras.length, total, names: [...items.map((i) => i.name), ...extras.map((e) => e.name)] };
-  }, [cart.ids, byId, movesById, bgById, inventory, ownedMoves, ownedBackgrounds]);
+  }, [cart.ids, byId, movesById, bgById, inventory, ownedMoves, ownedBackgrounds, ownedTattoos]);
 }

@@ -70,7 +70,7 @@ export const FormChips = memo(function FormChips({ form, size = 16 }: { form?: r
               borderColor: c.alpha(tone, 0.5),
             }}
           >
-            <Text style={{ fontSize: size * 0.58, fontFamily: "Inter_800ExtraBold", color: latest ? c.background : tone }}>{r}</Text>
+            <Text style={{ fontSize: size * 0.58, fontFamily: "Inter_700Bold", color: latest ? c.background : tone }}>{r}</Text>
           </View>
         );
       })}
@@ -169,19 +169,19 @@ export const MatchupTape = memo(function MatchupTape({ game }: { game: Game }) {
 
 const styles = StyleSheet.create({
   tag: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1 },
-  tagText: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 0.4 },
+  tagText: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.4 },
   streak: { flexDirection: "row", alignItems: "center", gap: 1, borderRadius: 999, paddingLeft: 3, paddingRight: 5, paddingVertical: 1 },
-  streakText: { fontSize: 11, fontFamily: "Inter_800ExtraBold", fontVariant: ["tabular-nums"] },
+  streakText: { fontSize: 12, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
   chips: { flexDirection: "row", gap: 3 },
   line: { flexDirection: "row", alignItems: "center", gap: 6, overflow: "hidden" },
-  record: { fontSize: 11, fontFamily: "Inter_600SemiBold", flexShrink: 1, fontVariant: ["tabular-nums"] },
+  record: { fontSize: 12, fontFamily: "Inter_700Bold", flexShrink: 1, fontVariant: ["tabular-nums"] },
   tape: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 4 },
   tapeHead: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 8 },
   swatch: { width: 4, height: 14, borderRadius: 2 },
-  tapeTeam: { flex: 1, fontSize: 13, fontFamily: "Inter_800ExtraBold" },
-  tapeTitle: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 1.2 },
+  tapeTeam: { flex: 1, fontSize: 13, fontFamily: "Inter_700Bold" },
+  tapeTitle: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 1.2 },
   tapeRow: { flexDirection: "row", alignItems: "center", paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth },
   tapeVal: { flex: 1, fontSize: 14, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
-  tapeLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", textAlign: "center", minWidth: 96 },
+  tapeLabel: { fontSize: 12, fontFamily: "Inter_700Bold", textAlign: "center", minWidth: 96 },
   tapeForm: { flex: 1 },
 });

@@ -5,6 +5,7 @@ import BonusVideoCard from "@/components/ads/BonusVideoCard";
 import PrizeBox, { CHARGE_MS } from "@/components/PrizeBox";
 import SpinWheel from "@/components/SpinWheel";
 import { recordXpReason } from "@/components/XpGainPopup";
+import { useBoxDouble } from "@/hooks/useBoxDouble";
 import { BOX_DISPLAY, BOX_TIERS } from "@/constants/prizeTypes";
 import { STREAK_BONUS_PER_DAY, STREAK_BONUS_MAX_DAYS } from "@/components/StreakBanner";
 import { useAds } from "@/context/AdsContext";
@@ -115,6 +116,8 @@ export default function RewardsCard() {
     [claimBox]
   );
 
+  const doubleOffer = useBoxDouble(spinning, reward?.baseCredits ?? null);
+
   const closeWheel = useCallback(async () => {
     const tier = spinning;
     const won = reward !== null;
@@ -167,6 +170,7 @@ export default function RewardsCard() {
           streakDays={reward?.streakDays ?? 0}
           error={reward === null && !busy && !charging ? error : null}
           onClose={closeWheel}
+          doubleOffer={reward ? doubleOffer : null}
         />
       ) : null}
     </View>
@@ -177,6 +181,6 @@ const styles = StyleSheet.create({
   wrap: { gap: 10 },
   boxRow: { flexDirection: "row", gap: 8 },
   odds: { borderWidth: 1, borderRadius: 14, padding: 12, gap: 8 },
-  oddsTier: { fontSize: 12, fontFamily: "Inter_700Bold" },
-  oddsText: { fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 17 },
+  oddsTier: { fontSize: 13, fontFamily: "Inter_700Bold" },
+  oddsText: { fontSize: 13, fontFamily: "Inter_500Medium", lineHeight: 18 },
 });

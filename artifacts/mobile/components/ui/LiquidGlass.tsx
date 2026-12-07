@@ -25,6 +25,13 @@ interface LiquidGlassProps {
   glassStyle?: GlassStyle;
   /** Border radius used to clip inner blur/specular layers. Defaults per variant. */
   radius?: number;
+  /**
+   * No live blur, native glass or drop shadow: the same tint, sheen and rim on a
+   * plain view. For surfaces repeated down a scrolling list (and anything sitting
+   * on a glass card already), where a blur per row makes scrolling stutter and
+   * blurs only the smooth backdrop anyway.
+   */
+  lite?: boolean;
 }
 
 const DEFAULT_RADIUS: Record<LiquidGlassVariant, number> = {
@@ -66,10 +73,11 @@ export function LiquidGlass({
   interactive = false,
   glassStyle,
   radius,
+  lite = false,
 }: LiquidGlassProps) {
   const c = useColors();
   const r = radius ?? DEFAULT_RADIUS[variant];
-  const nativeGlass = isLiquidGlassAvailable();
+  const nativeGlass = !lite && isLiquidGlassAvailable();
   const isBar = variant === "bar";
 
   // Native UIGlassEffect needs a light tint alpha so refraction stays vivid.
@@ -136,8 +144,9 @@ export function LiquidGlass({
         c.alpha("#FFFFFF", 0.2),
       ];
 
+  // An unpathed shadow under a translucent view is re-rendered offscreen every frame: lite skips it.
   const shadowStyle: ViewStyle | undefined =
-    variant === "card" || variant === "hero"
+    !lite && (variant === "card" || variant === "hero")
       ? {
           shadowColor: c.isDark ? "#000000" : c.foreground,
           shadowOpacity: c.isDark ? (variant === "hero" ? 0.52 : 0.38) : 0.11,
@@ -197,7 +206,7 @@ export function LiquidGlass({
     </GlassView>
   ) : (
     <View style={[styles.inner, innerRadiusStyle, rimStyle, contentStyle]}>
-      {Platform.OS !== "web" ? (
+      {Platform.OS !== "web" && !lite ? (
         <BlurView
           pointerEvents="none"
           intensity={intensity}

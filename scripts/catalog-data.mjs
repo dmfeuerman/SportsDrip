@@ -397,13 +397,70 @@ const WATCH_COLOURS = [
   { key: "gold", name: "Solid Gold", price: 360000, rarity: "legendary", color: "#FFD700", secondary: "#111111", note: "Gold everything, black accents.", extra: { metalColor: GOLD } },
 ];
 
+/** Rarity for a price, by the bands above. */
+const rarityFor = (price) => (price < 25000 ? "common" : price < 60000 ? "uncommon" : price < 120000 ? "rare" : price < 260000 ? "epic" : "legendary");
+
+/**
+ * Shop order for a style × colourway grid, and a price for each place in it.
+ * The shop lists by price, so the price decides the order: colourways climb
+ * from cheapest to dearest, but each one is spread over a stretch of the
+ * list (key = colour rank + 1.1 × its nth style), and the styles are dealt so
+ * no two neighbours share a colour or a style. The price then rises
+ * smoothly with the position, `from` → `to`.
+ */
+function shopRun(styles, colours, { from, to }) {
+  const ranked = [...colours].sort((a, b) => a.price - b.price);
+  const slots = [];
+  ranked.forEach((c, ci) => styles.forEach((_, j) => slots.push({ c, ci, key: ci + 1.1 * j })));
+  slots.sort((a, b) => a.key - b.key);
+  // Deal styles: each colourway gets every style once; a style never repeats within three places.
+  const used = ranked.map(() => new Set());
+  const pick = new Array(slots.length);
+  const deal = (i) => {
+    if (i === slots.length) return true;
+    for (let k = 0; k < styles.length; k++) {
+      const st = (k + i * 2) % styles.length;
+      if (used[slots[i].ci].has(st) || pick[i - 1] === st || pick[i - 2] === st) continue;
+      used[slots[i].ci].add(st);
+      pick[i] = st;
+      if (deal(i + 1)) return true;
+      used[slots[i].ci].delete(st);
+    }
+    return false;
+  };
+  if (!deal(0)) throw new Error("shopRun: no arrangement");
+  const max = slots[slots.length - 1].key;
+  let last = 0;
+  return slots.map((x, i) => {
+    let price = from * Math.pow(to / from, x.key / max);
+    price = Math.round(price / (price >= 100000 ? 1000 : 500)) * (price >= 100000 ? 1000 : 500);
+    if (price <= last) price = last + (last >= 100000 ? 1000 : 500);
+    last = price;
+    return { style: styles[pick[i]], colour: x.c, price, rarity: rarityFor(price) };
+  });
+}
+
 const STYLED = [
-  ...EYEWEAR_STYLES.flatMap((st) =>
-    EYEWEAR_COLOURS.map((c) => item(`eyewear_${st.key}_${c.key}`, `${c.name} ${st.name}`, "eyewear", st.model, c.price, c.rarity, c.color, c.secondary, `${st.blurb} ${c.note}`, c.extra ?? {}))
+  ...shopRun(EYEWEAR_STYLES, EYEWEAR_COLOURS, { from: 12000, to: 420000 }).map(({ style: st, colour: c, price, rarity }) =>
+    item(`eyewear_${st.key}_${c.key}`, `${c.name} ${st.name}`, "eyewear", st.model, price, rarity, c.color, c.secondary, `${st.blurb} ${c.note}`, c.extra ?? {})
   ),
-  ...WATCH_STYLES.flatMap((st) =>
-    WATCH_COLOURS.map((c) => item(`accessory_${st.key}_watch_${c.key}`, `${c.name} ${st.name}`, "accessory", st.model, c.price, c.rarity, c.color, c.secondary, `${st.blurb} ${c.note}`, c.extra ?? {}))
+  ...shopRun(WATCH_STYLES, WATCH_COLOURS, { from: 9000, to: 400000 }).map(({ style: st, colour: c, price, rarity }) =>
+    item(`accessory_${st.key}_watch_${c.key}`, `${c.name} ${st.name}`, "accessory", st.model, price, rarity, c.color, c.secondary, `${st.blurb} ${c.note}`, c.extra ?? {})
   ),
 ];
 
-export const CATALOG = [...BASE.map((it) => (REWORK[it.id] ? { ...it, ...REWORK[it.id] } : it)), ...NEW, ...STYLED];
+/* New chains: two link styles without a pendant (rope, tennis) and four lucky pendants. */
+const CHAINS = [
+  item("accessory_clover_chain", "Four-Leaf Chain", "accessory", "acc_chain_clover", 42000, "uncommon", "#2E7D32", "#2E7D32", "Gold chain, green four-leaf clover.", { metalColor: GOLD }),
+  item("accessory_horseshoe_chain", "Lucky Horseshoe Chain", "accessory", "acc_chain_horseshoe", 46000, "uncommon", "#B0BEC5", "#B0BEC5", "Steel horseshoe, open end up to hold the luck."),
+  item("accessory_lucky_dice_chain", "Lucky Dice Chain", "accessory", "acc_chain_dice", 78000, "rare", "#FAFAFA", "#FAFAFA", "A white die on a silver chain. Always rolls a five."),
+  item("accessory_rope_silver", "Silver Rope Chain", "accessory", "acc_chain_rope", 85000, "rare", "#CFD8DC", "#CFD8DC", "Twisted sterling rope."),
+  item("accessory_house_chip_chain", "House Chip Chain", "accessory", "acc_chain_chip", 92000, "rare", "#C62828", "#C62828", "A red house chip on a gold chain.", { metalColor: GOLD }),
+  item("accessory_high_roller_chain", "High Roller Chain", "accessory", "acc_chain_chip", 160000, "epic", "#151515", "#151515", "A black high-roller chip on gold.", { metalColor: GOLD }),
+  item("accessory_tennis_emerald", "Emerald Tennis Chain", "accessory", "acc_chain_tennis", 175000, "epic", "#00C853", "#00C853", "A line of emeralds set in silver."),
+  item("accessory_rope_gold", "Gold Rope Chain", "accessory", "acc_chain_rope", 180000, "epic", "#FFD54F", "#FFD54F", "Thick twisted gold rope.", { metalColor: GOLD }),
+  item("accessory_tennis_ruby", "Ruby Tennis Chain", "accessory", "acc_chain_tennis", 195000, "epic", "#D50000", "#D50000", "Rubies set in gold, stone to stone.", { metalColor: GOLD }),
+  item("accessory_tennis_iced", "Iced Tennis Chain", "accessory", "acc_chain_tennis", 480000, "legendary", "#FFFFFF", "#FFFFFF", "Diamonds all the way round. The quiet flex.", { metalColor: ICE }),
+];
+
+export const CATALOG = [...BASE.map((it) => (REWORK[it.id] ? { ...it, ...REWORK[it.id] } : it)), ...NEW, ...STYLED, ...CHAINS];

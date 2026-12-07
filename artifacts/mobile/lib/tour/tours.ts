@@ -56,7 +56,7 @@ export const STARTER_TOUR: Tour = {
     },
     {
       title: "Looking fresh!",
-      body: "Warm at last. Next up: your first bet. We'll start it from the ? in your Locker.",
+      body: "Warm at last. Next up: your first bet. We'll start it from the ⋯ in your Locker.",
     },
   ],
 };
@@ -78,16 +78,16 @@ export const FIRST_BET_TOUR: Tour = {
       route: "/avatar",
       target: "locker.help",
       press: true,
-      pressLabel: "Tap ?",
-      title: "Tap the ?",
-      body: "The ? opens every walkthrough in the app. Tap it.",
+      pressLabel: "Tap ⋯",
+      title: "Tap the ⋯",
+      body: "The ⋯ menu opens every walkthrough in the app. Tap it.",
     },
     {
       route: "/avatar",
       showMenu: true,
       target: "menu.list",
       title: "Every tutorial, anytime",
-      body: "Each one walks you through a screen hands-on: Home, Games, Leagues, Friends, your Locker and the Drip Shop. Come back to the ? whenever you want a refresher.",
+      body: "Each one walks you through a screen hands-on: Home, Games, Leagues, Friends, your Locker and the Drip Shop. Come back to the ⋯ in your Locker whenever you want a refresher.",
     },
     { route: "/avatar", scene: "prize", title: "A free bet", body: "" },
     {
@@ -173,7 +173,7 @@ export const FIRST_BET_TOUR: Tour = {
     { route: "/leagues", target: "leagues.join", optional: true, title: "Join a league", body: "Got a code or invite link from a friend? Join their league here." },
     { route: "/leagues", target: "leagues.new", optional: true, title: "Start your own", body: "Press New to build a league: pick the format, the tokens and who's in. League bets use league tokens and climb the standings." },
     { route: "/leagues", target: "leagues.seg", optional: true, title: "Add friends", body: "Switch to Friends to find people by username, share your invite code and challenge them head to head." },
-    { route: "/", title: "All set!", body: "Come back tomorrow for another free bet. Press ? in the Locker anytime for more tutorials." },
+    { route: "/", title: "All set!", body: "Come back tomorrow for another free bet. Press ⋯ in the Locker anytime for more tutorials." },
   ],
 };
 
@@ -315,14 +315,13 @@ export const LOCKER_TOUR: Tour = {
   icon: "hanger",
   steps: [
     { target: "tab:avatar", press: true, title: "Open your Locker", body: "Everything about your character.", doneWhen: at("/avatar") },
-    { route: "/avatar", target: "locker.help", title: "Tutorials", body: "Press ? anytime to replay any walkthrough." },
+    { route: "/avatar", target: "locker.help", title: "Tutorials & settings", body: "The ⋯ menu replays any walkthrough and opens Settings: odds format, notifications, play limits and your account." },
     { route: "/avatar", target: "locker.stage", title: "Your stage", body: "Tap your character to dance. Pinch to zoom, drag to spin." },
     { route: "/avatar", target: "locker.cart", title: "Your cart", body: "Items you've picked but not bought yet." },
-    { route: "/avatar", target: "locker.settings", title: "Settings", body: "Odds format, notifications, play limits, tutorials and your account." },
     { route: "/avatar", target: "locker.scene", title: "Scene", body: "Change what's behind your character on Home. Opens the Scenes tab of the Drip Shop." },
     { route: "/avatar", target: "locker.shop", title: "Drip Shop", body: "Buy clothes, moves and scenes with the credits you win." },
     { route: "/avatar", target: "locker.quick", title: "My Bets & Trophy Shelf", body: "Your betting record and every trophy you've earned." },
-    { route: "/avatar", target: "locker.moves", title: "Moves", body: "Up to four dances on your dance button. Buy more on the Moves tab of the Drip Shop." },
+    { route: "/avatar", target: "locker.moves", title: "Style", body: "Your dance moves and favorite teams. Up to four dances on your dance button; buy more on the Moves tab of the Drip Shop." },
     { route: "/avatar", target: "locker.wearing", title: "What you're wearing", body: "Tap a slot to change it in the customizer." },
     { route: "/avatar", target: "locker.wardrobe", title: "Wardrobe", body: "Everything you own. Tap to wear, hold to customize." },
   ],

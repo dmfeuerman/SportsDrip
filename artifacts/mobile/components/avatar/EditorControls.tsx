@@ -197,15 +197,15 @@ export function Chips<T extends string>({
 
 const styles = StyleSheet.create({
   field: { gap: 8 },
-  label: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 0.6 },
+  label: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.6 },
   stopRow: { flexDirection: "row", gap: 8, alignItems: "flex-end" },
   stop: { flex: 1, borderRadius: 8, borderWidth: 1 },
   ends: { flexDirection: "row", justifyContent: "space-between" },
-  endText: { fontSize: 11, fontFamily: "Inter_500Medium" },
+  endText: { fontSize: 12, fontFamily: "Inter_500Medium" },
   wrap: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
   swatchRing: { padding: 3, borderRadius: 24, borderWidth: 2 },
   swatch: { width: 34, height: 34, borderRadius: 17, borderWidth: StyleSheet.hairlineWidth },
   plus: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1 },
-  chipText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  chipText: { fontSize: 13, fontFamily: "Inter_700Bold" },
 });

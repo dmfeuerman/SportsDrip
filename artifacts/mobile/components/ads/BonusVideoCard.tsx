@@ -51,7 +51,7 @@ const styles = StyleSheet.create({
   card: { gap: 12, padding: 16, borderRadius: 16 },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   icon: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  title: { fontSize: 15, fontFamily: "Inter_700Bold" },
-  sub: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 2, lineHeight: 17 },
-  note: { fontSize: 12, fontFamily: "Inter_500Medium", textAlign: "center" },
+  title: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  sub: { fontSize: 13, fontFamily: "Inter_500Medium", marginTop: 2, lineHeight: 18 },
+  note: { fontSize: 13, fontFamily: "Inter_500Medium", textAlign: "center" },
 });

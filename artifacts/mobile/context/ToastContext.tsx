@@ -56,8 +56,12 @@ export interface Toast extends Required<Pick<ToastInput, "id" | "kind" | "title"
 export interface BetLockedInput {
   /** Tutorial practice bet: stamped TEST LOCKED IN. */
   test?: boolean;
+  /** Live "who scores next?" flash pick: shows a LIVE PICK badge on the ticket. */
+  live?: boolean;
+  /** Sport code for TeamCrest (e.g. "NHL", "NBA", "NFL"). */
+  sport?: string;
   teamName: string;
-  /** Overrides the "<team> to win" line (e.g. parlays). */
+  /** Overrides the "<team> to win" line (e.g. parlays or live picks). */
   pickLabel?: string;
   teamAbbr: string;
   teamColor: string;

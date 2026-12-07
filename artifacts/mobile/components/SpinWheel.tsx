@@ -213,9 +213,29 @@ export default function SpinWheel({
     return rot.value - from + 7 * 360 + land;
   }, [wheelCredits, display.segments, n, slice, rot]);
 
+  // Spinning before the prize is known: the wheel turns as soon as the box opens and
+  // eases onto the result when the server answers, so the wait hides inside the spin.
+  const freeSpin = useRef(false);
+  useEffect(() => {
+    if (!visible || charging || rewardCredits !== null || phase !== "ready" || error || reduced || freeSpin.current) return;
+    freeSpin.current = true;
+    isSpinningSV.value = true;
+    haptic.medium();
+    rot.value = withTiming(rot.value + 360 * 60, { duration: 60 * 650, easing: Easing.linear });
+  }, [visible, charging, rewardCredits, phase, error, reduced, rot, isSpinningSV]);
+  useEffect(() => {
+    if (!error || !freeSpin.current) return;
+    freeSpin.current = false;
+    isSpinningSV.value = false;
+    cancelAnimation(rot);
+  }, [error, rot, isSpinningSV]);
+
   const start = useCallback(() => {
     if (rewardCredits === null) return;
-    target.current = computeTarget();
+    const wasFree = freeSpin.current;
+    freeSpin.current = false;
+    // Coming out of a free spin: fewer extra turns so the deceleration matches its speed.
+    target.current = computeTarget() - (wasFree ? 4 * 360 : 0);
     setPhase("spinning");
     haptic.heavy();
     if (reduced) {
@@ -225,15 +245,20 @@ export default function SpinWheel({
       return;
     }
     isSpinningSV.value = true;
-    rot.value = withSequence(
-      withTiming(rot.value - 16, { duration: WIND_MS, easing: Easing.inOut(Easing.quad) }),
-      withTiming(target.current, { duration: SPIN_MS, easing: WHEEL_EASE }, (done) => {
-        if (done) {
-          isSpinningSV.value = false;
-          scheduleOnRN(reveal);
-        }
-      })
-    );
+    const settle = (done?: boolean) => {
+      "worklet";
+      if (done) {
+        isSpinningSV.value = false;
+        scheduleOnRN(reveal);
+      }
+    };
+    rot.value = wasFree
+      ? // Already turning: no wind-up, just decelerate onto the prize.
+        withTiming(target.current, { duration: Math.round(SPIN_MS * 0.7), easing: Easing.out(Easing.cubic) }, settle)
+      : withSequence(
+          withTiming(rot.value - 16, { duration: WIND_MS, easing: Easing.inOut(Easing.quad) }),
+          withTiming(target.current, { duration: SPIN_MS, easing: WHEEL_EASE }, settle)
+        );
   }, [rewardCredits, computeTarget, rot, reduced, reveal, isSpinningSV]);
 
   const skip = useCallback(() => {
@@ -268,7 +293,7 @@ export default function SpinWheel({
     startTimerRef.current = setTimeout(() => {
       startTimerRef.current = null;
       start();
-    }, 350);
+    }, freeSpin.current ? 0 : 350);
     return () => {
       if (startTimerRef.current) {
         clearTimeout(startTimerRef.current);
@@ -783,8 +808,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   tierBadgeText: {
-    fontSize: 11,
-    fontFamily: "Inter_800ExtraBold",
+    fontSize: 12,
+    fontFamily: "Inter_700Bold",
     letterSpacing: 1.2,
   },
   closeAbs: {
@@ -800,7 +825,7 @@ const styles = StyleSheet.create({
     borderRadius: 84,
     borderWidth: 1.5,
   },
-  chargeText: { color: "rgba(226, 232, 240, 0.80)", fontSize: 14.5, fontFamily: "Inter_700Bold" },
+  chargeText: { color: "rgba(226, 232, 240, 0.80)", fontSize: 14, fontFamily: "Inter_700Bold" },
   wheelWrap: { width: SIZE, height: SIZE, alignItems: "center", justifyContent: "center", marginTop: 6 },
   halo: {
     position: "absolute",
@@ -822,7 +847,7 @@ const styles = StyleSheet.create({
     minHeight: 34,
     marginTop: 2,
   },
-  status: { color: "rgba(226, 232, 240, 0.78)", fontSize: 13.5, fontFamily: "Inter_600SemiBold" },
+  status: { color: "rgba(226, 232, 240, 0.78)", fontSize: 13, fontFamily: "Inter_700Bold" },
   skipPill: {
     paddingHorizontal: 13,
     paddingVertical: 6,
@@ -831,12 +856,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.18)",
   },
-  skipText: { color: "#FFFFFF", fontSize: 12.5, fontFamily: "Inter_700Bold" },
+  skipText: { color: "#FFFFFF", fontSize: 13, fontFamily: "Inter_700Bold" },
   errorWrap: { alignItems: "center", gap: 12, paddingVertical: 24, alignSelf: "stretch" },
   errorText: { fontSize: 14, fontFamily: "Inter_500Medium", textAlign: "center" },
   reveal: { alignItems: "center", gap: 15, alignSelf: "stretch", paddingVertical: 6 },
   rarity: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 13, paddingVertical: 6, borderRadius: 999 },
-  rarityText: { fontSize: 11.5, fontFamily: "Inter_900Black", letterSpacing: 1.4, color: "#0A0A0A" },
+  rarityText: { fontSize: 13, fontFamily: "Inter_900Black", letterSpacing: 1.4, color: "#0A0A0A" },
   prize: {
     alignItems: "center",
     alignSelf: "stretch",
@@ -851,9 +876,9 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
   prizeLabelRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  prizeLabel: { color: "rgba(226, 232, 240, 0.68)", fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 1.4 },
+  prizeLabel: { color: "rgba(226, 232, 240, 0.68)", fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 1.4 },
   doubledTag: { backgroundColor: "#A855F7", paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999 },
-  doubledTagText: { color: "#FFFFFF", fontSize: 10, fontFamily: "Inter_900Black", letterSpacing: 0.6 },
+  doubledTagText: { color: "#FFFFFF", fontSize: 12, fontFamily: "Inter_900Black", letterSpacing: 0.6 },
   videoBonusPill: {
     flexDirection: "row",
     alignItems: "center",
@@ -865,7 +890,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(192, 132, 252, 0.65)",
   },
-  videoBonusPillText: { color: "#E9D5FF", fontSize: 12, fontFamily: "Inter_800ExtraBold", fontVariant: ["tabular-nums"] },
+  videoBonusPillText: { color: "#E9D5FF", fontSize: 13, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
   doubleCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -906,13 +931,13 @@ const styles = StyleSheet.create({
   },
   doubleTitle: {
     color: "#FFFFFF",
-    fontSize: 14.5,
-    fontFamily: "Inter_800ExtraBold",
+    fontSize: 14,
+    fontFamily: "Inter_700Bold",
     letterSpacing: -0.2,
   },
   doubleSub: {
     color: "#FDE047",
-    fontSize: 12,
+    fontSize: 13,
     fontFamily: "Inter_700Bold",
     fontVariant: ["tabular-nums"],
   },
@@ -930,8 +955,8 @@ const styles = StyleSheet.create({
   prizeRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   prizeValue: { color: "#FFFFFF", fontSize: 46, fontFamily: "Inter_900Black", letterSpacing: -1.5, fontVariant: ["tabular-nums"] },
   bonusBreakdown: { flexDirection: "row", alignItems: "center", justifyContent: "center", flexWrap: "wrap", gap: 6, marginTop: 4, marginBottom: 2 },
-  bonusBase: { color: "rgba(226, 232, 240, 0.72)", fontSize: 12, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
-  bonusPlus: { color: "rgba(226, 232, 240, 0.72)", fontSize: 12, fontFamily: "Inter_700Bold" },
+  bonusBase: { color: "rgba(226, 232, 240, 0.72)", fontSize: 13, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
+  bonusPlus: { color: "rgba(226, 232, 240, 0.72)", fontSize: 13, fontFamily: "Inter_700Bold" },
   bonusPill: {
     flexDirection: "row",
     alignItems: "center",
@@ -943,8 +968,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255, 138, 61, 0.50)",
   },
-  bonusPillText: { color: "#FFB26B", fontSize: 12, fontFamily: "Inter_800ExtraBold", fontVariant: ["tabular-nums"] },
-  prizeNote: { color: "rgba(226, 232, 240, 0.65)", fontSize: 12, fontFamily: "Inter_500Medium" },
+  bonusPillText: { color: "#FFB26B", fontSize: 13, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
+  prizeNote: { color: "rgba(226, 232, 240, 0.65)", fontSize: 13, fontFamily: "Inter_500Medium" },
   collectBtn: {
     height: 50,
     borderRadius: 16,
@@ -956,7 +981,7 @@ const styles = StyleSheet.create({
   },
   collectBtnText: {
     fontSize: 16,
-    fontFamily: "Inter_800ExtraBold",
+    fontFamily: "Inter_700Bold",
     letterSpacing: -0.2,
   },
 });

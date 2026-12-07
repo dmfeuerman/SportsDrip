@@ -109,10 +109,10 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   body: { padding: 16, gap: 14 },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
-  k: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 1.0 },
+  k: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 1.0 },
   code: { fontSize: 22, fontFamily: "Inter_900Black", letterSpacing: 3 },
-  sub: { fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 18 },
-  rank: { fontSize: 15, fontFamily: "Inter_800ExtraBold", width: 30 },
+  sub: { fontSize: 13, fontFamily: "Inter_500Medium", lineHeight: 18 },
+  rank: { fontSize: 16, fontFamily: "Inter_700Bold", width: 30 },
   name: { fontSize: 14, fontFamily: "Inter_700Bold" },
   bubble: { padding: 11, borderRadius: 14, borderWidth: 1, gap: 2 },
 });

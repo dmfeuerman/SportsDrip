@@ -82,6 +82,6 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     zIndex: 50,
   },
-  league: { fontSize: 11, fontWeight: "600" },
-  teams: { fontSize: 12, fontWeight: "700", letterSpacing: 0.2 },
+  league: { fontSize: 12, fontWeight: "600" },
+  teams: { fontSize: 13, fontWeight: "700", letterSpacing: 0.2 },
 });

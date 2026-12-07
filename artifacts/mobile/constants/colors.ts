@@ -347,3 +347,23 @@ export const isThemeId = (v: unknown): v is ThemeId => typeof v === "string" && 
 const colors = { ...SCHEMES[DEFAULT_THEME], schemes: SCHEMES, radius: 14 };
 
 export default colors;
+
+/**
+ * Chat surfaces (league chat, DMs, reply threads). iMessage-style, fixed across
+ * colour schemes so conversations read the same whatever the theme.
+ */
+export const CHAT_COLORS = {
+  blue: "#007AFF",
+  incomingDark: "#1C1E26",
+  incomingLight: "#E9E9EB",
+  wallpaperDark: "#090A0F",
+  wallpaperLight: "#F2F2F7",
+  reactionLight: "#E5F1FF",
+} as const;
+
+/** Premium gold used by the always-dark pick/flash cards and payout highlights. */
+export const PREMIUM = {
+  gold: "#F5C451",
+  goldLight: "#FCE092",
+  ink: "#141006",
+} as const;

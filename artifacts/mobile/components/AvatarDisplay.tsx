@@ -144,5 +144,5 @@ class GLBoundary extends React.Component<{ children: React.ReactNode; fallback: 
 
 const styles = StyleSheet.create({
   fill: { flex: 1, alignSelf: "stretch", minHeight: 180 },
-  devError: { position: "absolute", left: 10, right: 10, bottom: 10, color: "#ff8a80", fontSize: 11, fontFamily: "Inter_500Medium" },
+  devError: { position: "absolute", left: 10, right: 10, bottom: 10, color: "#ff8a80", fontSize: 12, fontFamily: "Inter_500Medium" },
 });

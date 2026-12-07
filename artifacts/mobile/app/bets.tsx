@@ -27,6 +27,7 @@ import { useColors } from "@/hooks/useColors";
 import { useDeferredMount } from "@/hooks/useDeferredMount";
 import { useGames } from "@/hooks/useGames";
 
+import { PREMIUM } from "@/constants/colors";
 type Tab = "open" | "settled";
 type Row = { bet: TicketBet; key: string; placed: number; wallet: string | null; leagueId?: string; cancellable: boolean };
 
@@ -489,7 +490,7 @@ function FlashPickTicket({
             <Text
               style={[
                 styles.flashPayout,
-                { color: won ? c.positive : lost ? c.negative : "#FCE092" },
+                { color: won ? c.positive : lost ? c.negative : PREMIUM.goldLight },
               ]}
             >
               {lost && stake > 0 ? `-${stake.toLocaleString()}` : lost ? "0" : `+${pick.reward.toLocaleString()}`}
@@ -509,20 +510,20 @@ const styles = StyleSheet.create({
   flashCard: { padding: 13, gap: 8 },
   flashHead: { flexDirection: "row", alignItems: "center", gap: 8 },
   flashBadge: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
-  flashBadgeText: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 0.7 },
+  flashBadgeText: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.7 },
   flashBody: { flexDirection: "row", alignItems: "center", gap: 10 },
-  flashTitle: { fontSize: 15, fontFamily: "Inter_800ExtraBold", letterSpacing: -0.2 },
-  flashMeta: { fontSize: 12, fontFamily: "Inter_500Medium", fontVariant: ["tabular-nums"] },
+  flashTitle: { fontSize: 16, fontFamily: "Inter_700Bold", letterSpacing: -0.2 },
+  flashMeta: { fontSize: 13, fontFamily: "Inter_500Medium", fontVariant: ["tabular-nums"] },
   flashPayout: { fontSize: 16, fontFamily: "Inter_900Black", fontVariant: ["tabular-nums"] },
   stats: { flexDirection: "row", gap: 8 },
   statsDrawer: { gap: 8 },
   bentoStatsRow: { flexDirection: "row", gap: 8 },
   bentoStatCard: { borderRadius: 16, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10, gap: 4, overflow: "hidden" },
-  bentoKicker: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 0.9 },
-  stakedMini: { fontSize: 11.5, fontFamily: "Inter_600SemiBold", fontVariant: ["tabular-nums"] },
-  summaryDash: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  bentoKicker: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.9 },
+  stakedMini: { fontSize: 13, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
+  summaryDash: { fontSize: 16, fontFamily: "Inter_700Bold" },
   chips: { gap: 8 },
   chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, maxWidth: 180 },
-  chipText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  chipText: { fontSize: 13, fontFamily: "Inter_700Bold" },
   list: { padding: 16 },
 });

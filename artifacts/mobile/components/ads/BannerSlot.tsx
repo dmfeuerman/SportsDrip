@@ -37,7 +37,7 @@ export default function BannerSlot({ style, thin = false }: { style?: StyleProp<
 const styles = StyleSheet.create({
   wrap: { alignItems: "center", gap: 4 },
   shown: { marginTop: 8 },
-  label: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 0.8 },
+  label: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.8 },
   boot: { position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "stretch" },
 });
 

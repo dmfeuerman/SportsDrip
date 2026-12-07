@@ -60,6 +60,6 @@ const styles = StyleSheet.create({
   body: { gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderRadius: 14, padding: 12 },
   icon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  label: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
-  sub: { fontSize: 12, fontFamily: "Inter_500Medium", marginTop: 2 },
+  label: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  sub: { fontSize: 13, fontFamily: "Inter_500Medium", marginTop: 2 },
 });

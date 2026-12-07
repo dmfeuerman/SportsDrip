@@ -111,6 +111,7 @@ export default function OnboardingScreen() {
   const [checking, setChecking] = useState(false);
   const [available, setAvailable] = useState<boolean | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -178,8 +179,14 @@ export default function OnboardingScreen() {
   const handleCreate = useCallback(async () => {
     setError(null);
     setSubmitting(true);
-    // The BRRRRR card on Home is next for this character: have it ready.
+    // Instant: straight on to the teams step; the profile is created behind it. The
+    // teams buttons only wait if the player is faster than the server.
     setTimeout(() => void prewarmLook(avatar), 0);
+    buzz.success();
+    setCheer((n) => n + 1);
+    startColdStage(avatar);
+    setCreating(true);
+    setStep("teams");
     try {
       if (!DEMO) {
         await api.createProfile({
@@ -198,15 +205,13 @@ export default function OnboardingScreen() {
       setPendingSignupMeta(null);
       const code = DEMO ? null : await takePendingInvite();
       trackEvent("onboarding_completed", { has_pending_invite: !!code });
-      buzz.success();
-      setCheer((n) => n + 1);
-      // Build the BRRRRR card's character now, invisibly, while they pick teams and invite friends.
-      startColdStage(avatar);
-      setStep("teams");
       if (code) void joinFromInvite(code);
     } catch (err) {
+      // Back to the character screen with the reason (e.g. the username was just taken).
+      setStep("appearance");
       setError(api.friendlyError(err));
     } finally {
+      setCreating(false);
       setSubmitting(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -415,11 +420,13 @@ export default function OnboardingScreen() {
             Pick up to five teams. We'll show them on your profile and can remind you before they play.
           </Text>
           <PrimaryButton
-            label={teamsSet ? "Teams saved — next" : "Pick my teams"}
-            onPress={() => (teamsSet ? setStep("crew") : setTeamsOpen(true))}
+            label={creating ? "Finishing setup…" : teamsSet ? "Teams saved — next" : "Pick my teams"}
+            loading={creating}
+            disabled={creating}
+            onPress={() => (creating ? undefined : teamsSet ? setStep("crew") : setTeamsOpen(true))}
             colors={colors}
           />
-          {!teamsSet ? <Button label="Skip for Now" variant="ghost" onPress={() => setStep("crew")} /> : null}
+          {!teamsSet ? <Button label="Skip for Now" variant="ghost" disabled={creating} onPress={() => setStep("crew")} /> : null}
           <FavoriteTeamsSheet
             visible={teamsOpen}
             initial={[]}
@@ -653,14 +660,14 @@ const s = StyleSheet.create({
   dot: { height: 8, borderRadius: 4 },
   body: { padding: 24, gap: 18, paddingBottom: 48 },
   title: { fontSize: 30, fontFamily: "Inter_900Black", letterSpacing: -1 },
-  sub: { fontSize: 14, fontFamily: "Inter_400Regular", marginTop: -10 },
+  sub: { fontSize: 14, fontFamily: "Inter_500Medium", marginTop: -10 },
   field: { gap: 8 },
-  fieldLabel: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 1.0 },
+  fieldLabel: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 1.0 },
   fieldBox: { paddingHorizontal: 14, paddingVertical: 12 },
   inputRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  at: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
-  input: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
-  hint: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: -10 },
+  at: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  input: { flex: 1, fontSize: 16, fontFamily: "Inter_500Medium" },
+  hint: { fontSize: 13, fontFamily: "Inter_500Medium", marginTop: -10 },
   primaryBtn: { paddingVertical: 15, borderRadius: 16, alignItems: "center", marginTop: 8 },
   primaryBtnText: { fontSize: 16, fontFamily: "Inter_700Bold" },
   welcome: { flexGrow: 1, justifyContent: "center", alignItems: "stretch", gap: 20 },
@@ -676,5 +683,5 @@ const s = StyleSheet.create({
   card: { padding: 18, gap: 14 },
   bulletRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   bulletIcon: { width: 32, height: 32, borderRadius: 10, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  bulletText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 19 },
+  bulletText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium", lineHeight: 19 },
 });

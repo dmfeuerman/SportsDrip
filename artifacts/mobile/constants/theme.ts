@@ -3,45 +3,45 @@ import { Platform } from "react-native";
 /**
  * The non-colour half of the design system.
  *
- * Screens currently hardcode `fontSize: 13, fontFamily: "Inter_600SemiBold"`
- * in forty separate StyleSheets, which is why the type sizes drift by a point
- * or two between tabs. These are the values to migrate to; nothing breaks
- * while a screen still has its own literals.
+ * Type scale: 12 / 13 / 14 / 16 / 18 / 20 / 22 / 24 (+ display sizes for big numbers).
+ * Weights: 500 (text), 700 (emphasis, labels), 900 (headlines and big numbers).
+ * Screens still hardcode literals; keep them on these steps.
  */
 
 /**
- * Modular scale, 1.2 ratio off a 15px body. Rounded to whole pixels.
+ * Modular scale, 1.2 ratio off a 16px body. Rounded to whole pixels.
  * Headlines and numbers use Inter ExtraBold / Black with tight tracking, the
  * dense, high-contrast type sportsbooks use so odds and balances read at a glance.
  */
 export const FONT = {
-  regular: "Inter_400Regular",
+  /** Three weights only: regular/medium → 500, semibold/bold/heavy → 700, black → 900. */
+  regular: "Inter_500Medium",
   medium: "Inter_500Medium",
-  semibold: "Inter_600SemiBold",
+  semibold: "Inter_700Bold",
   bold: "Inter_700Bold",
-  heavy: "Inter_800ExtraBold",
+  heavy: "Inter_700Bold",
   black: "Inter_900Black",
 } as const;
 
 export const type = {
   display: { fontSize: 32, lineHeight: 36, fontFamily: FONT.black, letterSpacing: -1 },
-  title: { fontSize: 24, lineHeight: 28, fontFamily: FONT.heavy, letterSpacing: -0.6 },
-  heading: { fontSize: 18, lineHeight: 23, fontFamily: FONT.heavy, letterSpacing: -0.3 },
-  body: { fontSize: 15, lineHeight: 21, fontFamily: "Inter_400Regular" },
-  bodyStrong: { fontSize: 15, lineHeight: 21, fontFamily: "Inter_600SemiBold" },
-  caption: { fontSize: 13, lineHeight: 18, fontFamily: "Inter_400Regular" },
-  captionStrong: { fontSize: 13, lineHeight: 18, fontFamily: "Inter_600SemiBold" },
-  micro: { fontSize: 11, lineHeight: 14, fontFamily: "Inter_500Medium" },
+  title: { fontSize: 24, lineHeight: 28, fontFamily: FONT.black, letterSpacing: -0.6 },
+  heading: { fontSize: 18, lineHeight: 23, fontFamily: FONT.black, letterSpacing: -0.3 },
+  body: { fontSize: 16, lineHeight: 22, fontFamily: FONT.medium },
+  bodyStrong: { fontSize: 16, lineHeight: 22, fontFamily: FONT.bold },
+  caption: { fontSize: 13, lineHeight: 18, fontFamily: FONT.medium },
+  captionStrong: { fontSize: 13, lineHeight: 18, fontFamily: FONT.bold },
+  micro: { fontSize: 12, lineHeight: 15, fontFamily: "Inter_500Medium" },
   /** Section kickers and column labels: small caps-style, wide tracking. */
-  overline: { fontSize: 10, lineHeight: 13, fontFamily: FONT.heavy, letterSpacing: 1 },
+  overline: { fontSize: 12, lineHeight: 15, fontFamily: FONT.bold, letterSpacing: 1 },
   /**
    * Scores, balances, odds, countdowns. Tabular figures stop a live score from
    * jittering horizontally every time a digit changes.
    */
   numeric: {
-    fontSize: 17,
-    lineHeight: 21,
-    fontFamily: FONT.heavy,
+    fontSize: 16,
+    lineHeight: 20,
+    fontFamily: FONT.black,
     fontVariant: ["tabular-nums"] as const,
   },
   numericLarge: {

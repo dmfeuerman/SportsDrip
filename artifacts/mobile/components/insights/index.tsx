@@ -190,7 +190,7 @@ export function Linescore({ game, insights }: { game: Game; insights: GameInsigh
                     {v ?? "–"}
                   </Text>
                 ))}
-                <Text style={[styles.lsCell, styles.lsTotal, { color: leading ? c.foreground : c.mutedForeground, fontFamily: "Inter_800ExtraBold" }]}>
+                <Text style={[styles.lsCell, styles.lsTotal, { color: leading ? c.foreground : c.mutedForeground, fontFamily: "Inter_700Bold" }]}>
                   {total(side)}
                 </Text>
               </View>
@@ -651,14 +651,14 @@ export function MatchupInsights({
 const styles = StyleSheet.create({
   block: { gap: 8 },
   blockHead: { flexDirection: "row", alignItems: "flex-end", gap: 10 },
-  blockTitle: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  blockTitle: { fontSize: 16, fontFamily: "Inter_700Bold" },
   blockBody: { paddingHorizontal: 14, paddingVertical: 4 },
-  caption: { fontSize: 11, fontFamily: "Inter_400Regular", marginTop: 1 },
-  link: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  caption: { fontSize: 12, fontFamily: "Inter_500Medium", marginTop: 1 },
+  link: { fontSize: 13, fontFamily: "Inter_700Bold" },
 
   formStrip: { flexDirection: "row", gap: 3 },
   formChip: { borderRadius: 5, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  formText: { fontFamily: "Inter_800ExtraBold" },
+  formText: { fontFamily: "Inter_700Bold" },
 
   splitHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   splitPct: { fontSize: 13, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
@@ -667,13 +667,13 @@ const styles = StyleSheet.create({
   skel: { borderRadius: 14, borderWidth: 1, padding: 14, gap: 10 },
   skelBar: { height: 10, borderRadius: 5 },
   note: { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderRadius: 12, padding: 12 },
-  noteText: { flex: 1, fontSize: 12, fontFamily: "Inter_500Medium", lineHeight: 17 },
+  noteText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium", lineHeight: 18 },
 
   lsRow: { flexDirection: "row", alignItems: "center", minHeight: 36, width: "100%" },
   lsTeam: { flex: 1, minWidth: 72, flexDirection: "row", alignItems: "center", gap: 6 },
   lsAbbr: { fontSize: 13, fontFamily: "Inter_700Bold" },
-  lsHead: { width: 34, textAlign: "center", fontSize: 11, fontFamily: "Inter_600SemiBold" },
-  lsCell: { width: 34, textAlign: "center", fontSize: 14, fontFamily: "Inter_600SemiBold", fontVariant: ["tabular-nums"] },
+  lsHead: { width: 34, textAlign: "center", fontSize: 12, fontFamily: "Inter_700Bold" },
+  lsCell: { width: 34, textAlign: "center", fontSize: 14, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
   lsTotal: { width: 42 },
 
   situation: { padding: 12, gap: 8 },
@@ -681,30 +681,30 @@ const styles = StyleSheet.create({
   sitStrong: { fontSize: 14, fontFamily: "Inter_700Bold", flexShrink: 1 },
   sitText: { fontSize: 13, fontFamily: "Inter_500Medium", lineHeight: 18 },
   tag: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
-  tagText: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 0.4 },
+  tagText: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.4 },
   diamond: { width: 28, height: 20 },
   base: { position: "absolute", width: 9, height: 9, borderWidth: 1.5, transform: [{ rotate: "45deg" }] },
 
   event: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10 },
   eventBar: { width: 3, alignSelf: "stretch", borderRadius: 2 },
-  eventMeta: { fontSize: 11, fontFamily: "Inter_600SemiBold", letterSpacing: 0.2 },
+  eventMeta: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.2 },
   eventText: { fontSize: 13, fontFamily: "Inter_500Medium", lineHeight: 18 },
-  eventScore: { fontSize: 15, fontFamily: "Inter_800ExtraBold", fontVariant: ["tabular-nums"] },
+  eventScore: { fontSize: 16, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
 
   formRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 10 },
   resultRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 5 },
-  rowStrong: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  rowDim: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  rowStrong: { fontSize: 13, fontFamily: "Inter_700Bold" },
+  rowDim: { fontSize: 13, fontFamily: "Inter_500Medium" },
   rowNum: { fontSize: 13, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
 
   tally: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, marginBottom: 4 },
   tallySide: { flexDirection: "row", alignItems: "center", gap: 8 },
-  tallyNum: { fontSize: 20, fontFamily: "Inter_800ExtraBold", fontVariant: ["tabular-nums"] },
+  tallyNum: { fontSize: 20, fontFamily: "Inter_900Black", fontVariant: ["tabular-nums"] },
 
   sideHead: { flexDirection: "row", alignItems: "center", gap: 6 },
-  sideHeadText: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 0.3 },
+  sideHeadText: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.3 },
   leader: { flexDirection: "row", alignItems: "center", gap: 10 },
-  initials: { fontSize: 11, fontFamily: "Inter_700Bold" },
+  initials: { fontSize: 12, fontFamily: "Inter_700Bold" },
 
   statHead: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
   statRow: { paddingVertical: 7, gap: 5 },

@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
   sheet: { borderTopLeftRadius: 20, borderTopRightRadius: 20, borderWidth: 1, padding: 20, paddingBottom: 36, gap: 10 },
   title: { fontSize: 18, fontWeight: "800" },
   sub: { fontSize: 13 },
-  name: { fontSize: 15, fontWeight: "600" },
+  name: { fontSize: 16, fontWeight: "600" },
   row: { flexDirection: "row", alignItems: "center", paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, gap: 10 },
   close: { position: "absolute", top: 12, right: 12 },
 });

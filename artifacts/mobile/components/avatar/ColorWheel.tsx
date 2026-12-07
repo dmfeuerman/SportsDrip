@@ -229,6 +229,6 @@ const styles = StyleSheet.create({
   bar: { height: 28, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, overflow: "visible", justifyContent: "center" },
   thumb: { position: "absolute", width: 24, height: 24, borderRadius: 12, borderWidth: 3, borderColor: "#FFFFFF" },
   hexRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  hexLabel: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 0.6 },
-  hexInput: { flex: 1, height: 42, borderRadius: 10, borderWidth: 1, paddingHorizontal: 12, fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  hexLabel: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.6 },
+  hexInput: { flex: 1, height: 42, borderRadius: 10, borderWidth: 1, paddingHorizontal: 12, fontSize: 16, fontFamily: "Inter_700Bold" },
 });

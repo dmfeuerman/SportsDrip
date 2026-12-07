@@ -121,7 +121,7 @@ export function CrewRow({ item, last }: { item: CrewItem; last?: boolean }) {
               }}
               style={[styles.chip, { backgroundColor: on ? c.leagueSoft : c.secondary, borderColor: on ? c.league : c.border }]}
             >
-              <Text style={{ fontSize: 12 }}>{e}</Text>
+              <Text style={{ fontSize: 13 }}>{e}</Text>
               {n > 0 ? <Text style={[styles.meta, { color: on ? c.league : c.mutedForeground }]}>{n}</Text> : null}
             </Pressable>
           );
@@ -176,8 +176,8 @@ const styles = StyleSheet.create({
   top: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
   topBtn: { borderWidth: 1, borderRadius: 12, padding: 10 },
   icon: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
-  text: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
-  meta: { fontSize: 11, fontFamily: "Inter_500Medium" },
+  text: { fontSize: 14, fontFamily: "Inter_700Bold" },
+  meta: { fontSize: 12, fontFamily: "Inter_500Medium" },
   actions: { flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 4 },
   chip: { flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, borderWidth: 1 },
   reply: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: 1 },

@@ -54,8 +54,8 @@ const styles = StyleSheet.create({
   chip: { flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 8, paddingRight: 14, paddingVertical: 6, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, maxWidth: 220 },
   crestSm: { marginRight: 4 },
   chipSm: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, borderWidth: StyleSheet.hairlineWidth },
-  abbr: { fontSize: 12, fontFamily: "Inter_800ExtraBold", letterSpacing: 0.3 },
-  abbrSm: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 0.3 },
+  abbr: { fontSize: 13, fontFamily: "Inter_700Bold", letterSpacing: 0.3 },
+  abbrSm: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.3 },
   name: { fontSize: 13, fontFamily: "Inter_700Bold", flexShrink: 1 },
-  more: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
+  more: { fontSize: 12, fontFamily: "Inter_700Bold" },
 });

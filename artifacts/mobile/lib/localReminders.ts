@@ -26,6 +26,8 @@ export interface ReminderInput {
   freeBetToday: boolean;
   /** Upcoming games of followed teams, when the player has team reminders on. */
   teamGames?: Array<{ gameId: string; abbr: string; label: string; startsAt: number }>;
+  /** Prize boxes whose timer is running: when each one unlocks. */
+  boxes?: Array<{ tier: string; label: string; readyAt: number }>;
 }
 
 export interface Reminder {
@@ -96,6 +98,23 @@ export function planReminders(i: ReminderInput): Reminder[] {
       title: `Day ${i.streak + 1} is still open`,
       body: `${i.name}, our ${i.streak}-day streak ends at midnight. One pick keeps it going.`,
       data: { url: "/" },
+    });
+  }
+
+  // Prize boxes: one reminder per box when its timer runs out (held to 8am if that's in quiet hours).
+  for (const b of i.boxes ?? []) {
+    if (b.readyAt <= i.now) continue;
+    let at = b.readyAt;
+    if (inQuietHours(at)) {
+      const morning = localAt(at, 0, QUIET_TO);
+      at = morning > at ? morning : localAt(at, 1, QUIET_TO);
+    }
+    out.push({
+      id: `${PREFIX}box_${b.tier}`,
+      at,
+      title: `Your ${b.label} is ready`,
+      body: `${i.name}, the timer's done. Come open it with me.`,
+      data: { url: "/?vault=boxes" },
     });
   }
 

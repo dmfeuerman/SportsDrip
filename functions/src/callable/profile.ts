@@ -10,6 +10,12 @@ import {
 } from "../lib/economy";
 import { DEFAULT_AVATAR } from "../lib/avatarRules";
 import { AvatarSchema } from "./avatar";
+
+const withoutTattoos = <T extends { tattoos?: unknown }>(a: T): Omit<T, "tattoos"> => {
+  const { tattoos: _drop, ...rest } = a;
+  void _drop;
+  return rest;
+};
 import { writeNotification } from "../lib/notify";
 import { simpleNotification } from "../lib/notifyModel";
 import { normalizeReferralCode, REFERRAL } from "../lib/progression";
@@ -109,7 +115,8 @@ export const createProfile = onCall({ region: "us-central1" }, async (req) => {
       username: input.username,
       displayName: input.displayName,
       balance: openingBalance,
-      avatar: input.avatar ?? DEFAULT_AVATAR,
+      // Tattoos are bought (callable/tattoos.ts): a new profile starts without any.
+      avatar: input.avatar ? withoutTattoos(input.avatar) : DEFAULT_AVATAR,
       xp: 0,
       level: 1,
       ...(myCode ? { referralCode: myCode } : {}),
@@ -217,8 +224,11 @@ export const updateAvatar = onCall({ region: "us-central1" }, async (req) => {
   const uid = requireAuth(req.auth);
   const parsed = AvatarSchema.safeParse(req.data?.avatar);
   if (!parsed.success) throw new HttpsError("invalid-argument", parsed.error.issues[0]?.message ?? "Invalid appearance.");
-  const avatar = parsed.data;
-  await db.collection("users").doc(uid).update({
+  // Appearance only: tattoos stay as saved (they're bought, and changed through saveAppearance).
+  const userRef = db.collection("users").doc(uid);
+  const current = (await userRef.get()).get("avatar") as { tattoos?: unknown } | undefined;
+  const avatar = { ...withoutTattoos(parsed.data), ...(current?.tattoos ? { tattoos: current.tattoos } : {}) };
+  await userRef.update({
     avatar,
     updatedAt: FieldValue.serverTimestamp(),
   });

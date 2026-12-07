@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   move: { width: "31.5%", alignItems: "center", gap: 6, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 6 },
   icon: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  moveName: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  moveName: { fontSize: 13, fontFamily: "Inter_700Bold" },
   more: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "center", paddingVertical: 4 },
-  moreText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  moreText: { fontSize: 13, fontFamily: "Inter_700Bold" },
 });
