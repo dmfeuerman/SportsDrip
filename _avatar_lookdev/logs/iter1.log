@@ -1,0 +1,15 @@
+  body: 7498 tris, 4.9s
+  head oval/button: 3499 tris, 1.2s
+  head round/button: 3499 tris, 1.3s
+  head square/button: 3499 tris, 1.2s
+  head heart/button: 3499 tris, 1.2s
+  head oval/straight: 3499 tris, 1.2s
+  head round/straight: 3499 tris, 1.2s
+  head square/straight: 3499 tris, 1.2s
+  head heart/straight: 3499 tris, 1.3s
+  head oval/broad: 3499 tris, 1.2s
+  head round/broad: 3497 tris, 1.2s
+  head square/broad: 3497 tris, 1.2s
+  head heart/broad: 3497 tris, 1.2s
+prune: Removed types... Skin (29), Accessor (478)
+sd_base_v3.glb                2832 KB   56271 tris

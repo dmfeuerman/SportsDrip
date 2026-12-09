@@ -11,7 +11,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "accessory",
     hairMode: null,
     excludes: [],
-    bytes: 106896,
+    bytes: 107632,
   },
   "acc_chain": {
     module: require("@/assets/avatar/acc_chain.glb"),
@@ -20,7 +20,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "accessory",
     hairMode: null,
     excludes: [],
-    bytes: 115512,
+    bytes: 116188,
   },
   "acc_chain_ball": {
     module: require("@/assets/avatar/acc_chain_ball.glb"),
@@ -29,7 +29,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "accessory",
     hairMode: null,
     excludes: [],
-    bytes: 129140,
+    bytes: 130480,
   },
   "acc_chain_bolt": {
     module: require("@/assets/avatar/acc_chain_bolt.glb"),
@@ -38,7 +38,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "accessory",
     hairMode: null,
     excludes: [],
-    bytes: 112668,
+    bytes: 113420,
   },
   "acc_chain_chip": {
     module: require("@/assets/avatar/acc_chain_chip.glb"),
@@ -47,7 +47,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "accessory",
     hairMode: null,
     excludes: [],
-    bytes: 124708,
+    bytes: 123900,
   },
   "acc_chain_clover": {
     module: require("@/assets/avatar/acc_chain_clover.glb"),
@@ -56,7 +56,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "accessory",
     hairMode: null,
     excludes: [],
-    bytes: 115916,
+    bytes: 116948,
   },
   "acc_chain_crown": {
     module: require("@/assets/avatar/acc_chain_crown.glb"),
@@ -65,7 +65,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "accessory",
     hairMode: null,
     excludes: [],
-    bytes: 119368,
+    bytes: 117544,
   },
   "acc_chain_cuban": {
     module: require("@/assets/avatar/acc_chain_cuban.glb"),
@@ -74,7 +74,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "accessory",
     hairMode: null,
     excludes: [],
-    bytes: 59740,
+    bytes: 59204,
   },
   "acc_chain_diamond": {
     module: require("@/assets/avatar/acc_chain_diamond.glb"),
@@ -83,7 +83,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "accessory",
     hairMode: null,
     excludes: [],
-    bytes: 115472,
+    bytes: 114844,
   },
   "acc_chain_dice": {
     module: require("@/assets/avatar/acc_chain_dice.glb"),
@@ -92,7 +92,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "accessory",
     hairMode: null,
     excludes: [],
-    bytes: 101108,
+    bytes: 102020,
   },
   "acc_chain_dogtag": {
     module: require("@/assets/avatar/acc_chain_dogtag.glb"),
@@ -101,7 +101,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "accessory",
     hairMode: null,
     excludes: [],
-    bytes: 115848,
+    bytes: 116372,
   },
   "acc_chain_football": {
     module: require("@/assets/avatar/acc_chain_football.glb"),
@@ -110,7 +110,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "accessory",
     hairMode: null,
     excludes: [],
-    bytes: 126620,
+    bytes: 126412,
   },
   "acc_chain_heart": {
     module: require("@/assets/avatar/acc_chain_heart.glb"),
@@ -119,7 +119,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "accessory",
     hairMode: null,
     excludes: [],
-    bytes: 105964,
+    bytes: 104488,
   },
   "acc_chain_horseshoe": {
     module: require("@/assets/avatar/acc_chain_horseshoe.glb"),
@@ -128,7 +128,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "accessory",
     hairMode: null,
     excludes: [],
-    bytes: 130928,
+    bytes: 131728,
   },
   "acc_chain_number": {
     module: require("@/assets/avatar/acc_chain_number.glb"),
@@ -137,7 +137,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "accessory",
     hairMode: null,
     excludes: [],
-    bytes: 114276,
+    bytes: 114236,
   },
   "acc_chain_rope": {
     module: require("@/assets/avatar/acc_chain_rope.glb"),
@@ -146,7 +146,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "accessory",
     hairMode: null,
     excludes: [],
-    bytes: 71500,
+    bytes: 71044,
   },
   "acc_chain_star": {
     module: require("@/assets/avatar/acc_chain_star.glb"),
@@ -155,7 +155,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "accessory",
     hairMode: null,
     excludes: [],
-    bytes: 111792,
+    bytes: 115068,
   },
   "acc_chain_tennis": {
     module: require("@/assets/avatar/acc_chain_tennis.glb"),
@@ -164,7 +164,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "accessory",
     hairMode: null,
     excludes: [],
-    bytes: 80472,
+    bytes: 79660,
   },
   "acc_chain_trophy": {
     module: require("@/assets/avatar/acc_chain_trophy.glb"),
@@ -173,7 +173,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "accessory",
     hairMode: null,
     excludes: [],
-    bytes: 133828,
+    bytes: 134128,
   },
   "acc_headphones": {
     module: require("@/assets/avatar/acc_headphones.glb"),
@@ -182,7 +182,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "accessory",
     hairMode: "banded",
     excludes: ["hat"],
-    bytes: 76256,
+    bytes: 76248,
   },
   "acc_watch": {
     module: require("@/assets/avatar/acc_watch.glb"),
@@ -191,7 +191,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "accessory",
     hairMode: null,
     excludes: [],
-    bytes: 107876,
+    bytes: 109176,
   },
   "acc_watch_chrono": {
     module: require("@/assets/avatar/acc_watch_chrono.glb"),
@@ -200,7 +200,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "accessory",
     hairMode: null,
     excludes: [],
-    bytes: 135256,
+    bytes: 134488,
   },
   "acc_watch_digital": {
     module: require("@/assets/avatar/acc_watch_digital.glb"),
@@ -209,7 +209,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "accessory",
     hairMode: null,
     excludes: [],
-    bytes: 116048,
+    bytes: 116808,
   },
   "acc_watch_diver": {
     module: require("@/assets/avatar/acc_watch_diver.glb"),
@@ -218,7 +218,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "accessory",
     hairMode: null,
     excludes: [],
-    bytes: 140260,
+    bytes: 143236,
   },
   "acc_watch_dress": {
     module: require("@/assets/avatar/acc_watch_dress.glb"),
@@ -227,7 +227,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "accessory",
     hairMode: null,
     excludes: [],
-    bytes: 110852,
+    bytes: 109696,
   },
   "acc_watch_rugged": {
     module: require("@/assets/avatar/acc_watch_rugged.glb"),
@@ -236,25 +236,25 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "accessory",
     hairMode: null,
     excludes: [],
-    bytes: 107880,
+    bytes: 109816,
   },
   "beard_beard": {
     module: require("@/assets/avatar/beard_beard.glb"),
     kind: "facialHair",
     version: 3,
-    bytes: 537824,
+    bytes: 594212,
   },
   "beard_goatee": {
     module: require("@/assets/avatar/beard_goatee.glb"),
     kind: "facialHair",
     version: 3,
-    bytes: 393848,
+    bytes: 456720,
   },
   "beard_stubble": {
     module: require("@/assets/avatar/beard_stubble.glb"),
     kind: "facialHair",
     version: 3,
-    bytes: 75080,
+    bytes: 74312,
   },
   "bottom_joggers": {
     module: require("@/assets/avatar/bottom_joggers.glb"),
@@ -263,7 +263,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "bottom",
     hairMode: null,
     excludes: [],
-    bytes: 341848,
+    bytes: 336072,
   },
   "bottom_pants": {
     module: require("@/assets/avatar/bottom_pants.glb"),
@@ -272,7 +272,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "bottom",
     hairMode: null,
     excludes: [],
-    bytes: 338452,
+    bytes: 328292,
   },
   "bottom_shorts": {
     module: require("@/assets/avatar/bottom_shorts.glb"),
@@ -281,7 +281,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "bottom",
     hairMode: null,
     excludes: [],
-    bytes: 454044,
+    bytes: 441536,
   },
   "eyewear_aviator": {
     module: require("@/assets/avatar/eyewear_aviator.glb"),
@@ -290,7 +290,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "eyewear",
     hairMode: null,
     excludes: [],
-    bytes: 56284,
+    bytes: 57356,
   },
   "eyewear_cateye": {
     module: require("@/assets/avatar/eyewear_cateye.glb"),
@@ -299,7 +299,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "eyewear",
     hairMode: null,
     excludes: [],
-    bytes: 64920,
+    bytes: 65616,
   },
   "eyewear_round": {
     module: require("@/assets/avatar/eyewear_round.glb"),
@@ -308,7 +308,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "eyewear",
     hairMode: null,
     excludes: [],
-    bytes: 56456,
+    bytes: 58232,
   },
   "eyewear_shades": {
     module: require("@/assets/avatar/eyewear_shades.glb"),
@@ -317,7 +317,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "eyewear",
     hairMode: null,
     excludes: [],
-    bytes: 49272,
+    bytes: 49980,
   },
   "eyewear_shield": {
     module: require("@/assets/avatar/eyewear_shield.glb"),
@@ -326,7 +326,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "eyewear",
     hairMode: null,
     excludes: [],
-    bytes: 48236,
+    bytes: 47884,
   },
   "eyewear_wayfarer": {
     module: require("@/assets/avatar/eyewear_wayfarer.glb"),
@@ -335,55 +335,55 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "eyewear",
     hairMode: null,
     excludes: [],
-    bytes: 61964,
+    bytes: 61428,
   },
   "hair_afro": {
     module: require("@/assets/avatar/hair_afro.glb"),
     kind: "hair",
     version: 3,
-    bytes: 1002892,
+    bytes: 1045900,
   },
   "hair_braids": {
     module: require("@/assets/avatar/hair_braids.glb"),
     kind: "hair",
     version: 3,
-    bytes: 801040,
+    bytes: 855988,
   },
   "hair_buzz": {
     module: require("@/assets/avatar/hair_buzz.glb"),
     kind: "hair",
     version: 3,
-    bytes: 665988,
+    bytes: 708936,
   },
   "hair_curls": {
     module: require("@/assets/avatar/hair_curls.glb"),
     kind: "hair",
     version: 3,
-    bytes: 1074496,
+    bytes: 1121516,
   },
   "hair_fade": {
     module: require("@/assets/avatar/hair_fade.glb"),
     kind: "hair",
     version: 3,
-    bytes: 686700,
+    bytes: 800256,
   },
   "hair_long": {
     module: require("@/assets/avatar/hair_long.glb"),
     kind: "hair",
     version: 3,
-    bytes: 808688,
+    bytes: 873816,
   },
   "hair_ponytail": {
     module: require("@/assets/avatar/hair_ponytail.glb"),
     kind: "hair",
     version: 3,
-    bytes: 804624,
+    bytes: 880892,
   },
   "hair_short_crop": {
     module: require("@/assets/avatar/hair_short_crop.glb"),
     kind: "hair",
     version: 3,
-    bytes: 747232,
+    bytes: 870784,
   },
   "hat_beanie": {
     module: require("@/assets/avatar/hat_beanie.glb"),
@@ -392,7 +392,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "hat",
     hairMode: "covered",
     excludes: [],
-    bytes: 143724,
+    bytes: 147228,
   },
   "hat_bucket": {
     module: require("@/assets/avatar/hat_bucket.glb"),
@@ -401,7 +401,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "hat",
     hairMode: "covered",
     excludes: [],
-    bytes: 109788,
+    bytes: 108992,
   },
   "hat_cap": {
     module: require("@/assets/avatar/hat_cap.glb"),
@@ -410,7 +410,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "hat",
     hairMode: "capped",
     excludes: [],
-    bytes: 120484,
+    bytes: 121284,
   },
   "hat_crown": {
     module: require("@/assets/avatar/hat_crown.glb"),
@@ -428,7 +428,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "hat",
     hairMode: "banded",
     excludes: [],
-    bytes: 163880,
+    bytes: 160616,
   },
   "hat_helmet": {
     module: require("@/assets/avatar/hat_helmet.glb"),
@@ -437,7 +437,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "hat",
     hairMode: "helmet",
     excludes: [],
-    bytes: 102784,
+    bytes: 103352,
   },
   "outerwear_bomber": {
     module: require("@/assets/avatar/outerwear_bomber.glb"),
@@ -446,7 +446,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "outerwear",
     hairMode: null,
     excludes: [],
-    bytes: 399508,
+    bytes: 405032,
   },
   "outerwear_bomber_open": {
     module: require("@/assets/avatar/outerwear_bomber_open.glb"),
@@ -455,7 +455,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "outerwear",
     hairMode: null,
     excludes: [],
-    bytes: 408332,
+    bytes: 401948,
   },
   "outerwear_puffer": {
     module: require("@/assets/avatar/outerwear_puffer.glb"),
@@ -464,7 +464,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "outerwear",
     hairMode: null,
     excludes: [],
-    bytes: 423044,
+    bytes: 391540,
   },
   "outerwear_puffer_open": {
     module: require("@/assets/avatar/outerwear_puffer_open.glb"),
@@ -473,7 +473,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "outerwear",
     hairMode: null,
     excludes: [],
-    bytes: 419768,
+    bytes: 389428,
   },
   "outerwear_varsity": {
     module: require("@/assets/avatar/outerwear_varsity.glb"),
@@ -482,7 +482,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "outerwear",
     hairMode: null,
     excludes: [],
-    bytes: 398788,
+    bytes: 387872,
   },
   "outerwear_varsity_open": {
     module: require("@/assets/avatar/outerwear_varsity_open.glb"),
@@ -491,13 +491,13 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "outerwear",
     hairMode: null,
     excludes: [],
-    bytes: 409640,
+    bytes: 396788,
   },
   "sd_base_v3": {
     module: require("@/assets/avatar/sd_base_v3.glb"),
     kind: "base",
     version: 3,
-    bytes: 3509944,
+    bytes: 3567532,
   },
   "shoes_hightop": {
     module: require("@/assets/avatar/shoes_hightop.glb"),
@@ -506,7 +506,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "shoes",
     hairMode: null,
     excludes: [],
-    bytes: 242280,
+    bytes: 249332,
   },
   "shoes_sneaker": {
     module: require("@/assets/avatar/shoes_sneaker.glb"),
@@ -515,7 +515,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "shoes",
     hairMode: null,
     excludes: [],
-    bytes: 220892,
+    bytes: 219900,
   },
   "top_hoodie": {
     module: require("@/assets/avatar/top_hoodie.glb"),
@@ -524,7 +524,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "top",
     hairMode: null,
     excludes: [],
-    bytes: 336016,
+    bytes: 326872,
   },
   "top_jersey": {
     module: require("@/assets/avatar/top_jersey.glb"),
@@ -533,7 +533,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "top",
     hairMode: null,
     excludes: [],
-    bytes: 544532,
+    bytes: 502624,
   },
   "top_longsleeve": {
     module: require("@/assets/avatar/top_longsleeve.glb"),
@@ -542,7 +542,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "top",
     hairMode: null,
     excludes: [],
-    bytes: 323948,
+    bytes: 305336,
   },
   "top_tee": {
     module: require("@/assets/avatar/top_tee.glb"),
@@ -551,6 +551,6 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "top",
     hairMode: null,
     excludes: [],
-    bytes: 336688,
+    bytes: 322188,
   },
 };

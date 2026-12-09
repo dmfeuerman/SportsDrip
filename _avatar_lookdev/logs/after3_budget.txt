@@ -1,0 +1,1 @@
+18137 triangles (budget 30000) {"Underwear":1521,"body":7207,"head":5812,"hair":3597}

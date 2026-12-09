@@ -1,0 +1,166 @@
+ok   acc_bracelet [masc]              0 skin verts over cloth / 14 covered (0.00%) 
+ok   acc_chain [masc]                 0 skin verts over cloth / 22 covered (0.00%) 
+ok   acc_chain_ball [masc]            0 skin verts over cloth / 22 covered (0.00%) 
+ok   acc_chain_bolt [masc]            0 skin verts over cloth / 20 covered (0.00%) 
+ok   acc_chain_chip [masc]            0 skin verts over cloth / 22 covered (0.00%) 
+ok   acc_chain_clover [masc]          0 skin verts over cloth / 20 covered (0.00%) 
+ok   acc_chain_crown [masc]           0 skin verts over cloth / 22 covered (0.00%) 
+ok   acc_chain_cuban [masc]           0 skin verts over cloth / 66 covered (0.00%) 
+ok   acc_chain_diamond [masc]         0 skin verts over cloth / 20 covered (0.00%) 
+ok   acc_chain_dice [masc]            0 skin verts over cloth / 20 covered (0.00%) 
+ok   acc_chain_dogtag [masc]          0 skin verts over cloth / 20 covered (0.00%) 
+ok   acc_chain_football [masc]        0 skin verts over cloth / 24 covered (0.00%) 
+ok   acc_chain_heart [masc]           0 skin verts over cloth / 20 covered (0.00%) 
+ok   acc_chain_horseshoe [masc]       0 skin verts over cloth / 24 covered (0.00%) 
+ok   acc_chain_number [masc]          0 skin verts over cloth / 20 covered (0.00%) 
+ok   acc_chain_rope [masc]            0 skin verts over cloth / 20 covered (0.00%) 
+ok   acc_chain_star [masc]            0 skin verts over cloth / 20 covered (0.00%) 
+ok   acc_chain_tennis [masc]          0 skin verts over cloth / 20 covered (0.00%) 
+ok   acc_chain_trophy [masc]          0 skin verts over cloth / 20 covered (0.00%) 
+ok   acc_headphones [masc]            0 skin verts over cloth / 448 covered (0.00%) 
+ok   acc_watch [masc]                 0 skin verts over cloth / 17 covered (0.00%) 
+ok   acc_watch_chrono [masc]          0 skin verts over cloth / 15 covered (0.00%) 
+ok   acc_watch_digital [masc]         0 skin verts over cloth / 19 covered (0.00%) 
+ok   acc_watch_diver [masc]           0 skin verts over cloth / 16 covered (0.00%) 
+ok   acc_watch_dress [masc]           0 skin verts over cloth / 12 covered (0.00%) 
+ok   acc_watch_rugged [masc]          0 skin verts over cloth / 23 covered (0.00%) 
+ok   bottom_joggers [masc]            0 skin verts over cloth / 2474 covered (0.00%)  hides 3
+ok   bottom_joggers [fem]             4 skin verts over cloth / 2479 covered (0.16%) [[-0.168,0.891,-0.043],[-0.168,0.891,-0.043],[-0.167,0.901,-0.057],[0.166,0.914,0.043]]
+ok   bottom_pants [masc]              0 skin verts over cloth / 2508 covered (0.00%)  hides 3
+ok   bottom_pants [fem]               1 skin verts over cloth / 2546 covered (0.04%) [[-0.178,0.906,-0.016]]
+ok   bottom_shorts [masc]             0 skin verts over cloth / 1833 covered (0.00%)  hides 2
+ok   bottom_shorts [fem]              0 skin verts over cloth / 1765 covered (0.00%) 
+ok   eyewear_aviator [masc]           0 skin verts over cloth / 96 covered (0.00%) 
+ok   eyewear_cateye [masc]            0 skin verts over cloth / 99 covered (0.00%) 
+ok   eyewear_round [masc]             0 skin verts over cloth / 81 covered (0.00%) 
+ok   eyewear_shades [masc]            0 skin verts over cloth / 107 covered (0.00%) 
+ok   eyewear_shield [masc]            0 skin verts over cloth / 106 covered (0.00%) 
+ok   eyewear_wayfarer [masc]          0 skin verts over cloth / 120 covered (0.00%) 
+ok   hat_beanie [masc]                0 skin verts over cloth / 463 covered (0.00%) 
+ok   hat_bucket [masc]                0 skin verts over cloth / 763 covered (0.00%) 
+ok   hat_cap [masc]                   0 skin verts over cloth / 518 covered (0.00%) 
+ok   hat_crown [masc]                 0 skin verts over cloth / 75 covered (0.00%) 
+ok   hat_headband [masc]              0 skin verts over cloth / 386 covered (0.00%) 
+ok   hat_helmet [masc]                0 skin verts over cloth / 920 covered (0.00%) 
+ok   outerwear_bomber [masc]          0 skin verts over cloth / 2821 covered (0.00%)  hides 4
+ok   outerwear_bomber [fem]           0 skin verts over cloth / 2858 covered (0.00%) 
+ok   outerwear_bomber_open [masc]     0 skin verts over cloth / 2715 covered (0.00%) 
+ok   outerwear_bomber_open [fem]      0 skin verts over cloth / 2754 covered (0.00%) 
+ok   outerwear_puffer [masc]          0 skin verts over cloth / 3249 covered (0.00%)  hides 5
+ok   outerwear_puffer [fem]           0 skin verts over cloth / 3457 covered (0.00%) 
+ok   outerwear_puffer_open [masc]     0 skin verts over cloth / 3057 covered (0.00%)  hides 1
+ok   outerwear_puffer_open [fem]      0 skin verts over cloth / 3250 covered (0.00%) 
+ok   outerwear_varsity [masc]         0 skin verts over cloth / 2781 covered (0.00%)  hides 4
+ok   outerwear_varsity [fem]          0 skin verts over cloth / 2845 covered (0.00%) 
+ok   outerwear_varsity_open [masc]    0 skin verts over cloth / 2679 covered (0.00%)  hides 1
+ok   outerwear_varsity_open [fem]     0 skin verts over cloth / 2742 covered (0.00%) 
+ok   shoes_hightop [masc]             0 skin verts over cloth / 835 covered (0.00%)  hides 1
+ok   shoes_hightop [fem]              0 skin verts over cloth / 835 covered (0.00%) 
+ok   shoes_sneaker [masc]             0 skin verts over cloth / 713 covered (0.00%) 
+ok   shoes_sneaker [fem]              0 skin verts over cloth / 718 covered (0.00%) 
+ok   top_hoodie [masc]                0 skin verts over cloth / 3302 covered (0.00%)  hides 5
+ok   top_hoodie [fem]                 0 skin verts over cloth / 3360 covered (0.00%) 
+ok   top_jersey [masc]                0 skin verts over cloth / 1861 covered (0.00%) 
+ok   top_jersey [fem]                 0 skin verts over cloth / 1888 covered (0.00%) 
+ok   top_longsleeve [masc]            0 skin verts over cloth / 2766 covered (0.00%)  hides 5
+ok   top_longsleeve [fem]             0 skin verts over cloth / 2798 covered (0.00%) 
+ok   top_tee [masc]                   0 skin verts over cloth / 2359 covered (0.00%)  hides 4
+ok   top_tee [fem]                    0 skin verts over cloth / 2360 covered (0.00%) 
+
+── Layered fit check (top_* under outerwear_*) ──
+ok   top_hoodie + outerwear_bomber [masc]                  5 top verts over outer / 1232 covered (0.41%) [[0.118,1.442,-0.079],[-0.101,1.427,-0.074],[0.118,1.442,-0.079],[-0.101,1.427,-0.074],[-0.101,1.427,-0.074]]
+ok   top_hoodie + outerwear_bomber [fem]                   4 top verts over outer / 1227 covered (0.33%) [[-0.031,1.326,0.14],[-0.14,1.254,0.066],[-0.14,1.254,0.066],[0.074,1.277,0.147]]
+ok   top_hoodie + outerwear_bomber [fem+slim]              5 top verts over outer / 1219 covered (0.41%) [[-0.03,1.326,0.132],[-0.133,1.255,0.06],[-0.133,1.255,0.06],[0.071,1.278,0.139],[0.055,1.405,-0.076]]
+ok   top_hoodie + outerwear_bomber [fem+broad]             9 top verts over outer / 1204 covered (0.75%) [[-0.031,1.326,0.148],[-0.147,1.254,0.073],[-0.147,1.254,0.073],[0.076,1.275,0.155],[0.119,1.44,-0.076],[-0.102,1.425,-0.071]]
+ok   top_hoodie + outerwear_bomber_open [masc]             5 top verts over outer / 835 covered (0.60%) [[0.118,1.442,-0.079],[-0.101,1.427,-0.074],[0.118,1.442,-0.079],[-0.101,1.427,-0.074],[-0.101,1.427,-0.074]]
+ok   top_hoodie + outerwear_bomber_open [fem]              6 top verts over outer / 798 covered (0.75%) [[0.246,1.429,-0.028],[0.128,1.21,0.036],[-0.14,1.254,0.066],[0.136,1.239,0.056],[-0.14,1.254,0.066],[0.074,1.277,0.147]]
+ok   top_hoodie + outerwear_bomber_open [fem+slim]         7 top verts over outer / 791 covered (0.88%) [[0.24,1.426,-0.026],[0.118,1.21,0.032],[-0.133,1.255,0.06],[0.127,1.239,0.05],[-0.133,1.255,0.06],[0.071,1.278,0.139]]
+ok   top_hoodie + outerwear_bomber_open [fem+broad]        7 top verts over outer / 789 covered (0.89%) [[0.251,1.432,-0.03],[0.076,1.275,0.155],[0.119,1.44,-0.076],[-0.102,1.425,-0.071],[0.119,1.44,-0.076],[-0.102,1.425,-0.071]]
+ok   top_hoodie + outerwear_puffer [masc]                  5 top verts over outer / 1222 covered (0.41%) [[0.118,1.442,-0.079],[-0.101,1.427,-0.074],[0.118,1.442,-0.079],[-0.101,1.427,-0.074],[-0.101,1.427,-0.074]]
+ok   top_hoodie + outerwear_puffer [fem]                   2 top verts over outer / 1231 covered (0.16%) [[0.121,1.438,-0.07],[0.121,1.438,-0.07]]
+ok   top_hoodie + outerwear_puffer [fem+slim]              0 top verts over outer / 1225 covered (0.00%) 
+ok   top_hoodie + outerwear_puffer [fem+broad]             5 top verts over outer / 1211 covered (0.41%) [[0.119,1.44,-0.076],[-0.102,1.425,-0.071],[0.119,1.44,-0.076],[-0.102,1.425,-0.071],[-0.102,1.425,-0.071]]
+ok   top_hoodie + outerwear_puffer_open [masc]             5 top verts over outer / 827 covered (0.60%) [[0.118,1.442,-0.079],[-0.101,1.427,-0.074],[0.118,1.442,-0.079],[-0.101,1.427,-0.074],[-0.101,1.427,-0.074]]
+ok   top_hoodie + outerwear_puffer_open [fem]              2 top verts over outer / 798 covered (0.25%) [[0.121,1.438,-0.07],[0.121,1.438,-0.07]]
+ok   top_hoodie + outerwear_puffer_open [fem+slim]         0 top verts over outer / 794 covered (0.00%) 
+ok   top_hoodie + outerwear_puffer_open [fem+broad]        6 top verts over outer / 789 covered (0.76%) [[0.119,1.44,-0.076],[-0.102,1.425,-0.071],[0.119,1.44,-0.076],[-0.102,1.425,-0.071],[-0.102,1.425,-0.071],[-0.317,0.956,-0.025]]
+ok   top_hoodie + outerwear_varsity [masc]                 3 top verts over outer / 1235 covered (0.24%) [[-0.101,1.427,-0.074],[-0.101,1.427,-0.074],[-0.101,1.427,-0.074]]
+ok   top_hoodie + outerwear_varsity [fem]                  4 top verts over outer / 1231 covered (0.32%) [[-0.031,1.326,0.14],[0.136,1.239,0.056],[-0.123,1.27,0.114],[-0.083,1.332,0.136]]
+ok   top_hoodie + outerwear_varsity [fem+slim]             5 top verts over outer / 1228 covered (0.41%) [[-0.03,1.326,0.132],[0.127,1.239,0.05],[-0.118,1.272,0.106],[-0.08,1.332,0.127],[0.055,1.405,-0.076]]
+ok   top_hoodie + outerwear_varsity [fem+broad]            6 top verts over outer / 1208 covered (0.50%) [[-0.031,1.326,0.148],[-0.127,1.266,0.122],[-0.085,1.332,0.145],[-0.102,1.425,-0.071],[-0.102,1.425,-0.071],[-0.102,1.425,-0.071]]
+ok   top_hoodie + outerwear_varsity_open [masc]            3 top verts over outer / 842 covered (0.36%) [[-0.101,1.427,-0.074],[-0.101,1.427,-0.074],[-0.101,1.427,-0.074]]
+ok   top_hoodie + outerwear_varsity_open [fem]             3 top verts over outer / 799 covered (0.38%) [[-0.14,1.254,0.066],[-0.123,1.27,0.114],[-0.14,1.254,0.066]]
+ok   top_hoodie + outerwear_varsity_open [fem+slim]        4 top verts over outer / 792 covered (0.51%) [[-0.133,1.255,0.06],[-0.118,1.272,0.106],[-0.133,1.255,0.06],[0.055,1.405,-0.076]]
+ok   top_hoodie + outerwear_varsity_open [fem+broad]       7 top verts over outer / 787 covered (0.89%) [[-0.147,1.254,0.073],[-0.127,1.266,0.122],[-0.147,1.254,0.073],[-0.085,1.332,0.145],[-0.102,1.425,-0.071],[-0.102,1.425,-0.071]]
+ok   top_jersey + outerwear_bomber [masc]                  0 top verts over outer / 2018 covered (0.00%) 
+ok   top_jersey + outerwear_bomber [fem]                   0 top verts over outer / 1979 covered (0.00%) 
+ok   top_jersey + outerwear_bomber [fem+slim]              0 top verts over outer / 1982 covered (0.00%) 
+ok   top_jersey + outerwear_bomber [fem+broad]             0 top verts over outer / 1944 covered (0.00%) 
+ok   top_jersey + outerwear_bomber_open [masc]             0 top verts over outer / 1842 covered (0.00%) 
+ok   top_jersey + outerwear_bomber_open [fem]              1 top verts over outer / 1805 covered (0.06%) [[0.142,1.309,0.07]]
+ok   top_jersey + outerwear_bomber_open [fem+slim]         0 top verts over outer / 1803 covered (0.00%) 
+ok   top_jersey + outerwear_bomber_open [fem+broad]        1 top verts over outer / 1776 covered (0.06%) [[0.151,1.307,0.078]]
+ok   top_jersey + outerwear_puffer [masc]                  0 top verts over outer / 1999 covered (0.00%) 
+ok   top_jersey + outerwear_puffer [fem]                   0 top verts over outer / 1985 covered (0.00%) 
+ok   top_jersey + outerwear_puffer [fem+slim]              0 top verts over outer / 1991 covered (0.00%) 
+ok   top_jersey + outerwear_puffer [fem+broad]             0 top verts over outer / 1950 covered (0.00%) 
+ok   top_jersey + outerwear_puffer_open [masc]             0 top verts over outer / 1835 covered (0.00%) 
+ok   top_jersey + outerwear_puffer_open [fem]              0 top verts over outer / 1796 covered (0.00%) 
+ok   top_jersey + outerwear_puffer_open [fem+slim]         0 top verts over outer / 1800 covered (0.00%) 
+ok   top_jersey + outerwear_puffer_open [fem+broad]        0 top verts over outer / 1769 covered (0.00%) 
+ok   top_jersey + outerwear_varsity [masc]                 0 top verts over outer / 2008 covered (0.00%) 
+ok   top_jersey + outerwear_varsity [fem]                  0 top verts over outer / 1997 covered (0.00%) 
+ok   top_jersey + outerwear_varsity [fem+slim]             0 top verts over outer / 2004 covered (0.00%) 
+ok   top_jersey + outerwear_varsity [fem+broad]            0 top verts over outer / 1964 covered (0.00%) 
+ok   top_jersey + outerwear_varsity_open [masc]            0 top verts over outer / 1845 covered (0.00%) 
+ok   top_jersey + outerwear_varsity_open [fem]             2 top verts over outer / 1807 covered (0.11%) [[-0.14,1.308,0.066],[-0.14,1.308,0.066]]
+ok   top_jersey + outerwear_varsity_open [fem+slim]        0 top verts over outer / 1816 covered (0.00%) 
+ok   top_jersey + outerwear_varsity_open [fem+broad]       2 top verts over outer / 1788 covered (0.11%) [[-0.15,1.306,0.074],[-0.15,1.306,0.074]]
+ok   top_longsleeve + outerwear_bomber [masc]              0 top verts over outer / 1529 covered (0.00%) 
+ok   top_longsleeve + outerwear_bomber [fem]               0 top verts over outer / 1386 covered (0.00%) 
+ok   top_longsleeve + outerwear_bomber [fem+slim]          0 top verts over outer / 1440 covered (0.00%) 
+ok   top_longsleeve + outerwear_bomber [fem+broad]         0 top verts over outer / 1405 covered (0.00%) 
+ok   top_longsleeve + outerwear_bomber_open [masc]         0 top verts over outer / 1439 covered (0.00%) 
+ok   top_longsleeve + outerwear_bomber_open [fem]          1 top verts over outer / 1304 covered (0.08%) [[0.137,1.258,0.057]]
+ok   top_longsleeve + outerwear_bomber_open [fem+slim]     1 top verts over outer / 1350 covered (0.07%) [[0.129,1.258,0.051]]
+ok   top_longsleeve + outerwear_bomber_open [fem+broad]    0 top verts over outer / 1330 covered (0.00%) 
+ok   top_longsleeve + outerwear_puffer [masc]              9 top verts over outer / 1464 covered (0.61%) [[-0.056,1.403,0.052],[-0.051,1.402,0.056],[0.054,1.402,0.054],[0.052,1.402,0.056],[-0.047,1.402,0.059],[0.048,1.402,0.058]]
+ok   top_longsleeve + outerwear_puffer [fem]               0 top verts over outer / 1367 covered (0.00%) 
+ok   top_longsleeve + outerwear_puffer [fem+slim]          0 top verts over outer / 1406 covered (0.00%) 
+ok   top_longsleeve + outerwear_puffer [fem+broad]         0 top verts over outer / 1373 covered (0.00%) 
+ok   top_longsleeve + outerwear_puffer_open [masc]         0 top verts over outer / 1383 covered (0.00%) 
+ok   top_longsleeve + outerwear_puffer_open [fem]          0 top verts over outer / 1284 covered (0.00%) 
+ok   top_longsleeve + outerwear_puffer_open [fem+slim]     0 top verts over outer / 1318 covered (0.00%) 
+ok   top_longsleeve + outerwear_puffer_open [fem+broad]    0 top verts over outer / 1302 covered (0.00%) 
+ok   top_longsleeve + outerwear_varsity [masc]             5 top verts over outer / 1516 covered (0.33%) [[0,1.402,0.068],[0.001,1.402,0.068],[0.003,1.402,0.068],[0.005,1.402,0.068],[0.007,1.402,0.068]]
+ok   top_longsleeve + outerwear_varsity [fem]              1 top verts over outer / 1395 covered (0.07%) [[0.137,1.258,0.057]]
+ok   top_longsleeve + outerwear_varsity [fem+slim]         1 top verts over outer / 1446 covered (0.07%) [[0.129,1.258,0.051]]
+ok   top_longsleeve + outerwear_varsity [fem+broad]        0 top verts over outer / 1410 covered (0.00%) 
+ok   top_longsleeve + outerwear_varsity_open [masc]        0 top verts over outer / 1442 covered (0.00%) 
+ok   top_longsleeve + outerwear_varsity_open [fem]         2 top verts over outer / 1304 covered (0.15%) [[-0.141,1.29,0.065],[-0.092,1.326,0.129]]
+ok   top_longsleeve + outerwear_varsity_open [fem+slim]    1 top verts over outer / 1350 covered (0.07%) [[-0.133,1.291,0.058]]
+ok   top_longsleeve + outerwear_varsity_open [fem+broad]    2 top verts over outer / 1331 covered (0.15%) [[-0.15,1.287,0.072],[-0.095,1.325,0.138]]
+ok   top_tee + outerwear_bomber [masc]                     0 top verts over outer / 1369 covered (0.00%) 
+ok   top_tee + outerwear_bomber [fem]                      0 top verts over outer / 1229 covered (0.00%) 
+ok   top_tee + outerwear_bomber [fem+slim]                 0 top verts over outer / 1313 covered (0.00%) 
+ok   top_tee + outerwear_bomber [fem+broad]                7 top verts over outer / 1254 covered (0.56%) [[-0.194,1.223,-0.008],[-0.194,1.225,-0.022],[-0.194,1.224,-0.019],[-0.194,1.224,-0.017],[-0.194,1.224,-0.015],[-0.194,1.224,-0.012]]
+ok   top_tee + outerwear_bomber_open [masc]                0 top verts over outer / 1268 covered (0.00%) 
+ok   top_tee + outerwear_bomber_open [fem]                 1 top verts over outer / 1128 covered (0.09%) [[0.138,1.26,0.056]]
+ok   top_tee + outerwear_bomber_open [fem+slim]            1 top verts over outer / 1198 covered (0.08%) [[0.13,1.261,0.05]]
+ok   top_tee + outerwear_bomber_open [fem+broad]           1 top verts over outer / 1152 covered (0.09%) [[0.15,1.303,0.071]]
+ok   top_tee + outerwear_puffer [masc]                     9 top verts over outer / 1351 covered (0.67%) [[-0.056,1.403,0.052],[-0.051,1.402,0.056],[0.054,1.402,0.054],[0.052,1.402,0.056],[-0.044,1.402,0.061],[0.05,1.402,0.058]]
+ok   top_tee + outerwear_puffer [fem]                      0 top verts over outer / 1223 covered (0.00%) 
+ok   top_tee + outerwear_puffer [fem+slim]                 0 top verts over outer / 1279 covered (0.00%) 
+ok   top_tee + outerwear_puffer [fem+broad]                2 top verts over outer / 1226 covered (0.16%) [[-0.194,1.224,-0.017],[-0.194,1.224,-0.015]]
+ok   top_tee + outerwear_puffer_open [masc]                0 top verts over outer / 1255 covered (0.00%) 
+ok   top_tee + outerwear_puffer_open [fem]                 0 top verts over outer / 1122 covered (0.00%) 
+ok   top_tee + outerwear_puffer_open [fem+slim]            0 top verts over outer / 1166 covered (0.00%) 
+ok   top_tee + outerwear_puffer_open [fem+broad]           0 top verts over outer / 1143 covered (0.00%) 
+ok   top_tee + outerwear_varsity [masc]                    6 top verts over outer / 1401 covered (0.43%) [[0.001,1.402,0.068],[0,1.402,0.068],[0.003,1.402,0.068],[0.005,1.402,0.068],[-0.002,1.402,0.068],[0.007,1.402,0.068]]
+ok   top_tee + outerwear_varsity [fem]                     1 top verts over outer / 1314 covered (0.08%) [[0.138,1.26,0.056]]
+ok   top_tee + outerwear_varsity [fem+slim]                1 top verts over outer / 1343 covered (0.07%) [[0.13,1.261,0.05]]
+ok   top_tee + outerwear_varsity [fem+broad]               0 top verts over outer / 1300 covered (0.00%) 
+ok   top_tee + outerwear_varsity_open [masc]               0 top verts over outer / 1311 covered (0.00%) 
+ok   top_tee + outerwear_varsity_open [fem]                1 top verts over outer / 1210 covered (0.08%) [[-0.141,1.29,0.065]]
+ok   top_tee + outerwear_varsity_open [fem+slim]           1 top verts over outer / 1231 covered (0.08%) [[-0.133,1.291,0.058]]
+ok   top_tee + outerwear_varsity_open [fem+broad]          1 top verts over outer / 1199 covered (0.08%) [[-0.15,1.287,0.072]]

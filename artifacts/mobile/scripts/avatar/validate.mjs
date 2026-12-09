@@ -22,7 +22,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { accessor, readGlb } from "./glb.mjs";
-import { BODY_REGIONS, BONES, BUILD_MORPHS, EXPRESSIONS, EYE_SHAPES, EYEBROWS, FACE_SHAPES, HAIR_MODES, HAIR_STYLES, NOSE_SHAPES, RIG_ID, SOCKETS } from "./rig.mjs";
+import { ALL_BONES, BODY_REGIONS, BONES, BUILD_MORPHS, EXPRESSIONS, EYE_SHAPES, EYEBROWS, FACE_SHAPES, HAIR_MODES, HAIR_STYLES, NOSE_SHAPES, RIG_ID, SOCKETS } from "./rig.mjs";
 
 export const SLOTS = ["hat", "eyewear", "top", "outerwear", "bottom", "shoes", "accessory"];
 export const TINT_MATERIALS = ["primary", "secondary", "primary_dark", "secondary_dark", "metal", "lens", "sole", "laces"];
@@ -56,8 +56,9 @@ const MOUTH_EXPRESSIONS = EXPRESSIONS.filter((e) => !e.startsWith("eyeBlink"));
 /** Skinned rigs exported from Blender with a Mixamo armature name their bones mixamorig:Hips etc. */
 export const boneName = (n) => (n ?? "").replace(/^mixamorig\d*[:_]?/, "");
 
-const PARENT = Object.fromEntries(BONES.map(([n, p]) => [n, p]));
-const REST = Object.fromEntries(BONES.map(([n, , pos]) => [n, pos]));
+const CORE_PARENT = Object.fromEntries(BONES.map(([n, p]) => [n, p]));
+const PARENT = Object.fromEntries(ALL_BONES.map(([n, p]) => [n, p]));
+const REST = Object.fromEntries(ALL_BONES.map(([n, , pos]) => [n, pos]));
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const isVec3 = (v) => Array.isArray(v) && v.length === 3 && v.every(isNum);
@@ -128,12 +129,13 @@ export function validateGlb(file) {
   const rotated = (n) =>
     n.matrix ? [n.matrix[1], n.matrix[2], n.matrix[4], n.matrix[6], n.matrix[8], n.matrix[9]].some((v) => Math.abs(v) > 1e-4) : (n.rotation ?? [0, 0, 0, 1]).slice(0, 3).some((v) => Math.abs(v) > 1e-4);
 
-  // Rig bones present, correctly parented, at the rig's rest offsets.
+  // Core rig bones required on every asset; extended fluidity bones required on base and validated whenever present.
   const byName = new Map(nodes.map((n, i) => [boneName(n.name), i]));
   for (const [bone, parent] of Object.entries(PARENT)) {
     const i = byName.get(bone);
+    const required = Object.prototype.hasOwnProperty.call(CORE_PARENT, bone) || meta?.kind === "base";
     if (i === undefined) {
-      errors.push(`rig bone ${bone} missing`);
+      if (required) errors.push(`rig bone ${bone} missing`);
       continue;
     }
     const p = parentOf.get(i);

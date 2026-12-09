@@ -162,9 +162,13 @@ async function doubleBox(uid, tier, nonce, now = Date.now()) {
         const base = box.get("baseCredits") ?? box.get("rewardCredits") ?? 0;
         if (base <= 0)
             return { result: "not_claimed", credits: 0 };
+        // Box doubles are unlimited: no daily cap, no gap, and they don't use up the
+        // daily bonus videos. Each box can still only be doubled once (above).
+        const sameDay = ads.exists && ads.get("day") === day;
+        const count = sameDay ? (ads.get("count") ?? 0) : 0;
         // The SSV callback for this same view usually lands first and has already
-        // counted it (and paid the standard bonus). Top that up to the double
-        // instead of rejecting it as a duplicate.
+        // counted it as a bonus video (and paid the standard bonus). Top that up to
+        // the double, and give the bonus video back.
         if (prior.exists) {
             const paid = Math.max(0, prior.get("delta") ?? 0);
             const topUp = Math.max(0, base - paid);
@@ -173,20 +177,16 @@ async function doubleBox(uid, tier, nonce, now = Date.now()) {
                 if (balance === null)
                     return { result: "duplicate", credits: 0 };
             }
+            if (sameDay && ads.get("lastKey") === key && count > 0) {
+                tx.set(adsRef, { count: count - 1, updatedAt: economy_1.FieldValue.serverTimestamp() }, { merge: true });
+            }
             tx.update(boxRef, { doubled: true, doubledCredits: base, updatedAt: economy_1.FieldValue.serverTimestamp() });
             return { result: "granted", credits: base };
         }
-        const sameDay = ads.exists && ads.get("day") === day;
-        const count = sameDay ? (ads.get("count") ?? 0) : 0;
-        if (count >= economy_1.AD_REWARD.dailyLimit)
-            return { result: "capped", credits: 0 };
-        const lastAt = ads.get("lastAt") ?? 0;
-        if (now - lastAt < economy_1.AD_REWARD.minGapMs)
-            return { result: "too_soon", credits: 0 };
+        // Written under the view's key, so its SSV callback (if it lands later) is a no-op.
         const balance = await (0, economy_1.applyCredits)(tx, uid, { delta: base, type: "prize_box_double", idempotencyKey: key, ref: tier, note: `${tier} box doubled (video)` });
         if (balance === null)
             return { result: "duplicate", credits: 0 };
-        tx.set(adsRef, { day, count: count + 1, lastAt: now, lastKey: key, updatedAt: economy_1.FieldValue.serverTimestamp() });
         tx.update(boxRef, { doubled: true, doubledCredits: base, updatedAt: economy_1.FieldValue.serverTimestamp() });
         return { result: "granted", credits: base };
     });

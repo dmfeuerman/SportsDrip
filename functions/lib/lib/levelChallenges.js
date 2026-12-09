@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.THEME_CHALLENGE_ID = exports.CHALLENGE_XP_RATIO = exports.CLIENT_ACTIONS = void 0;
+exports.TUTORIAL_XP_BONUS = exports.THEME_CHALLENGE_ID = exports.CHALLENGE_XP_RATIO = exports.CLIENT_ACTIONS = void 0;
 exports.setXpBudget = setXpBudget;
 exports.levelSet = levelSet;
 exports.challengeById = challengeById;
@@ -13,18 +13,21 @@ exports.CLIENT_ACTIONS = ["theme", "oddsFormat", "levelsViewed", "avatarSaved", 
 exports.CHALLENGE_XP_RATIO = 1.6;
 /** Paid straight away the first time the app color changes (recordChallengeAction). */
 exports.THEME_CHALLENGE_ID = "x_theme";
+/** Multiplier on a tutorial challenge's XP share (added on top; the other challenges keep theirs). */
+exports.TUTORIAL_XP_BONUS = 3;
 const EXPLORE = [
     { id: "x_freebet", minLevel: 1, metric: "freeBets", target: 1, weight: 1.2, title: "Lock in your Daily Free Bet", to: "/(tabs)", explore: true },
     { id: "x_bet", minLevel: 1, metric: "bets", target: 1, weight: 1.2, title: "Place your first bet", to: "/(tabs)/games", explore: true },
     { id: "x_hat", minLevel: 1, metric: "ownedHat", target: 1, weight: 1.2, title: "Buy a hat in the Drip Shop", to: "/customize?category=hat", explore: true },
     { id: "x_friend", minLevel: 1, metric: "friends", target: 1, weight: 1.2, title: "Add a friend", to: "/(tabs)/leagues?seg=friends", explore: true },
     { id: "x_theme", minLevel: 1, metric: "theme", target: 1, weight: 0.8, title: "Change the app color in your Locker", to: "/(tabs)/avatar", explore: true },
-    { id: "x_teams", minLevel: 1, metric: "favoriteTeams", target: 1, weight: 0.8, title: "Pick your favorite teams in Settings", to: "/settings", explore: true },
+    { id: "x_teams", minLevel: 1, metric: "favoriteTeams", target: 1, weight: 0.8, title: "Pick your favorite teams in your Locker", to: "/(tabs)/avatar?teams=1", explore: true },
     { id: "x_avatar", minLevel: 1, metric: "avatarSaved", target: 1, weight: 0.8, title: "Save a new look for your character", to: "/customize?category=body", explore: true },
     { id: "x_odds", minLevel: 1, metric: "oddsFormat", target: 1, weight: 0.6, title: "Try another odds format in Settings", to: "/settings", explore: true },
     { id: "x_levels", minLevel: 1, metric: "levelsViewed", target: 1, weight: 0.6, title: "Check out the Levels page", to: "/levels", explore: true },
     { id: "x_dance", minLevel: 1, metric: "danced", target: 1, weight: 0.6, title: "Show off a dance move in your Locker", to: "/(tabs)/avatar", explore: true },
-    { id: "x_tour", minLevel: 1, metric: "tutorial", target: 1, weight: 0.6, title: "Finish a tutorial from the ? menu", to: "/(tabs)", explore: true },
+    // Bonus XP on top of the level's budget: finishing a tutorial is worth more than its weight.
+    { id: "x_tour", minLevel: 1, metric: "tutorial", target: 1, weight: 0.6, bonus: exports.TUTORIAL_XP_BONUS, title: "Finish a tutorial from the ⋯ menu in your Locker", to: "/(tabs)/avatar", explore: true },
 ];
 const FRIENDS = "/(tabs)/leagues?seg=friends";
 const GOALS = [
@@ -48,7 +51,7 @@ function setXpBudget(level) {
 function priced(defs, level) {
     const budget = setXpBudget(level);
     const total = defs.reduce((s, d) => s + d.weight, 0) || 1;
-    return defs.map(({ weight, ...d }) => ({ ...d, xp: Math.max(5, Math.ceil((budget * weight) / total)) }));
+    return defs.map(({ weight, bonus, ...d }) => ({ ...d, xp: Math.max(5, Math.ceil(((budget * weight) / total) * (bonus ?? 1))) }));
 }
 /** Every challenge `level` offers, XP split by weight. */
 function levelSet(level) {

@@ -320,6 +320,11 @@ export const cancelBet = callable<{ betId: string }, { ok: true; balance: number
   "cancelBet"
 );
 
+export const checkMyPendingBets = callable<
+  Record<string, never>,
+  { ok: true; checked: number; settled: number; refreshedSports: string[] }
+>("checkMyPendingBets");
+
 // ── friend challenges ──────────────────────────────────────────────────────
 export type ChallengeMode = "pot" | "odds";
 export type ChallengeStatus = "pending" | "accepted" | "declined" | "cancelled" | "expired" | "settled" | "void";

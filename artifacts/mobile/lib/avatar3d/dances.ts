@@ -116,6 +116,30 @@ class Kit {
     target.z -= Math.max(0, pitch) * 0.03;
     const rot = qe(pitch, yaw, 0);
     p.feet![s] = { target, pole: V(0.18 * g, 0, 1).applyQuaternion(qe(0, yaw, 0)), rot };
+    // Counter-flex the toes against the floor when the heel lifts (planted ball of the foot).
+    if (lift < 0.01 && pitch > 0.01 && this.sk.has(`${s}ToeBase`)) {
+      this.rot(p, `${s}ToeBase`, -pitch * 0.65, 0, 0);
+    }
+  }
+
+  /**
+   * Expressive finger curl using the extended hand bones (no-op on legacy 22-bone rigs).
+   *   relaxed : soft natural groove
+   *   open    : flat/splayed fingers (claps, roof pushes)
+   *   fist    : curled fist (shimmy, floss, robot, shiver)
+   *   point   : index extended, ring/pinky curled, thumb tucked (disco point, champion spin)
+   */
+  fingers(p: Pose, s: Side, style: "relaxed" | "open" | "fist" | "point", w = 1) {
+    if (w <= 0 || !this.sk.has(`${s}HandIndex1`)) return;
+    const g = s === "Left" ? 1 : -1;
+    const [idx, rng, thm] =
+      style === "fist" ? [0.85, 0.95, 0.45]
+      : style === "open" ? [-0.28, -0.32, -0.22]
+      : style === "point" ? [-0.22, 0.92, 0.42]
+      : [0.08, 0.14, 0.06];
+    this.rot(p, `${s}HandIndex1`, 0, 0, -g * idx * w);
+    this.rot(p, `${s}HandRing1`, 0, 0, -g * rng * w);
+    this.rot(p, `${s}HandThumb1`, -0.18 * thm * w, 0, -g * thm * 0.75 * w);
   }
 
   chest(p: Pose) {
@@ -220,6 +244,7 @@ const TWO_STEP: MoveSpec = {
     for (const { s, g } of SIDE) {
       const swing = -lean * g; // + when this arm is on the side we're moving to
       const lag = sway(b - 0.25);
+      k.rot(p, `${s}Shoulder`, 0, 0, g * 0.06 * dip(b - 0.12) * on);
       k.hand(
         p,
         s,
@@ -228,6 +253,8 @@ const TWO_STEP: MoveSpec = {
         on,
         V(-0.5, -0.7, 0.3)
       );
+      k.rot(p, `${s}Hand`, 0.12 * dip(b - 0.28) * on, 0, g * 0.12 * lag * on);
+      k.fingers(p, s, "relaxed", on);
     }
     return p;
   },
@@ -266,6 +293,7 @@ const HYPE_CLAP: MoveSpec = {
       const open = swing(lowOpen, hiOpen, high);
       const pole = V(0.9, -0.6, -0.2).lerp(V(1, -0.3, -0.3), high);
       k.hand(p, s, swing(meet, open, apart), pole, on * smooth(t, 0.05, 0.4), V(-1, 0, 0.15));
+      k.fingers(p, s, "open", on);
     }
     return p;
   },
@@ -300,6 +328,7 @@ const SHOULDER_SHIMMY: MoveSpec = {
       const up = Math.max(0, pop * g);
       k.rot(p, `${s}Shoulder`, -0.14 * up * on, 0, g * 0.3 * up * on);
       k.hand(p, s, V(-0.07, -0.18 + 0.06 * up, 0.27 + 0.04 * up), V(0.7, -1, -0.3), on, V(-0.6, -0.8, 0));
+      k.fingers(p, s, "fist", on);
     }
     return p;
   },
@@ -334,6 +363,7 @@ const RAISE_THE_ROOF: MoveSpec = {
       k.hand(p, s, swing(low, high, push), V(1, -0.4, -0.2), on, V(0, 0, 1));
       // Wrists flex back on the push, heels of the hands leading.
       k.rot(p, `${s}Hand`, 0, 0, g * 0.6 * push * on);
+      k.fingers(p, s, "open", on);
     }
     return p;
   },
@@ -451,8 +481,10 @@ const DISCO_POINT: MoveSpec = {
     k.rot(p, "Neck", (-0.1 * upK + 0.05 * (1 - upK)) * on, -0.08 * on, 0);
     // Pointing arm (right): high up and out / low across to the left hip.
     k.hand(p, "Right", swing(V(0.2, 0.45, 0.18), V(-0.27, -0.42, 0.25), 1 - upK), V(0.4, -1, -0.5).lerp(V(1, 0.1, -0.4), 1 - upK), on);
+    k.fingers(p, "Right", "point", on);
     // Left fist on the hip, elbow out.
     k.hand(p, "Left", V(0.0, -0.37, -0.02), V(1, 0, -0.4), on);
+    k.fingers(p, "Left", "fist", on);
     return p;
   },
 };
@@ -547,6 +579,7 @@ const THE_FLOSS: MoveSpec = {
       const z = (isFront ? 0.4 : -0.38) * smooth(edge, 0, 0.35);
       const target = V(hip.x + span * x + 0.1 * g, hip.y - 0.14 + 0.04 * Math.abs(x), hip.z + z);
       k.handAt(p, s, target, isFront ? V(g * 0.5, 0.1, 1) : V(g * 0.8, 0.1, -1), on);
+      k.fingers(p, s, "fist", on);
     }
     return p;
   },
@@ -601,9 +634,11 @@ const CHAMPION_SPIN: MoveSpec = {
       if (s === "Right") {
         off = swing(off, V(0.12, 0.5, 0.12), pose);
         pole = pole.lerp(V(1, -0.3, -0.4), pose);
+        k.fingers(p, s, pose > 0.3 ? "point" : "fist", on);
       } else {
         off = swing(off, V(0.0, -0.37, -0.02), pose);
         pole = pole.lerp(V(1, 0, -0.4), pose);
+        k.fingers(p, s, "fist", on);
       }
       k.hand(p, s, off, pole, on);
     }

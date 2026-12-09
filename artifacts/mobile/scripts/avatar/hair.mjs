@@ -53,22 +53,27 @@ function hairline({ front = 0.95, side = 1.48, back = 2.05, burn = 0.22 } = {}, 
 function shell(x, y, z, line, thick, edgeRound = 0.003) {
   const { theta, phi } = polar(x, y, z);
   const lineTheta = hairline(line, phi);
-  const out = (theta - lineTheta) * R_MEAN; // > 0 below the hairline
-  // Hair thins toward the hairline instead of ending in a thick ledge.
-  const t = Math.min(thick(theta, phi, Math.min(1, theta / lineTheta)), 0.0018 + 1.1 * Math.max(0, -out));
+  // Subtle organic feathering along the hairline so the edge reads as natural hair rather than a molded cap.
+  const feather = 0.0022 * noise3(x * 75, y * 75, z * 75) + 0.0011 * noise3(x * 160 + 4, y * 160, z * 160);
+  const out = (theta - lineTheta) * R_MEAN + feather; // > 0 below the hairline
+  // Hair thins smoothly toward the hairline instead of ending in a thick ledge.
+  const t = Math.min(thick(theta, phi, Math.min(1, theta / lineTheta)), 0.0014 + 0.92 * Math.max(0, -out));
   // Over the skull, and at the nape over the skin where the neck blends into it.
   const base = y < 1.63 ? Math.min(scalpD(x, y, z), headSkinD("oval", x, y, z)) : scalpD(x, y, z);
   return smax(base - t, out, edgeRound);
 }
 
-/** Clump grooves running along meridians (combed out from the crown). */
+/** Layered lock grooves flowing organically out from the crown with directional sweep. */
 function combed(theta, phi, n, depth, seed = 0) {
-  const a = phi * n * 0.5 / Math.PI;
+  const sweep = phi + 0.08 * Math.sin(theta * 4.5 + seed) + 0.045 * Math.sin(phi * 3.0 + seed * 1.7);
+  const a = sweep * n * 0.5 / Math.PI;
   const cell = Math.round(a);
   const f = a - cell;
-  const jitter = 0.6 + 0.4 * hash3(cell, seed, 7);
-  const groove = Math.pow(Math.abs(Math.sin(Math.PI * f)), 0.6);
-  return depth * jitter * (1 - groove) * sstep(0.12, 0.45, theta);
+  const jitter = 0.55 + 0.45 * hash3(cell, seed, 7);
+  const groove = Math.pow(Math.abs(Math.sin(Math.PI * f)), 0.55);
+  const subA = sweep * n * 1.05 / Math.PI + 0.37;
+  const subGroove = Math.pow(Math.abs(Math.sin(Math.PI * (subA - Math.round(subA)))), 0.7);
+  return depth * (jitter * (1 - groove) + 0.32 * (1 - subGroove)) * sstep(0.10, 0.42, theta);
 }
 
 /** Keeps hair out of the face, the body and the eyes. */
@@ -89,9 +94,10 @@ export const HAIR = {
       x, y, z,
       { front: 0.94, side: 1.46, back: 2.38, burn: 0.18 },
       (th, ph, v) => {
-        let t = 0.0135 * (1 - 0.5 * v * v) + 0.005 * front(ph) * sstep(0.5, 0.85, th) * (1 - sstep(0.9, 1.0, th));
-        t -= combed(th, ph, 30, 0.003, 1);
-        return Math.max(0.0025, t);
+        const fringe = 0.0058 * front(ph) * (0.75 + 0.35 * Math.sin(ph * 1.8 + 0.6)) * sstep(0.45, 0.84, th) * (1 - sstep(0.89, 0.99, th));
+        let t = 0.0132 * (1 - 0.52 * v * v) + fringe;
+        t -= combed(th, ph, 32, 0.0034, 1) + combed(th, ph + 0.14, 16, 0.0018, 5);
+        return Math.max(0.0022, t);
       }
     ),
 
@@ -100,19 +106,19 @@ export const HAIR = {
       x, y, z,
       { front: 0.93, side: 1.48, back: 2.36, burn: 0.1 },
       (th, ph) => {
-        const top = 1 - sstep(0.7, 1.02, th + 0.12 * front(ph));
-        let t = 0.0022 + 0.026 * top * (0.8 + 0.2 * front(ph));
-        t -= top * combed(th, ph, 26, 0.004, 2);
+        const top = 1 - sstep(0.68, 1.00, th + 0.12 * front(ph));
+        let t = 0.0018 + 0.025 * top * (0.78 + 0.28 * front(ph) * (0.85 + 0.25 * Math.sin(ph * 1.4 + 0.5)));
+        t -= top * (combed(th, ph, 28, 0.0044, 2) + combed(th, ph + 0.18, 14, 0.0022, 6));
         return t;
       },
-      0.004
+      0.0035
     ),
 
   curls: (x, y, z) => {
-    let d = shell(x, y, z, { front: 0.92, side: 1.5, back: 2.38, burn: 0.16 }, (th, ph, v) => 0.019 * (1 - 0.4 * v * v) + 0.004, 0.006);
-    // Tight coils: rounded bumps all over the surface.
-    const n = noise3(x * 140, y * 140, z * 140) + 0.5 * noise3(x * 300 + 3, y * 300, z * 300);
-    return d - 0.0035 * Math.max(-0.4, n);
+    let d = shell(x, y, z, { front: 0.92, side: 1.5, back: 2.38, burn: 0.16 }, (th, ph, v) => 0.0185 * (1 - 0.42 * v * v) + 0.004, 0.006);
+    // Multi-scale organic curl clusters.
+    const n = noise3(x * 115, y * 115, z * 115) + 0.55 * noise3(x * 240 + 3, y * 240, z * 240) + 0.25 * noise3(x * 460 + 9, y * 460, z * 460);
+    return d - 0.0036 * Math.max(-0.45, n);
   },
 
   afro: (x, y, z) => {
@@ -314,19 +320,27 @@ function strands(angle, n, amp, x, y, z, wander = 0.35) {
   const vary = 0.75 + 0.25 * noise3(x * 40 + 5, y * 40, z * 40);
   return amp * (ridge - 0.6) * vary;
 }
-/** Strands combed from the top of the head: fine ones over broader clumps, fading at the whorl. */
-const combedStrands = (x, y, z, fine = 170, amp = 0.0006) => {
+/** Strands combed from the top of the head: three-scale strand relief (micro, fine, clump), fading at the whorl. */
+const combedStrands = (x, y, z, fine = 210, amp = 0.00085) => {
   const { theta, phi } = polar(x, y, z);
-  const atWhorl = sstep(0.06, 0.3, theta);
-  return atWhorl * (strands(phi, fine, amp, x, y, z) + strands(phi, fine * 0.33, amp * 1.6, x + 1, y, z, 0.2));
+  const atWhorl = sstep(0.05, 0.28, theta);
+  return atWhorl * (
+    strands(phi, fine, amp, x, y, z, 0.42) +
+    strands(phi, fine * 0.34, amp * 1.55, x + 1, y, z, 0.22) +
+    strands(phi, fine * 1.9, amp * 0.42, x + 3, y, z, 0.5)
+  );
 };
-/** Straight-down strands (around the vertical axis). */
-const fallingStrands = (x, y, z, fine = 190, amp = 0.0007) => {
+/** Straight-down strands (around the vertical axis) with three-scale fiber detail. */
+const fallingStrands = (x, y, z, fine = 230, amp = 0.00095) => {
   const a = Math.atan2(x - CX, z - CZ);
-  return strands(a, fine, amp, x, y, z, 0.25) + strands(a, fine * 0.3, amp * 1.4, x + 2, y, z, 0.15);
+  return (
+    strands(a, fine, amp, x, y, z, 0.28) +
+    strands(a, fine * 0.32, amp * 1.45, x + 2, y, z, 0.16) +
+    strands(a, fine * 1.85, amp * 0.4, x + 4, y, z, 0.35)
+  );
 };
 /** Tight coils: small round bumps. */
-const coils = (x, y, z, f = 420, amp = 0.0008) => amp * (noise3(x * f, y * f, z * f) + 0.5 * noise3(x * f * 2.1 + 3, y * f * 2.1, z * f * 2.1));
+const coils = (x, y, z, f = 420, amp = 0.00105) => amp * (noise3(x * f, y * f, z * f) + 0.55 * noise3(x * f * 2.1 + 3, y * f * 2.1, z * f * 2.1));
 
 const TIE = [0, 1.676, -0.134];
 const LONG_Y0 = 1.65;
@@ -337,42 +351,42 @@ const NAPE = [CX, CY - 0.075, CZ];
  * [dx, dy, dz, anisotropy strength] for the anisotropic highlight.
  */
 export const HAIR_DETAIL = {
-  buzz: (x, y, z) => 0.00032 * noise3(x * 750, y * 750, z * 750),
-  short_crop: (x, y, z) => combedStrands(x, y, z, 170, 0.0006),
-  fade: (x, y, z) => combedStrands(x, y, z, 170, 0.0006) * sstep(1.62, 1.68, y) + 0.0002 * noise3(x * 500, y * 500, z * 500),
-  curls: (x, y, z) => coils(x, y, z, 380, 0.0009),
-  afro: (x, y, z) => coils(x, y, z, 330, 0.0011),
+  buzz: (x, y, z) => 0.00038 * noise3(x * 780, y * 780, z * 780),
+  short_crop: (x, y, z) => combedStrands(x, y, z, 210, 0.00085),
+  fade: (x, y, z) => combedStrands(x, y, z, 210, 0.00085) * sstep(1.62, 1.68, y) + 0.00026 * noise3(x * 560, y * 560, z * 560),
+  curls: (x, y, z) => coils(x, y, z, 380, 0.0011),
+  afro: (x, y, z) => coils(x, y, z, 340, 0.00125),
   braids: (x, y, z) => {
     // Along the rows: grooves across them follow the row angle.
     const a = Math.atan2(x - NAPE[0], y - NAPE[1]);
-    return y > 1.6 ? strands(a, 260, 0.0004, x, y, z, 0.1) : fallingStrands(x, y, z, 260, 0.0004);
+    return y > 1.6 ? strands(a, 280, 0.00055, x, y, z, 0.12) : fallingStrands(x, y, z, 280, 0.00055);
   },
   long: (x, y, z) => {
     const k = sstep(LONG_Y0 + 0.025, LONG_Y0 - 0.025, y);
-    return combedStrands(x, y, z, 180, 0.0006) * (1 - k) + fallingStrands(x, y, z, 200, 0.0007) * k;
+    return combedStrands(x, y, z, 220, 0.00085) * (1 - k) + fallingStrands(x, y, z, 240, 0.00095) * k;
   },
   ponytail: (x, y, z) => {
-    if (z < -0.13 && y < 1.68) return fallingStrands(x, y, z, 120, 0.0006);
-    return strands(azimuth(x, y, z, [CX, CY, CZ], [TIE[0] - CX, TIE[1] - CY, TIE[2] - CZ]), 200, 0.0005, x, y, z, 0.2);
+    if (z < -0.13 && y < 1.68) return fallingStrands(x, y, z, 160, 0.00085);
+    return strands(azimuth(x, y, z, [CX, CY, CZ], [TIE[0] - CX, TIE[1] - CY, TIE[2] - CZ]), 230, 0.00072, x, y, z, 0.22);
   },
 };
 
 export const HAIR_FLOW = {
   buzz: (x, y, z) => [...fromPole(x, y, z), 0.0],
-  short_crop: (x, y, z) => [...fromPole(x, y, z), 0.7],
-  fade: (x, y, z) => [...fromPole(x, y, z), 0.6],
+  short_crop: (x, y, z) => [...fromPole(x, y, z), 0.82],
+  fade: (x, y, z) => [...fromPole(x, y, z), 0.74],
   curls: (x, y, z) => {
     const a = noise3(x * 60, y * 60, z * 60) * Math.PI;
     const f = fromPole(x, y, z), n = unit([x - CX, y - CY, z - CZ]);
     const g = unit([n[1] * f[2] - n[2] * f[1], n[2] * f[0] - n[0] * f[2], n[0] * f[1] - n[1] * f[0]]);
-    return [...unit([f[0] * Math.cos(a) + g[0] * Math.sin(a), f[1] * Math.cos(a) + g[1] * Math.sin(a), f[2] * Math.cos(a) + g[2] * Math.sin(a)]), 0.25];
+    return [...unit([f[0] * Math.cos(a) + g[0] * Math.sin(a), f[1] * Math.cos(a) + g[1] * Math.sin(a), f[2] * Math.cos(a) + g[2] * Math.sin(a)]), 0.38];
   },
-  afro: (x, y, z) => [...fromPole(x, y, z), 0.15],
-  braids: (x, y, z) => (y > 1.6 ? [...tangential([x - NAPE[0], y - NAPE[1], 0], x, y, z), 0.6] : [...down(x, y, z), 0.6]),
-  long: (x, y, z) => [...mixDir(fromPole(x, y, z), down(x, y, z), sstep(LONG_Y0 + 0.03, LONG_Y0 - 0.02, y)), 0.85],
+  afro: (x, y, z) => [...fromPole(x, y, z), 0.22],
+  braids: (x, y, z) => (y > 1.6 ? [...tangential([x - NAPE[0], y - NAPE[1], 0], x, y, z), 0.72] : [...down(x, y, z), 0.72]),
+  long: (x, y, z) => [...mixDir(fromPole(x, y, z), down(x, y, z), sstep(LONG_Y0 + 0.03, LONG_Y0 - 0.02, y)), 0.90],
   ponytail: (x, y, z) => {
-    if (z < -0.13 && y < 1.68) return [...down(x, y, z), 0.7];
-    return [...tangential([TIE[0] - x, TIE[1] - y, TIE[2] - z], x, y, z), 0.7];
+    if (z < -0.13 && y < 1.68) return [...down(x, y, z), 0.80];
+    return [...tangential([TIE[0] - x, TIE[1] - y, TIE[2] - z], x, y, z), 0.80];
   },
 };
 

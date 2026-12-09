@@ -1,0 +1,5 @@
+validate rc=0
+fitcheck rc=0
+hatfit rc=0
+budget rc=0
+done

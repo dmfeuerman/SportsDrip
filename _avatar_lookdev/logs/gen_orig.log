@@ -1,0 +1,85 @@
+  hair buzz: 3599 tris, 4.1s
+  hair fade: 3595 tris, 4.7s
+  hair short_crop: 3598 tris, 4.9s
+  hair curls: 3589 tris, 6.1s
+  hair buzz/capped: 2599 tris, 7.2s
+  hair fade/capped: 2599 tris, 7.6s
+  hair short_crop/capped: 2599 tris, 8.2s
+  hair afro: 3593 tris, 13.8s
+  hair curls/capped: 2599 tris, 9.0s
+  hair buzz/covered: 2599 tris, 7.3s
+  body: 7500 tris, 19.4s
+  hair fade/covered: 2599 tris, 7.7s
+  hair short_crop/covered: 2600 tris, 7.9s
+  hair afro/capped: 2599 tris, 10.2s
+  hair curls/covered: 2598 tris, 9.1s
+  hair buzz/helmet: 2599 tris, 7.5s
+  hair fade/helmet: 2599 tris, 8.2s
+  hair short_crop/helmet: 2600 tris, 9.0s
+  hair curls/helmet: 2597 tris, 9.4s
+  hair buzz/banded: 2599 tris, 7.6s
+  hair afro/covered: 2599 tris, 10.5s
+  hair fade/banded: 2597 tris, 8.2s
+  head oval/button: 3500 tris, 6.5s
+  hair short_crop/banded: 2600 tris, 8.9s
+prune: Removed types... Accessor (15)
+hair_buzz.glb                  652 KB   13995 tris
+  head round/button: 3500 tris, 5.6s
+  hair curls/banded: 2595 tris, 10.7s
+  hair afro/helmet: 2599 tris, 10.8s
+prune: Removed types... Accessor (15)
+hair_fade.glb                  678 KB   13989 tris
+prune: Removed types... Accessor (15)
+hair_short_crop.glb            729 KB   13997 tris
+  head square/button: 3500 tris, 5.2s
+prune: Removed types... Accessor (15)
+hair_curls.glb                1038 KB   13978 tris
+  head heart/button: 3500 tris, 4.6s
+  hair ponytail: 3600 tris, 7.4s
+  head oval/button: 3500 tris, 4.9s
+  head oval/straight: 3500 tris, 4.7s
+  hair braids: 3598 tris, 18.7s
+  head round/button: 3500 tris, 5.7s
+  hair afro/banded: 2584 tris, 20.2s
+  head round/straight: 3500 tris, 4.7s
+  hair ponytail/capped: 2600 tris, 11.7s
+  head square/button: 3500 tris, 6.2s
+  head square/straight: 3500 tris, 5.0s
+  hair long: 3599 tris, 25.6s
+prune: Removed types... Accessor (15)
+hair_afro.glb                  995 KB   13974 tris
+  head heart/button: 3500 tris, 5.7s
+prune: Removed types... Accessor (40)
+beard_stubble.glb               73 KB    1954 tris
+  head heart/straight: 3500 tris, 4.8s
+  hair ponytail/covered: 2600 tris, 11.1s
+  head oval/button: 3500 tris, 5.9s
+  head oval/broad: 3500 tris, 4.9s
+prune: Removed types... Accessor (44)
+beard_beard.glb                541 KB    6209 tris
+  hair braids/capped: 2598 tris, 22.6s
+  head round/button: 3500 tris, 5.8s
+  head round/broad: 3500 tris, 4.5s
+  hair ponytail/helmet: 2600 tris, 10.9s
+  head square/button: 3500 tris, 4.5s
+  head square/broad: 3500 tris, 4.5s
+  head heart/broad: 3498 tris, 4.3s
+  head heart/button: 3500 tris, 4.2s
+prune: Removed types... Accessor (84)
+beard_goatee.glb               386 KB    4527 tris
+  hair ponytail/banded: 2600 tris, 10.0s
+  hair long/capped: 2545 tris, 27.9s
+prune: Removed types... Skin (29), Accessor (478)
+sd_base_v3.glb                3438 KB   57322 tris
+  hair braids/covered: 2596 tris, 20.1s
+prune: Removed types... Accessor (25)
+hair_ponytail.glb              812 KB   15200 tris
+  hair braids/helmet: 2598 tris, 18.8s
+  hair long/covered: 2579 tris, 23.8s
+  hair braids/banded: 2598 tris, 18.7s
+  hair long/helmet: 2599 tris, 22.6s
+prune: Removed types... Accessor (15)
+hair_braids.glb                810 KB   13988 tris
+  hair long/banded: 2600 tris, 24.5s
+prune: Removed types... Accessor (15)
+hair_long.glb                  799 KB   13922 tris

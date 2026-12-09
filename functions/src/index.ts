@@ -22,7 +22,7 @@ export {
 } from "./callable/friends";
 
 // Economy
-export { placeBet, cancelBet } from "./callable/bets";
+export { placeBet, cancelBet, checkMyPendingBets } from "./callable/bets";
 export { createChallenge, respondChallenge, cancelChallenge } from "./callable/challenges";
 export { postSideOffer, takeSideOffer, cancelSideOffer } from "./callable/sideOffers";
 export { purchaseItem, equipItem } from "./callable/shop";

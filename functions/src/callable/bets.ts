@@ -1,10 +1,16 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { logger } from "firebase-functions";
 import { z } from "zod";
 import { applyCredits, db, FieldValue, requireAuth } from "../lib/economy";
 import { requirePricedMarket } from "../lib/pricing";
 import { checkPlayLimits } from "../lib/playLimits";
 import { advanceStreak, type StreakState } from "../lib/streak";
 import { recentEmptyDays } from "../lib/streakDays";
+import { fetchGames, type Sport } from "../lib/sportsProvider";
+import { writeChangedGamesWithTransitions } from "../scheduled/syncGames";
+import { handleGameTransition, settleBetsForGame, settleLeagueBetsForGame } from "../scheduled/settleBets";
+import { settleSlipParlaysForGame } from "./slipParlays";
+import { settleChallengesForGame } from "../lib/challengeSettlement";
 
 const MIN_STAKE = 10;
 const MAX_STAKE = 1_000_000;
@@ -183,4 +189,145 @@ export const cancelBet = onCall({ region: "us-central1" }, async (req) => {
 
     return { ok: true, balance };
   });
+});
+
+const KNOWN_SPORTS: ReadonlySet<Sport> = new Set(["NFL", "NBA", "MLB", "NHL", "NCAAF", "NCAAB", "Soccer"]);
+const SPORT_REFRESH_COOLDOWN_MS = 60_000;
+
+/**
+ * Low-cost on-load settlement check for the signed-in user's pending bets.
+ *
+ * 1. Queries only this user's pending bets/leagueBets/slipParlays/challenges
+ *    using existing Firestore indexes (early-exits with 0 game reads & 0 API
+ *    calls if none have started yet).
+ * 2. Batches a single db.getAll() on only those unique game docs.
+ * 3. Refreshes only the 1–2 sports that have started non-final games, gated by
+ *    a 60s per-sport cooldown in meta/sportsSync to prevent duplicate fetches.
+ * 4. Settles any game that is final (or just transitioned to final) so the
+ *    user's hit/loss notification popup arrives immediately.
+ */
+export const checkMyPendingBets = onCall({ region: "us-central1", timeoutSeconds: 60 }, async (req) => {
+  const uid = requireAuth(req.auth);
+  const now = Date.now();
+
+  const [mainSnap, leagueSnap, slipSnap, chSnap] = await Promise.all([
+    db.collection("bets").where("uid", "==", uid).where("status", "==", "pending").limit(50).get(),
+    db.collectionGroup("leagueBets").where("uid", "==", uid).orderBy("placedAt", "desc").limit(25).get(),
+    db.collection("slipParlays").where("uid", "==", uid).orderBy("placedAt", "desc").limit(20).get(),
+    db.collection("challenges").where("participants", "array-contains", uid).orderBy("createdAtMs", "desc").limit(20).get(),
+  ]);
+
+  type Need = { main: boolean; league: boolean; slip: boolean; challenge: boolean; sport: Sport | null };
+  const needs = new Map<string, Need>();
+  const addNeed = (gameId: unknown, kind: keyof Omit<Need, "sport">, sportRaw?: unknown) => {
+    if (typeof gameId !== "string" || !gameId) return;
+    const cur = needs.get(gameId) ?? { main: false, league: false, slip: false, challenge: false, sport: null };
+    cur[kind] = true;
+    if (!cur.sport && typeof sportRaw === "string" && KNOWN_SPORTS.has(sportRaw as Sport)) {
+      cur.sport = sportRaw as Sport;
+    }
+    needs.set(gameId, cur);
+  };
+
+  for (const d of mainSnap.docs) {
+    const startsAt = (d.get("startsAt") as number | null | undefined) ?? 0;
+    if (startsAt > now) continue;
+    addNeed(d.get("gameId"), "main", d.get("sport"));
+  }
+  for (const d of leagueSnap.docs) {
+    if (d.get("status") !== "pending") continue;
+    const startsAt = (d.get("startsAt") as number | null | undefined) ?? 0;
+    if (startsAt > now) continue;
+    addNeed(d.get("gameId"), "league", d.get("sport"));
+  }
+  for (const d of slipSnap.docs) {
+    if (d.get("status") !== "pending") continue;
+    const legs = (d.get("legs") as Array<{ gameId?: string; status?: string; sport?: string }> | undefined) ?? [];
+    for (const leg of legs) {
+      if (leg.status && leg.status !== "pending") continue;
+      addNeed(leg.gameId, "slip", leg.sport);
+    }
+  }
+  for (const d of chSnap.docs) {
+    if (d.get("status") !== "accepted") continue;
+    const startsAt = (d.get("startsAt") as number | null | undefined) ?? 0;
+    if (startsAt > now) continue;
+    addNeed(d.get("gameId"), "challenge", d.get("sport"));
+  }
+
+  if (needs.size === 0) {
+    return { ok: true, checked: 0, settled: 0, refreshedSports: [] as Sport[] };
+  }
+
+  const gameIds = [...needs.keys()];
+  const gameSnaps = await db.getAll(...gameIds.map((id) => db.collection("games").doc(id)));
+
+  const finalGameIds = new Set<string>();
+  const staleGameIds = new Set<string>();
+  const candidateSports = new Set<Sport>();
+
+  gameSnaps.forEach((snap, i) => {
+    const gid = gameIds[i]!;
+    const need = needs.get(gid)!;
+    if (!snap.exists) return;
+    const status = snap.get("status") as string | undefined;
+    const startsAt = (snap.get("startsAt") as number | null | undefined) ?? 0;
+    const sport = (snap.get("sport") as Sport | undefined) ?? need.sport;
+    if (status === "final") {
+      finalGameIds.add(gid);
+    } else if (!startsAt || startsAt <= now) {
+      staleGameIds.add(gid);
+      if (sport && KNOWN_SPORTS.has(sport)) candidateSports.add(sport);
+    }
+  });
+
+  const transitioned = new Set<string>();
+  const refreshedSports: Sport[] = [];
+
+  if (candidateSports.size > 0) {
+    const syncRef = db.collection("meta").doc("sportsSync");
+    const syncSnap = await syncRef.get();
+    const sportCheckedAt = (syncSnap.get("sportCheckedAt") as Record<string, number> | undefined) ?? {};
+    const lastRunTs = syncSnap.get("lastRunAt") as { toMillis?: () => number } | undefined;
+    const lastRunMs = lastRunTs?.toMillis ? lastRunTs.toMillis() : 0;
+
+    const dueSports = new Set<Sport>();
+    for (const sp of candidateSports) {
+      const last = Math.max(sportCheckedAt[sp] ?? 0, lastRunMs);
+      if (now - last >= SPORT_REFRESH_COOLDOWN_MS) dueSports.add(sp);
+    }
+
+    if (dueSports.size > 0) {
+      // Stamp cooldown before fetching so concurrent app launches don't duplicate external API calls.
+      const stamp: Record<string, number> = {};
+      for (const sp of dueSports) stamp[sp] = now;
+      await syncRef.set({ sportCheckedAt: stamp }, { merge: true }).catch(() => {});
+
+      const { games: raw } = await fetchGames(dueSports);
+      const relevant = raw.filter((g) => staleGameIds.has(g.id));
+      refreshedSports.push(...dueSports);
+
+      if (relevant.length > 0) {
+        const { transitions } = await writeChangedGamesWithTransitions(relevant, false, now);
+        for (const t of transitions) {
+          await handleGameTransition(t.gameId, t.prev, t.next).catch((err) =>
+            logger.warn("checkMyPendingBets transition failed", { gameId: t.gameId, err: String(err) })
+          );
+          if (t.next.status === "final") transitioned.add(t.gameId);
+        }
+      }
+    }
+  }
+
+  let settled = transitioned.size;
+  for (const gid of finalGameIds) {
+    if (transitioned.has(gid)) continue;
+    const need = needs.get(gid)!;
+    if (need.main) settled += await settleBetsForGame(gid).catch(() => 0);
+    if (need.league) settled += await settleLeagueBetsForGame(gid).catch(() => 0);
+    if (need.slip) settled += await settleSlipParlaysForGame(gid).catch(() => 0);
+    if (need.challenge) settled += await settleChallengesForGame(gid).catch(() => 0);
+  }
+
+  return { ok: true, checked: needs.size, settled, refreshedSports };
 });

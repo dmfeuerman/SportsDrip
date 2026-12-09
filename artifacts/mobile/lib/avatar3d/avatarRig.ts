@@ -169,16 +169,73 @@ function applySkinSSS(shader: THREE.WebGLProgramParametersWithUniforms) {
     `#include <lights_fragment_end>
     {
       float sssNdotV = clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 );
-      float sssRim = pow( 1.0 - sssNdotV, 2.2 ) * 0.22;
+      float sssRim = pow( 1.0 - sssNdotV, 2.0 ) * 0.22;
       float sssLum = dot( reflectedLight.directDiffuse, vec3( 0.299, 0.587, 0.114 ) );
-      float sssTerm = smoothstep( 0.0, 0.35, sssLum ) * ( 1.0 - smoothstep( 0.2, 0.75, sssLum ) );
-      vec3 sssTint = diffuseColor.rgb * vec3( 1.0, 0.38, 0.22 );
-      reflectedLight.indirectDiffuse += sssTint * ( sssTerm * 0.32 + sssRim * 0.45 );
+      float sssTerm = smoothstep( 0.0, 0.38, sssLum ) * ( 1.0 - smoothstep( 0.22, 0.78, sssLum ) );
+      vec3 sssTint = diffuseColor.rgb * vec3( 1.0, 0.44, 0.28 );
+      reflectedLight.indirectDiffuse += sssTint * ( sssTerm * 0.28 + sssRim * 0.34 );
     }`
   );
 }
 
-/** Small, cheap upgrades over the exported materials: glossy eyes, warm SSS skin, combed hair. */
+/**
+ * Stylized 3-band cel ramp + soft Fresnel studio rim light injected at
+ * lights_fragment_end. Normalizing by albedo luminance keeps dark skin tones
+ * and dark fabrics crisp while smoothing out noisy procedural mesh bumps.
+ */
+function applyStylizedCel(
+  shader: THREE.WebGLProgramParametersWithUniforms,
+  { blend = 0.76, specDamp = 0.3, rim = 0.22 }: { blend?: number; specDamp?: number; rim?: number } = {}
+) {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    "#include <lights_fragment_end>",
+    `#include <lights_fragment_end>
+    {
+      float celLum = dot( reflectedLight.directDiffuse, vec3( 0.299, 0.587, 0.114 ) );
+      float celBase = max( dot( diffuseColor.rgb, vec3( 0.299, 0.587, 0.114 ) ), 0.04 );
+      float celN = clamp( celLum / celBase, 0.0, 2.0 );
+      float celBand = 0.24
+        + 0.34 * smoothstep( 0.14, 0.27, celN )
+        + 0.34 * smoothstep( 0.52, 0.67, celN )
+        + 0.16 * smoothstep( 1.05, 1.28, celN );
+      float celRatio = clamp( celBand / max( celN, 0.001 ), 0.48, 1.42 );
+      reflectedLight.directDiffuse *= mix( 1.0, celRatio, ${blend.toFixed(2)} );
+      reflectedLight.directSpecular *= ${specDamp.toFixed(2)};
+      reflectedLight.indirectSpecular *= ${specDamp.toFixed(2)};
+      float celNdotV = clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 );
+      float celRim = smoothstep( 0.56, 0.88, 1.0 - celNdotV ) * smoothstep( -0.15, 0.45, normal.y + 0.3 );
+      vec3 celRimCol = mix( diffuseColor.rgb, vec3( 1.0, 0.96, 0.90 ), 0.52 );
+      reflectedLight.indirectDiffuse += celRimCol * celRim * ${rim.toFixed(2)};
+    }`
+  );
+}
+
+/** Attaches stylized cel shading on top of any existing onBeforeCompile hook (e.g. garment patterns). */
+function stylizeMaterial(
+  m: THREE.MeshStandardMaterial,
+  opts: { blend?: number; specDamp?: number; rim?: number; normalMult?: number; minRoughness?: number; key: string }
+) {
+  if (opts.normalMult !== undefined && m.normalMap) {
+    m.normalScale = m.normalScale.clone().multiplyScalar(opts.normalMult);
+  }
+  if (opts.minRoughness !== undefined) {
+    m.roughness = Math.max(m.roughness, opts.minRoughness);
+  }
+  const ph = m as THREE.MeshPhysicalMaterial;
+  if (ph.isMeshPhysicalMaterial && ph.clearcoat > 0) {
+    ph.clearcoat *= 0.25;
+  }
+  const prevCompile = m.onBeforeCompile;
+  const prevKey = m.customProgramCacheKey?.bind(m);
+  m.onBeforeCompile = (shader, renderer) => {
+    prevCompile?.(shader, renderer);
+    applyStylizedCel(shader, opts);
+  };
+  m.customProgramCacheKey = () => `${prevKey ? prevKey() : ""}:${opts.key}`;
+  m.needsUpdate = true;
+}
+
+/** Small, cheap upgrades over the exported materials: glossy eyes, stylized cel + warm SSS skin, combed hair. */
 function upgradeMaterial(src: THREE.MeshStandardMaterial, opts: { strands?: boolean } = {}): THREE.MeshStandardMaterial {
   if (src.name === "eye_white" || src.name === "iris" || src.name === "pupil" || src.name === "lens") {
     const m = new THREE.MeshPhysicalMaterial();
@@ -190,15 +247,26 @@ function upgradeMaterial(src: THREE.MeshStandardMaterial, opts: { strands?: bool
   }
   const m = src.clone();
   if (m.name === "skin") {
-    // Subtle ambient warmth paired with terminator/rim subsurface scattering.
-    m.emissive = new THREE.Color("#3a1408");
-    m.emissiveIntensity = 0.04;
-    m.onBeforeCompile = applySkinSSS;
-    m.customProgramCacheKey = () => "skinSSS";
+    // Soft studio skin with strong normal-map muscle relief and warm Pixar terminator SSS.
+    m.emissive = new THREE.Color("#3a160a");
+    m.emissiveIntensity = 0.038;
+    if (m.normalMap) m.normalScale = m.normalScale.clone().multiplyScalar(0.95);
+    m.roughness = Math.max(m.roughness, 0.52);
+    m.onBeforeCompile = (shader) => {
+      applySkinSSS(shader);
+      applyStylizedCel(shader, { blend: 0.12, specDamp: 0.72, rim: 0.18 });
+    };
+    m.customProgramCacheKey = () => "skinSSS_pixar_v3";
   }
-  if (m.name === "hair" && opts.strands && (m as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial) {
-    // The hair's TANGENT runs along the strands: a crisp stylized highlight band across them.
-    (m as THREE.MeshPhysicalMaterial).anisotropy = 0.72;
+  if (m.name === "hair") {
+    if (opts.strands && (m as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial) {
+      // The hair's TANGENT runs along the strands: a crisp stylized highlight band across them.
+      (m as THREE.MeshPhysicalMaterial).anisotropy = 0.62;
+    }
+    stylizeMaterial(m, { blend: 0.72, specDamp: 0.5, rim: 0.24, normalMult: 0.55, key: "celHair" });
+  }
+  if (m.name === "beard" || m.name === "brow") {
+    stylizeMaterial(m, { blend: 0.72, specDamp: 0.25, rim: 0.14, normalMult: 0.5, key: "celBeard" });
   }
   if (m.name === "beard") {
     // A thin shell over the skin at its edges.
@@ -347,17 +415,18 @@ export class AvatarRig {
     }
   }
 
-  /** Skin: warm subsurface scattering, plus the tattoo pass with this material's own uniforms. */
+  /** Skin: warm subsurface scattering, soft Pixar-style studio wrap, plus the tattoo pass with this material's own uniforms. */
   private skinShader(m: THREE.MeshStandardMaterial, extra?: (shader: THREE.WebGLProgramParametersWithUniforms) => void, key = "skinSSS") {
     const u = makeTattooUniforms();
     if (this.appearance) setTattooUniforms(u, this.appearance.tattoos);
     this.tattooU.set(m, u);
     m.onBeforeCompile = (shader) => {
       applySkinSSS(shader);
+      applyStylizedCel(shader, { blend: 0.12, specDamp: 0.72, rim: 0.18 });
       applyTattoos(shader, u);
       extra?.(shader);
     };
-    m.customProgramCacheKey = () => `${key}_tat`;
+    m.customProgramCacheKey = () => `${key}_pixar_v3_tat`;
     m.needsUpdate = true;
   }
 
@@ -604,6 +673,17 @@ export class AvatarRig {
         const dark = PATTERN_MATERIALS[srcMat.name];
         if (pattern && dark !== undefined) {
           patterned.set(c, applyPattern(c, pattern, pc1.clone().multiplyScalar(dark), pc2.clone().multiplyScalar(dark)));
+        }
+        // Apply stylized cel shading + soft rim to cloth/rubber/plastic garments while keeping metal & lenses glossy.
+        if (srcMat.name !== "metal" && srcMat.name !== "lens") {
+          stylizeMaterial(c as THREE.MeshStandardMaterial, {
+            blend: 0.42,
+            specDamp: 0.52,
+            rim: 0.24,
+            normalMult: 0.38,
+            minRoughness: 0.60,
+            key: "softCloth",
+          });
         }
         if (skinned) {
           // Outer layers win ties. Constant bias only: a slope-scaled factor pulls an inner layer's
@@ -1271,10 +1351,15 @@ function studioEnvironment(gl: THREE.WebGLRenderer | undefined): THREE.Texture |
  * reflection map so glossy eyes, metal and plastic have something to reflect.
  */
 export function addStudioLights(scene: THREE.Scene | THREE.Object3D, gl?: THREE.WebGLRenderer, { shadows = false } = {}) {
+  if (gl) {
+    gl.toneMapping = THREE.ACESFilmicToneMapping;
+    gl.toneMappingExposure = 1.05;
+  }
   const g = new THREE.Group();
-  g.add(new THREE.HemisphereLight("#f1f5f2", "#3b423e", 0.75));
-  const key = new THREE.DirectionalLight("#fff3e6", 2.15);
-  key.position.set(2.0, 3.5, 3.6);
+  // Friendly, even Pixar studio lighting: lower key angle prevents harsh "evil" brow shadows while sculpted muscle geometry drives body definition.
+  g.add(new THREE.HemisphereLight("#f8fbff", "#7a706a", 1.15));
+  const key = new THREE.DirectionalLight("#fff7f0", 1.80);
+  key.position.set(1.9, 2.25, 4.1);
   if (shadows) {
     key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024);
@@ -1291,19 +1376,19 @@ export function addStudioLights(scene: THREE.Scene | THREE.Object3D, gl?: THREE.
     key.target.position.set(0, 0.9, 0);
     g.add(key.target);
   }
-  const fill = new THREE.DirectionalLight("#dfe8ff", 0.72);
-  fill.position.set(-2.6, 1.4, 3.4);
-  const rim = new THREE.DirectionalLight("#ffb547", 1.3);
-  rim.position.set(-3, 2.4, -2.6);
-  const rim2 = new THREE.DirectionalLight("#a9d4ff", 0.85);
-  rim2.position.set(3, 1.8, -3);
+  const fill = new THREE.DirectionalLight("#e6eeff", 1.05);
+  fill.position.set(-2.5, 1.55, 3.8);
+  const rim = new THREE.DirectionalLight("#ffd28a", 1.20);
+  rim.position.set(-2.8, 2.3, -2.8);
+  const rim2 = new THREE.DirectionalLight("#b8dcff", 1.00);
+  rim2.position.set(2.8, 1.9, -3.0);
   g.add(key, fill, rim, rim2);
   scene.add(g);
   const env = studioEnvironment(gl);
   const s = scene as THREE.Scene;
   if (env && s.isScene) {
     s.environment = env;
-    s.environmentIntensity = 0.5;
+    s.environmentIntensity = 0.50;
   }
   return g;
 }

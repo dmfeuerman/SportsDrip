@@ -91,13 +91,23 @@ function neckOpening({ r = 0.07, front = 1.42, back = 1.45, vee = 0 }, x, y, z) 
   return -Math.max(radial - r, yOpen - y);
 }
 
-/** Distance of a point from the edge of a neck opening (for collar bands). */
+/** Distance of a point from the edge of a neck opening (for collar bands), capped above the neckline so the cylinder wall never clips the jaw. */
 function collarBand(o, x, y, z, width) {
-  return Math.abs(neckOpening(o, x, y, z)) - width;
+  return Math.max(Math.abs(neckOpening(o, x, y, z)) - width, y - (o.back + width + 0.015));
 }
 
 /** A top's offset: `off`, plus the waist allowance as it comes down over the bottoms' waistband. */
 const overWaist = (off) => (x, y, z) => off + L.waist * sstep(1.06, 0.99, y);
+
+/** Snug top offset: hugs shoulders and neckline naturally while keeping waist clearance over bottoms. */
+function shirtOff(base, { collarPinch = 0.003 } = {}) {
+  return (x, y, z) => {
+    const waistBoost = Math.max(L.waist, L.top + L.waist - base) * sstep(1.06, 0.99, y);
+    const neckR = Math.hypot(x, (z + 0.012) * 0.92);
+    const collar = sstep(1.36, 1.43, y) * sstep(0.16, 0.095, neckR);
+    return base + waistBoost - collarPinch * collar;
+  };
+}
 
 /**
  * Tightens cloth right inside the armpit crease (between the inner arm and side
@@ -106,13 +116,14 @@ const overWaist = (off) => (x, y, z) => off + L.waist * sstep(1.06, 0.99, y);
  */
 function armpitPinch(x, y, z) {
   const ax = Math.abs(x);
-  if (ax < 0.1 || y < 1.1 || y > 1.38 || Math.abs(z) > 0.12) return 0;
+  if (ax < 0.1 || y < 1.1 || y > 1.30 || z < -0.09 || z > 0.03) return 0;
   const s = x >= 0 ? "L" : "R";
   const t = PARTS.torsoD(x, y, z);
   const a = PARTS.armD(s, x, y, z);
   const seam = sstep(0.045, 0.005, Math.abs(t - a));
-  const yMask = sstep(1.12, 1.2, y) * sstep(1.36, 1.31, y);
-  return seam * yMask;
+  const yMask = sstep(1.12, 1.18, y) * sstep(1.28, 1.23, y);
+  const zMask = sstep(0.025, -0.01, z);
+  return seam * yMask * zMask;
 }
 
 /** A garment field: the body pushed out by `off`, intersected with `region`. */
@@ -124,7 +135,7 @@ function inflate(off, region, { hands = false, feet = false, k = 0.004, detail =
     const p = armpitPinch(x, y, z);
     let b = bodyD(x, y, z, { hands, feet });
     if (drape) b = smin(b, drape(x, y, z) + 0.04 * p, 0.01 * (1 - 0.8 * p));
-    let d = b - o * (1 - 0.72 * p);
+    let d = b - o * (1 - 0.55 * p);
     if (detail) d -= detail(x, y, z);
     return smax(d, r, k);
   };
@@ -184,11 +195,11 @@ const sidePanel = (x, y, z) => Math.abs(z - 0.0) - 0.035 - 0.012 * sstep(1.2, 0.
 /* Hoodie: hood behind the neck, kangaroo pocket, drawstrings, ribbed cuffs and hem. */
 const HOOD_NECK = { r: 0.09, front: 1.42, back: 1.465 };
 function hoodD(x, y, z) {
-  // A soft fold of fabric lying around the back and sides of the neck.
-  const c = [0, 1.475, -0.07];
-  let d = Math.abs(sdEllipsoid(x - c[0], y - c[1], z - c[2], 0.125, 0.07, 0.08)) - 0.007;
-  d = smax(d, z - (0.03 - 0.06 * sstep(0.12, 0.0, Math.abs(x))), 0.01); // open at the front
-  d = smax(d, -(bodyD(x, y, z) - 0.012), 0.006);
+  // A sleeker fold of fabric lying naturally around the back and sides of the neck.
+  const c = [0, 1.472, -0.068];
+  let d = Math.abs(sdEllipsoid(x - c[0], y - c[1], z - c[2], 0.114, 0.062, 0.072)) - 0.0058;
+  d = smax(d, z - (0.026 - 0.056 * sstep(0.11, 0.0, Math.abs(x))), 0.01); // open at the front
+  d = smax(d, -(bodyD(x, y, z) - 0.009), 0.006);
   d = smax(d, -(scalpD(x, y, z) - 0.004), 0.006);
   return d;
 }
@@ -202,21 +213,36 @@ function pocketRegion(x, y, z) {
 
 /* ── outerwear ───────────────────────────────────────────────────────────── */
 
-const JACKET_NECK = { r: 0.104, front: 1.425, back: 1.468 };
-const zipLine = (x, y, z) => Math.max(Math.abs(x) - 0.004, -z);
+const JACKET_NECK = { r: 0.089, front: 1.418, back: 1.458 };
+const zipLine = (x, y, z) => Math.max(Math.abs(x) - 0.0036, -z);
+const JACKET_BASE = 0.0185;
 
-function standCollar(off, height = 0.035) {
-  // A band of rib knit standing around the neck opening, clear of inner crew/hoodie collars.
+/** Tailored outerwear offset: hugs the neckline and shoulders naturally and tapers sleeves toward the wrist while clearing slimmed tops underneath. */
+function jacketOff(base = JACKET_BASE, { shoulderTrim = 0.0018, sleeveTaper = 0.0014, collarPinch = 0.0034 } = {}) {
+  const withWaist = overWaist(base);
+  return (x, y, z) => {
+    const ax = Math.abs(x);
+    const neckR = Math.hypot(x, (z + 0.012) * 0.92);
+    const collar = sstep(1.36, 1.43, y) * sstep(0.16, 0.095, neckR);
+    const sh = sstep(1.32, 1.44, y) * sstep(0.1, 0.21, ax);
+    const at = Math.max(0, armT(x, y, z));
+    const tap = sstep(0.35, 0.92, at);
+    return withWaist(x, y, z) - collarPinch * collar - shoulderTrim * sh - sleeveTaper * tap;
+  };
+}
+
+function standCollar(off = JACKET_BASE, height = 0.026) {
+  // A snug rib-knit collar seated cleanly on the tailored jacket neckline.
   return (x, y, z) => {
     const o = JACKET_NECK;
     const zc = -0.012;
     const radial = Math.hypot(x, (z - zc) * 0.92);
     const fz = sstep(-0.06, 0.06, z);
     const y0 = lerp(o.back, o.front, fz);
-    const ring = Math.abs(radial - (o.r + off * 0.85)) - 0.007;
-    let d = smax(ring, Math.max(y0 - 0.012 - y, y - (y0 + height)), 0.0025);
+    const ring = Math.abs(radial - (o.r + off * 0.22)) - 0.005;
+    let d = smax(ring, Math.max(y0 - 0.015 - y, y - (y0 + height)), 0.0025);
     d = smax(d, -(bodyD(x, y, z) - 0.003), 0.003);
-    return d - rib(x, z, 45, 0.0004);
+    return d - rib(x, z, 48, 0.00035);
   };
 }
 
@@ -396,9 +422,9 @@ export const TEMPLATES = {
     look: "cotton",
     texture: TEXTURE.cotton,
     parts: [
-      cloth("primary", inflate(overWaist(L.top), torsoAndSleeves({ hem: 0.925, sleeve: 0.36, neck: CREW }), { detail: folds }), TOP_BOX),
-      cloth("secondary", inflate(L.top + L.trim, (x, y, z) => Math.max(collarBand(CREW, x, y, z, 0.0075), -neckOpening(CREW, x, y, z))), TOP_BOX, { h: 0.0018 }),
-      cloth("secondary", inflate(L.top + L.trim, (x, y, z) => sleeveBand(0.335, 0.36, x, y, z)), TOP_BOX, { h: 0.002 }),
+      cloth("primary", inflate(shirtOff(0.0068), torsoAndSleeves({ hem: 0.925, sleeve: 0.36, neck: CREW }), { detail: (x, y, z) => folds(x, y, z, 0.0008, 40) }), TOP_BOX),
+      cloth("secondary", inflate(shirtOff(0.0068 + 0.0019), (x, y, z) => Math.max(collarBand(CREW, x, y, z, 0.0075), -neckOpening(CREW, x, y, z))), TOP_BOX, { h: 0.0018 }),
+      cloth("secondary", inflate(0.0068 + 0.0019, (x, y, z) => sleeveBand(0.335, 0.36, x, y, z)), TOP_BOX, { h: 0.002 }),
     ],
   },
   top_longsleeve: {
@@ -407,9 +433,9 @@ export const TEMPLATES = {
     look: "cotton",
     texture: TEXTURE.cotton,
     parts: [
-      cloth("primary", inflate(overWaist(L.top), torsoAndSleeves({ hem: 0.925, sleeve: 0.95, neck: CREW }), { detail: (x, y, z) => folds(x, y, z) + 0.0006 * gauss(armT(x, y, z), 0.55, 0.05) * Math.sin(y * 260) }), TOP_BOX),
-      cloth("secondary", inflate(L.top + L.trim, (x, y, z) => Math.max(collarBand(CREW, x, y, z, 0.0075), -neckOpening(CREW, x, y, z))), TOP_BOX, { h: 0.0018 }),
-      cloth("secondary", inflate(L.top + L.trim, (x, y, z) => sleeveBand(0.89, 0.95, x, y, z), { detail: (x, y, z) => -rib(x - 0.3 * Math.sign(x), z, 50, 0.0006) }), TOP_BOX, { h: 0.002 }),
+      cloth("primary", inflate(shirtOff(0.0068), torsoAndSleeves({ hem: 0.925, sleeve: 0.95, neck: CREW }), { detail: (x, y, z) => folds(x, y, z, 0.0008, 40) + 0.0005 * gauss(armT(x, y, z), 0.55, 0.05) * Math.sin(y * 260) }), TOP_BOX),
+      cloth("secondary", inflate(shirtOff(0.0068 + 0.0019), (x, y, z) => Math.max(collarBand(CREW, x, y, z, 0.0075), -neckOpening(CREW, x, y, z))), TOP_BOX, { h: 0.0018 }),
+      cloth("secondary", inflate(0.0068 + 0.0019, (x, y, z) => sleeveBand(0.89, 0.95, x, y, z), { detail: (x, y, z) => -rib(x - 0.3 * Math.sign(x), z, 50, 0.0006) }), TOP_BOX, { h: 0.002 }),
     ],
   },
   top_jersey: {
@@ -419,13 +445,13 @@ export const TEMPLATES = {
     texture: TEXTURE.mesh,
     parts: [
       // Solid continuous jersey shell (no split seam along side panels).
-      cloth("primary", inflate(overWaist(L.top + 0.0035), jerseyRegion, { detail: folds }), TOP_BOX),
+      cloth("primary", inflate(shirtOff(0.0082), jerseyRegion, { detail: (x, y, z) => folds(x, y, z, 0.0008, 40) }), TOP_BOX),
       // Raised side panels layered cleanly over the primary body.
-      cloth("secondary", inflate(overWaist(L.top + 0.0035 + 0.0028), (x, y, z) => Math.max(jerseyRegion(x, y, z), sidePanel(x, y, z), 0.08 - Math.abs(x))), TOP_BOX, { h: 0.0022 }),
+      cloth("secondary", inflate(shirtOff(0.0082 + 0.0020), (x, y, z) => Math.max(jerseyRegion(x, y, z), sidePanel(x, y, z), 0.08 - Math.abs(x))), TOP_BOX, { h: 0.0022 }),
       // Trim around the neck and armholes.
-      cloth("secondary", inflate(L.top + 0.0035 + 0.0032, (x, y, z) => Math.max(Math.min(Math.abs(neckOpening(JERSEY_NECK, x, y, z)) - 0.0085, Math.abs(armhole(x, y, z)) - 0.0085), 0.915 - y, neckOpening(JERSEY_NECK, x, y, z), armhole(x, y, z))), TOP_BOX, { h: 0.0018 }),
+      cloth("secondary", inflate(shirtOff(0.0082 + 0.0022), (x, y, z) => Math.max(Math.min(Math.abs(neckOpening(JERSEY_NECK, x, y, z)) - 0.0085, Math.abs(armhole(x, y, z)) - 0.0085), 0.915 - y, neckOpening(JERSEY_NECK, x, y, z), armhole(x, y, z))), TOP_BOX, { h: 0.0018 }),
       // Number, front and back.
-      cloth("secondary", inflate(L.top + 0.0035 + 0.0032, (x, y, z) => {
+      cloth("secondary", inflate(shirtOff(0.0082 + 0.0022), (x, y, z) => {
         if (Math.abs(z) < 0.04) return 1;
         const u = z > 0 ? x : -x; // reads left-to-right from the front, and from behind
         return Math.max(numberD(u, y - (z > 0 ? 1.205 : 1.24)), jerseyRegion(x, y, z));
@@ -434,15 +460,15 @@ export const TEMPLATES = {
   },
   top_hoodie: {
     slot: "top",
-    hides: ["shoulders", "chest", "abdomen", "waist", "upperArms", "elbows"],
+    hides: ["shoulders", "chest", "abdomen", "upperArms", "elbows"],
     look: "fleece",
     texture: TEXTURE.fleece,
     parts: [
-      cloth("primary", inflate(overWaist(L.top + 0.004), torsoAndSleeves({ hem: 0.908, sleeve: 0.915, neck: HOOD_NECK }), { detail: (x, y, z) => folds(x, y, z, 0.0016, 30) }), TOP_BOX),
+      cloth("primary", inflate(shirtOff(0.0108), torsoAndSleeves({ hem: 0.913, sleeve: 0.915, neck: HOOD_NECK }), { detail: (x, y, z) => folds(x, y, z, 0.0012, 32) }), TOP_BOX),
       cloth("primary", hoodD, [[-0.17, 1.38, -0.17], [0.17, 1.58, 0.06]], { h: 0.0022 }),
-      cloth("primary_dark", inflate(overWaist(L.top + 0.004 + 0.0032), (x, y, z) => Math.max(pocketRegion(x, y, z), 0.908 - y)), [[-0.15, 0.92, 0.0], [0.15, 1.1, 0.18]], { h: 0.002 }),
-      cloth("primary_dark", inflate(L.top + 0.004 + L.trim * 0.95, (x, y, z) => sleeveBand(0.865, 0.92, x, y, z), { detail: (x, y, z) => -rib(x - 0.3 * Math.sign(x), z, 50, 0.0007) }), TOP_BOX, { h: 0.002 }),
-      cloth("primary_dark", inflate(overWaist(L.top + 0.004 + L.trim * 0.95), (x, y, z) => Math.max(y - 0.942, 0.906 - y, neckOpening(HOOD_NECK, x, y, z)), { detail: (x, y, z) => -rib(x, z, 120, 0.0007) }), [[-0.22, 0.87, -0.17], [0.22, 0.98, 0.18]], { h: 0.002 }),
+      cloth("primary_dark", inflate(shirtOff(0.0108 + 0.0024), (x, y, z) => Math.max(pocketRegion(x, y, z), 0.913 - y)), [[-0.15, 0.92, 0.0], [0.15, 1.1, 0.18]], { h: 0.002 }),
+      cloth("primary_dark", inflate(0.0108 + 0.0024, (x, y, z) => sleeveBand(0.865, 0.92, x, y, z), { detail: (x, y, z) => -rib(x - 0.3 * Math.sign(x), z, 50, 0.0007) }), TOP_BOX, { h: 0.002 }),
+      cloth("primary_dark", inflate(overWaist(0.0108 + 0.0018), (x, y, z) => Math.max(y - 0.942, 0.912 - y, neckOpening(HOOD_NECK, x, y, z)), { detail: (x, y, z) => -rib(x, z, 120, 0.0007) }), [[-0.22, 0.87, -0.17], [0.22, 0.98, 0.18]], { h: 0.002 }),
       built("secondary", (b) => {
         for (const s of [1, -1]) {
           const x = 0.032 * s;
@@ -450,14 +476,14 @@ export const TEMPLATES = {
           // Seat drawstrings cleanly on top of the hoodie chest while staying inside zipped outerwear on all frames.
           const raw = [
             [x, 1.425, z0],
-            [x * 1.03, 1.398, z0 + 0.018],
-            [x * 1.06, 1.372, z0 + 0.03],
-            [x * 1.08, 1.346, z0 + 0.036],
-            [x * 1.1, 1.322, z0 + 0.038],
+            [x * 1.02, 1.404, z0 + 0.015],
+            [x * 1.04, 1.384, z0 + 0.025],
+            [x * 1.05, 1.365, z0 + 0.031],
+            [x * 1.06, 1.348, z0 + 0.033],
           ];
-          const pts = raw.map((p) => onBody(p, L.top + 0.004 + 0.0022));
-          tube(b, pts.map((c) => ({ c, rx: 0.0036, rz: 0.0019, w: { Spine2: 1 } })), { steps: 8, radial: 8, capEnd: true });
-          ellipsoid(b, { c: pts[pts.length - 1].map((v, i) => v + [0, -0.0085, 0.0003][i]), r: [0.004, 0.0085, 0.0021], rows: 6, cols: 10, w: { Spine2: 1 } });
+          const pts = raw.map((p) => onBody(p, 0.0108 - 0.0008));
+          tube(b, pts.map((c) => ({ c, rx: 0.0026, rz: 0.0011, w: { Spine2: 1 } })), { steps: 8, radial: 8, capEnd: true });
+          ellipsoid(b, { c: pts[pts.length - 1].map((v, i) => v + [0, -0.0068, -0.0004][i]), r: [0.0028, 0.0064, 0.0011], rows: 6, cols: 10, w: { Spine2: 1 } });
         }
       }, { skinned: true }),
     ],
@@ -470,48 +496,48 @@ export const TEMPLATES = {
     look: "nylon",
     texture: TEXTURE.nylon,
     parts: [
-      cloth("primary", inflate(overWaist(L.outer), torsoAndSleeves({ hem: 0.93, sleeve: 0.935, neck: JACKET_NECK }), { detail: (x, y, z) => folds(x, y, z, 0.0022, 26) + 0.004 * sstep(0.2, 0.6, Math.max(0, armT(x, y, z))) }), TOP_BOX, { h: 0.003 }),
-      cloth("primary_dark", inflate(overWaist(L.outer + 0.0045), (x, y, z) => Math.max(y - 0.96, 0.905 - y), { detail: (x, y, z) => -rib(x, z, 110, 0.0009) }), [[-0.24, 0.88, -0.19], [0.24, 1.0, 0.2]], { h: 0.0022 }),
-      cloth("primary_dark", inflate(L.outer + L.trim, (x, y, z) => sleeveBand(0.885, 0.955, x, y, z), { detail: (x, y, z) => -rib(x - 0.3 * Math.sign(x), z, 50, 0.0008) }), TOP_BOX, { h: 0.0022 }),
-      cloth("primary_dark", standCollar(L.outer), [[-0.14, 1.39, -0.13], [0.14, 1.53, 0.13]], { h: 0.0018 }),
-      cloth("metal", inflate(overWaist(L.outer + 0.0045), (x, y, z) => Math.max(zipLine(x, y, z), 0.92 - y, y - 1.46)), [[-0.02, 0.9, 0.05], [0.02, 1.48, 0.22]], { h: 0.0012 }),
+      cloth("primary", inflate(jacketOff(JACKET_BASE), torsoAndSleeves({ hem: 0.93, sleeve: 0.93, neck: JACKET_NECK }), { detail: (x, y, z) => folds(x, y, z, 0.0011, 30) }), TOP_BOX, { h: 0.0028 }),
+      cloth("primary_dark", inflate(overWaist(JACKET_BASE + 0.0024), (x, y, z) => Math.max(y - 0.955, 0.908 - y), { detail: (x, y, z) => -rib(x, z, 110, 0.0008) }), [[-0.24, 0.88, -0.19], [0.24, 1.0, 0.2]], { h: 0.0022 }),
+      cloth("primary_dark", inflate(jacketOff(JACKET_BASE + 0.0020), (x, y, z) => sleeveBand(0.885, 0.95, x, y, z), { detail: (x, y, z) => -rib(x - 0.3 * Math.sign(x), z, 50, 0.0007) }), TOP_BOX, { h: 0.0022 }),
+      cloth("primary_dark", standCollar(JACKET_BASE, 0.024), [[-0.14, 1.39, -0.13], [0.14, 1.53, 0.13]], { h: 0.0018 }),
+      cloth("metal", inflate(overWaist(JACKET_BASE + 0.0024), (x, y, z) => Math.max(zipLine(x, y, z), 0.92 - y, y - 1.445)), [[-0.02, 0.9, 0.05], [0.02, 1.48, 0.22]], { h: 0.0012 }),
       // Utility pocket on the left sleeve.
-      cloth("primary_dark", inflate(L.outer + 0.0045, (x, y, z) => {
+      cloth("primary_dark", inflate(jacketOff(JACKET_BASE + 0.0022), (x, y, z) => {
         if (x < 0.15) return 1;
         const t = armT(x, y, z);
         if (t < 0) return 1;
-        return Math.max(Math.abs(t - 0.24) * ARM_LEN - 0.03, Math.abs(z - 0.0) - 0.024);
+        return Math.max(Math.abs(t - 0.24) * ARM_LEN - 0.028, Math.abs(z - 0.0) - 0.022);
       }), [[0.15, 1.15, -0.08], [0.32, 1.38, 0.08]], { h: 0.0018 }),
     ],
   },
   outerwear_varsity: {
     slot: "outerwear",
-    hides: ["shoulders", "chest", "abdomen", "elbows"],
+    hides: ["chest", "abdomen", "elbows"],
     look: "suede",
     parts: [
-      cloth("primary", inflate(overWaist(L.outer), torsoAndSleeves({ hem: 0.93, sleeve: 0.04, neck: JACKET_NECK }), { detail: (x, y, z) => folds(x, y, z, 0.0018, 26) }), TOP_BOX, { h: 0.003 }),
-      cloth("secondary", inflate(L.outer + 0.0035, (x, y, z) => Math.max(armT(x, y, z) >= 0.025 ? -1 : 0.02, armPast(0.935, x, y, z)), { detail: (x, y, z) => folds(x, y, z, 0.0018, 26) }), TOP_BOX, { h: 0.003, look: "leather" }),
-      cloth("primary_dark", inflate(overWaist(L.outer + 0.004), (x, y, z) => Math.max(y - 0.96, 0.905 - y), { detail: (x, y, z) => -rib(x, z, 110, 0.0009) - 0.0016 * gauss(y, 0.935, 0.0035) }), [[-0.24, 0.88, -0.19], [0.24, 1.0, 0.2]], { h: 0.0018 }),
-      cloth("primary_dark", inflate(L.outer + L.trim, (x, y, z) => sleeveBand(0.885, 0.955, x, y, z), { detail: (x, y, z) => -rib(x - 0.3 * Math.sign(x), z, 50, 0.0008) }), TOP_BOX, { h: 0.0022 }),
-      cloth("primary_dark", standCollar(L.outer, 0.028), [[-0.14, 1.39, -0.13], [0.14, 1.53, 0.13]], { h: 0.0018 }),
+      cloth("primary", inflate(jacketOff(JACKET_BASE), torsoAndSleeves({ hem: 0.93, sleeve: 0.08, neck: JACKET_NECK }), { detail: (x, y, z) => folds(x, y, z, 0.0011, 30) }), TOP_BOX, { h: 0.0028 }),
+      cloth("secondary", inflate(jacketOff(JACKET_BASE + 0.0014), (x, y, z) => Math.max(armT(x, y, z) >= 0.005 ? -1 : 0.02, armPast(0.93, x, y, z)), { detail: (x, y, z) => folds(x, y, z, 0.0011, 30) }), TOP_BOX, { h: 0.0028, look: "leather" }),
+      cloth("primary_dark", inflate(overWaist(JACKET_BASE + 0.0024), (x, y, z) => Math.max(y - 0.955, 0.908 - y), { detail: (x, y, z) => -rib(x, z, 110, 0.0008) - 0.0014 * gauss(y, 0.932, 0.0035) }), [[-0.24, 0.88, -0.19], [0.24, 1.0, 0.2]], { h: 0.0018 }),
+      cloth("primary_dark", inflate(jacketOff(JACKET_BASE + 0.0022), (x, y, z) => sleeveBand(0.885, 0.95, x, y, z), { detail: (x, y, z) => -rib(x - 0.3 * Math.sign(x), z, 50, 0.0007) }), TOP_BOX, { h: 0.0022 }),
+      cloth("primary_dark", standCollar(JACKET_BASE, 0.022), [[-0.14, 1.39, -0.13], [0.14, 1.53, 0.13]], { h: 0.0018 }),
       // Snaps down the front.
-      cloth("metal", inflate(overWaist(L.outer + 0.004), (x, y, z) => {
+      cloth("metal", inflate(overWaist(JACKET_BASE + 0.0024), (x, y, z) => {
         if (z < 0.05) return 1;
         let d = 1;
-        for (let i = 0; i < 5; i++) d = Math.min(d, Math.hypot(x, y - (1.0 + i * 0.09)) - 0.0065);
+        for (let i = 0; i < 5; i++) d = Math.min(d, Math.hypot(x, y - (1.0 + i * 0.09)) - 0.006);
         return d;
       }), [[-0.02, 0.97, 0.05], [0.02, 1.4, 0.22]], { h: 0.001 }),
       // Felt chest patch.
-      cloth("secondary", inflate(L.outer + 0.004, (x, y, z) => (z < 0.03 ? 1 : sdRoundBox(x - 0.075, y - 1.27, 0, 0.032, 0.036, 1, 0.012))), [[0.02, 1.2, 0.03], [0.13, 1.34, 0.22]], { h: 0.0015 }),
+      cloth("secondary", inflate(JACKET_BASE + 0.0024, (x, y, z) => (z < 0.03 ? 1 : sdRoundBox(x - 0.075, y - 1.27, 0, 0.03, 0.034, 1, 0.011))), [[0.02, 1.2, 0.03], [0.13, 1.34, 0.22]], { h: 0.0015 }),
     ],
   },
   outerwear_puffer: {
     slot: "outerwear",
-    hides: ["neck", "shoulders", "chest", "abdomen", "upperArms", "elbows"],
+    hides: ["shoulders", "chest", "abdomen", "upperArms", "elbows"],
     look: "nylon",
     texture: TEXTURE.nylon,
     parts: [
-      cloth("primary", inflate((x, y, z) => overWaist(L.outer + 0.009)(x, y, z) + 0.005 * sstep(1.0, 1.3, y), torsoAndSleeves({ hem: 0.905, sleeve: 0.935, neck: { r: 0.1, front: 1.43, back: 1.468 } }), {
+      cloth("primary", inflate((x, y, z) => jacketOff(0.0198, { shoulderTrim: 0.0020, sleeveTaper: 0.0016, collarPinch: 0.0030 })(x, y, z) + 0.0014 * sstep(1.0, 1.28, y), torsoAndSleeves({ hem: 0.91, sleeve: 0.93, neck: { r: 0.09, front: 1.422, back: 1.46 } }), {
         detail: (x, y, z) => {
           // Continuous everywhere: the sleeve quilt rings are measured as
           // distance from the shoulder joint (not the arm parameter, whose
@@ -522,19 +548,19 @@ export const TEMPLATES = {
           const U = REST[B("Arm", side)];
           const ad = Math.hypot(x - U[0], y - U[1], z - U[2]);
           const s = sstep(0.13, 0.24, Math.abs(x));
-          return -lerp(quilt(y), quilt(ad, 0.07, 0.006), s);
+          return -lerp(quilt(y, 0.062, 0.0044), quilt(ad, 0.07, 0.0036), s);
         },
-        k: 0.008,
-      }), TOP_BOX, { h: 0.0032 }),
+        k: 0.007,
+      }), TOP_BOX, { h: 0.003 }),
       // High collar.
       cloth("primary_dark", (x, y, z) => {
         const radial = Math.hypot(x, (z + 0.012) * 0.92);
-        let d = Math.max(Math.abs(radial - 0.094) - 0.011, 1.415 - y, y - 1.525);
-        d = smax(d, -(bodyD(x, y, z) - 0.006), 0.006);
-        return d - quilt(y, 0.045, 0.004);
-      }, [[-0.15, 1.38, -0.15], [0.15, 1.55, 0.15]], { h: 0.0022 }),
-      cloth("primary_dark", inflate(L.outer + 0.009 + L.trim, (x, y, z) => sleeveBand(0.89, 0.955, x, y, z), { detail: (x, y, z) => -rib(x - 0.3 * Math.sign(x), z, 50, 0.0008) }), TOP_BOX, { h: 0.0022 }),
-      cloth("metal", inflate(overWaist(L.outer + 0.0185), (x, y, z) => Math.max(zipLine(x, y, z), 0.91 - y, y - 1.5)), [[-0.02, 0.89, 0.05], [0.02, 1.52, 0.24]], { h: 0.0012 }),
+        let d = Math.max(Math.abs(radial - 0.084) - 0.0066, 1.415 - y, y - 1.502);
+        d = smax(d, -(bodyD(x, y, z) - 0.004), 0.005);
+        return d - quilt(y, 0.045, 0.0022);
+      }, [[-0.15, 1.38, -0.15], [0.15, 1.54, 0.15]], { h: 0.0022 }),
+      cloth("primary_dark", inflate(jacketOff(0.0198 + 0.0020, { shoulderTrim: 0.0020, sleeveTaper: 0.0016, collarPinch: 0.0030 }), (x, y, z) => sleeveBand(0.89, 0.95, x, y, z), { detail: (x, y, z) => -rib(x - 0.3 * Math.sign(x), z, 50, 0.0007) }), TOP_BOX, { h: 0.0022 }),
+      cloth("metal", inflate(overWaist(0.0198 + 0.0036), (x, y, z) => Math.max(zipLine(x, y, z), 0.915 - y, y - 1.48)), [[-0.02, 0.89, 0.05], [0.02, 1.5, 0.24]], { h: 0.0012 }),
     ],
   },
 
@@ -545,9 +571,9 @@ export const TEMPLATES = {
     look: "mesh",
     texture: TEXTURE.mesh,
     parts: [
-      cloth("primary", inflate((x, y, z) => L.bottom + 0.006 + 0.02 * sstep(0.12, 0.5, Math.max(0, legT(x, y, z))), bottomsRegion(0.52, WAIST - 0.02), { drape: hipDrape, detail: (x, y, z) => folds(x, y, z, 0.0016, 30) }), BOTTOM_BOX),
-      cloth("secondary", inflate(L.bottom + 0.006 + 0.003, (x, y, z) => Math.max(y - WAIST, WAIST - 0.035 - y), { drape: hipDrape, detail: (x, y, z) => -rib(x, z, 100, 0.0006) }), [[-0.22, 0.94, -0.17], [0.22, 1.03, 0.17]], { h: 0.0018 }),
-      cloth("secondary", inflate((x, y, z) => L.bottom + 0.006 + 0.0036 + 0.02 * sstep(0.12, 0.5, Math.max(0, legT(x, y, z))), (x, y, z) => Math.max(legStripe(x, y, z, 0.007), bottomsRegion(0.52, WAIST - 0.03)(x, y, z), legT(x, y, z) < 0.07 ? 0.01 : -1), { drape: hipDrape }), BOTTOM_BOX, { h: 0.0018 }),
+      cloth("primary", inflate((x, y, z) => L.bottom + 0.0035 + 0.012 * sstep(0.12, 0.5, Math.max(0, legT(x, y, z))), bottomsRegion(0.535, WAIST - 0.02), { drape: hipDrape, detail: (x, y, z) => folds(x, y, z, 0.0011, 32) }), BOTTOM_BOX),
+      cloth("secondary", inflate(L.bottom + 0.0035 + 0.0024, (x, y, z) => Math.max(y - WAIST, WAIST - 0.035 - y), { drape: hipDrape, detail: (x, y, z) => -rib(x, z, 100, 0.0006) }), [[-0.22, 0.94, -0.17], [0.22, 1.03, 0.17]], { h: 0.0018 }),
+      cloth("secondary", inflate((x, y, z) => L.bottom + 0.0035 + 0.0028 + 0.012 * sstep(0.12, 0.5, Math.max(0, legT(x, y, z))), (x, y, z) => Math.max(legStripe(x, y, z, 0.007), bottomsRegion(0.535, WAIST - 0.03)(x, y, z), legT(x, y, z) < 0.07 ? 0.01 : -1), { drape: hipDrape }), BOTTOM_BOX, { h: 0.0018 }),
     ],
   },
   bottom_pants: {
@@ -556,12 +582,12 @@ export const TEMPLATES = {
     look: "canvas",
     texture: TEXTURE.twill,
     parts: [
-      cloth("primary", inflate((x, y, z) => L.bottom + 0.008 + 0.008 * sstep(0.3, 0.9, Math.max(0, legT(x, y, z))), bottomsRegion(0.965, WAIST - 0.02), { drape: hipDrape, detail: (x, y, z) => folds(x, y, z, 0.0018, 30) + 0.0008 * gauss(legT(x, y, z), 0.53, 0.05) * Math.sin(y * 160 + 4 * noise3(x * 30, 0, z * 30)) }), BOTTOM_BOX, { h: 0.0028 }),
+      cloth("primary", inflate((x, y, z) => L.bottom + 0.0045 + 0.005 * sstep(0.3, 0.9, Math.max(0, legT(x, y, z))), bottomsRegion(0.965, WAIST - 0.02), { drape: hipDrape, detail: (x, y, z) => folds(x, y, z, 0.0012, 32) + 0.0006 * gauss(legT(x, y, z), 0.53, 0.05) * Math.sin(y * 160 + 4 * noise3(x * 30, 0, z * 30)) }), BOTTOM_BOX, { h: 0.0028 }),
       // Belt with a buckle.
-      cloth("secondary_dark", inflate(L.bottom + 0.008 + 0.003, (x, y, z) => Math.max(y - WAIST, WAIST - 0.03 - y), { drape: hipDrape }), [[-0.22, 0.95, -0.17], [0.22, 1.03, 0.17]], { h: 0.0018 }),
-      cloth("metal", inflate(L.bottom + 0.008 + 0.005, (x, y, z) => (z < 0.05 ? 1 : Math.max(sdRoundBox(x, y - (WAIST - 0.015), 0, 0.022, 0.017, 1, 0.003), -sdRoundBox(x, y - (WAIST - 0.015), 0, 0.014, 0.009, 1, 0.002)))), [[-0.04, 0.96, 0.05], [0.04, 1.03, 0.17]], { h: 0.001 }),
+      cloth("secondary_dark", inflate(L.bottom + 0.0045 + 0.0024, (x, y, z) => Math.max(y - WAIST, WAIST - 0.03 - y), { drape: hipDrape }), [[-0.22, 0.95, -0.17], [0.22, 1.03, 0.17]], { h: 0.0018 }),
+      cloth("metal", inflate(L.bottom + 0.0045 + 0.0042, (x, y, z) => (z < 0.05 ? 1 : Math.max(sdRoundBox(x, y - (WAIST - 0.015), 0, 0.022, 0.017, 1, 0.003), -sdRoundBox(x, y - (WAIST - 0.015), 0, 0.014, 0.009, 1, 0.002)))), [[-0.04, 0.96, 0.05], [0.04, 1.03, 0.17]], { h: 0.001 }),
       // Cargo pockets.
-      cloth("secondary", inflate((x, y, z) => L.bottom + 0.0135 + 0.008 * sstep(0.3, 0.9, Math.max(0, legT(x, y, z))), (x, y, z) => {
+      cloth("secondary", inflate((x, y, z) => L.bottom + 0.0095 + 0.005 * sstep(0.3, 0.9, Math.max(0, legT(x, y, z))), (x, y, z) => {
         const t = legT(x, y, z);
         if (t < 0) return 1;
         return Math.max(Math.abs(t - 0.36) * LEG_LEN - 0.065, legStripe(x, y, z, 0.03));
@@ -574,10 +600,10 @@ export const TEMPLATES = {
     look: "fleece",
     texture: TEXTURE.fleece,
     parts: [
-      cloth("primary", inflate((x, y, z) => L.bottom + 0.008 + 0.003 * sstep(0.1, 0.3, Math.max(0, legT(x, y, z))) - 0.007 * sstep(0.6, 0.93, Math.max(0, legT(x, y, z))), bottomsRegion(0.93, WAIST - 0.02), { drape: hipDrape, detail: (x, y, z) => folds(x, y, z, 0.0018, 30) + 0.0009 * sstep(0.75, 0.9, legT(x, y, z)) * Math.sin(y * 260) }), BOTTOM_BOX, { h: 0.0028 }),
-      cloth("secondary", inflate(L.bottom + 0.013, (x, y, z) => legBand(0.9, 0.97, x, y, z), { drape: null, detail: (x, y, z) => -rib(x - 0.1 * Math.sign(x), z, 60, 0.0007) }), BOTTOM_BOX, { h: 0.002 }),
-      cloth("secondary", inflate(L.bottom + 0.008 + 0.003, (x, y, z) => Math.max(y - WAIST, WAIST - 0.035 - y), { drape: hipDrape, detail: (x, y, z) => -rib(x, z, 100, 0.0006) }), [[-0.22, 0.94, -0.17], [0.22, 1.03, 0.17]], { h: 0.0018 }),
-      cloth("secondary", inflate((x, y, z) => L.bottom + 0.008 + 0.0038 + 0.003 * sstep(0.1, 0.3, Math.max(0, legT(x, y, z))) - 0.007 * sstep(0.6, 0.93, Math.max(0, legT(x, y, z))), (x, y, z) => Math.max(legStripe(x, y, z, 0.006), bottomsRegion(0.9, WAIST - 0.035)(x, y, z), legT(x, y, z) < 0.07 ? 0.01 : -1), { drape: hipDrape }), BOTTOM_BOX, { h: 0.0018 }),
+      cloth("primary", inflate((x, y, z) => L.bottom + 0.0048 + 0.002 * sstep(0.1, 0.3, Math.max(0, legT(x, y, z))) - 0.0045 * sstep(0.6, 0.93, Math.max(0, legT(x, y, z))), bottomsRegion(0.93, WAIST - 0.02), { drape: hipDrape, detail: (x, y, z) => folds(x, y, z, 0.0012, 32) + 0.0007 * sstep(0.75, 0.9, legT(x, y, z)) * Math.sin(y * 260) }), BOTTOM_BOX, { h: 0.0028 }),
+      cloth("secondary", inflate(L.bottom + 0.0085, (x, y, z) => legBand(0.9, 0.97, x, y, z), { drape: null, detail: (x, y, z) => -rib(x - 0.1 * Math.sign(x), z, 60, 0.0007) }), BOTTOM_BOX, { h: 0.002 }),
+      cloth("secondary", inflate(L.bottom + 0.0048 + 0.0024, (x, y, z) => Math.max(y - WAIST, WAIST - 0.035 - y), { drape: hipDrape, detail: (x, y, z) => -rib(x, z, 100, 0.0006) }), [[-0.22, 0.94, -0.17], [0.22, 1.03, 0.17]], { h: 0.0018 }),
+      cloth("secondary", inflate((x, y, z) => L.bottom + 0.0048 + 0.0028 + 0.002 * sstep(0.1, 0.3, Math.max(0, legT(x, y, z))) - 0.0045 * sstep(0.6, 0.93, Math.max(0, legT(x, y, z))), (x, y, z) => Math.max(legStripe(x, y, z, 0.006), bottomsRegion(0.9, WAIST - 0.035)(x, y, z), legT(x, y, z) < 0.07 ? 0.01 : -1), { drape: hipDrape }), BOTTOM_BOX, { h: 0.0018 }),
     ],
   },
 
@@ -821,7 +847,7 @@ export const TEMPLATES = {
       rigid("primary", (x, y, z) => {
         const { u, v } = coverage("banded", x, y, z);
         const inner = scalpD(x, y, z) - HAT_FIT.banded.hatGap(v);
-        let d = Math.max(inner - 0.0085, -inner + 0.002, u - 0.034, -u);
+        let d = Math.max(inner - 0.0085, -inner - 0.0018, u - 0.034, -u);
         const { phi } = polar(x, y, z);
         d += 0.0008 * Math.abs(Math.sin(phi * 36)); // knit ribs
         return d;
@@ -874,9 +900,9 @@ function openFront(t, { hem, neck, off = L.outer, facing = "primary_dark", hides
   );
   return { ...t, hides, parts };
 }
-TEMPLATES.outerwear_bomber_open = openFront(TEMPLATES.outerwear_bomber, { hem: 0.915, neck: JACKET_NECK });
-TEMPLATES.outerwear_varsity_open = openFront(TEMPLATES.outerwear_varsity, { hem: 0.915, neck: JACKET_NECK, hides: ["elbows"] });
-TEMPLATES.outerwear_puffer_open = openFront(TEMPLATES.outerwear_puffer, { hem: 0.905, neck: { r: 0.1, front: 1.43, back: 1.468 }, off: L.outer + 0.009, hides: ["elbows"] });
+TEMPLATES.outerwear_bomber_open = openFront(TEMPLATES.outerwear_bomber, { hem: 0.915, neck: JACKET_NECK, off: JACKET_BASE });
+TEMPLATES.outerwear_varsity_open = openFront(TEMPLATES.outerwear_varsity, { hem: 0.915, neck: JACKET_NECK, off: JACKET_BASE, hides: ["elbows"] });
+TEMPLATES.outerwear_puffer_open = openFront(TEMPLATES.outerwear_puffer, { hem: 0.91, neck: { r: 0.09, front: 1.422, back: 1.46 }, off: 0.0205, hides: ["elbows"] });
 
 /* ── crown ───────────────────────────────────────────────────────────────── */
 

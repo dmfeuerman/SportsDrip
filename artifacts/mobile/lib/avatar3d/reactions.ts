@@ -129,7 +129,17 @@ export class Skeleton {
         if (last !== undefined) ang += Math.round((last - ang) / (Math.PI * 2)) * Math.PI * 2;
         ang = THREE.MathUtils.clamp(ang, -1.8, 1.8) * defined * palmW;
         this.lastTwist[side] = ang;
-        foreW.premultiply(Q().setFromAxisAngle(axis, ang));
+        const rollBone = `${side}ForeArmRoll`;
+        if (this.has(rollBone)) {
+          // Distribute pronation/supination smoothly along the forearm so the wrist never candy-wrapper pinches.
+          foreW.premultiply(Q().setFromAxisAngle(axis, ang * 0.55));
+          const rollQ = Q().setFromAxisAngle(restFore, ang * 0.45);
+          pose.local.set(rollBone, rollQ);
+          const curHand = pose.local.get(hand) ?? Q();
+          pose.local.set(hand, rollQ.clone().multiply(curHand));
+        } else {
+          foreW.premultiply(Q().setFromAxisAngle(axis, ang));
+        }
       }
     }
     pose.local.set(fore, armW.clone().invert().multiply(foreW));

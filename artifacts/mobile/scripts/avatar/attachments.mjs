@@ -67,7 +67,7 @@ export function crownSeats() {
     const f = style === "bald" ? scalpD : (x, y, z) => Math.min(HAIR[style](x, y, z), scalpD(x, y, z));
     const tops = topsFor(f);
     const top = tops[tops.length - 1];
-    out[style] = style === "bald" || style === "buzz" ? top : Math.max(tops[Math.floor(tops.length * 0.6)], top - 0.0035);
+    out[style] = style === "bald" || style === "buzz" ? top : Math.max(tops[Math.floor(tops.length * 0.6)], top - 0.0022);
   }
   return { seats: out };
 }

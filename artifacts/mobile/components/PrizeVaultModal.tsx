@@ -417,7 +417,16 @@ export default function PrizeVaultModal({ visible, initialView = "boxes", onClos
     ? BOX_DISPLAY[BOX_TIERS[activeIndex + 1]!].label.replace(" Box", "")
     : BOX_DISPLAY[BOX_TIERS[activeIndex - 1]!].label.replace(" Box", "");
 
-  const showPopup = visible && !spinning && !overlayBusy;
+  // Wait for another popup (XP, level-up…) before showing the vault, e.g. right after the
+  // wheel closes. But once the vault is up, a popup that arrives later must NOT unmount it:
+  // dismissing the vault's Modal while the new popup's Modal presents in the same frame can
+  // leave an invisible iOS modal window over the app that swallows every touch.
+  const [vaultUp, setVaultUp] = useState(false);
+  const showPopup = visible && !spinning && (vaultUp || !overlayBusy);
+  useEffect(() => {
+    if (!visible || spinning) setVaultUp(false);
+    else if (showPopup) setVaultUp(true);
+  }, [visible, spinning, showPopup]);
 
   // Re-sync the horizontal pager whenever the vault modal re-mounts (e.g. after SpinWheel closes
   // or after switching back from Odds/Free Bet) so activeIndex never drifts from the visible slide.

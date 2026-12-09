@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db, FieldValue, pairId, requireAuth, Timestamp } from "../lib/economy";
 import { isFreeMove, loadoutOf } from "../lib/moves";
 import { playerLevel } from "../lib/progression";
+import { autoClaimSoon } from "./levelChallenges";
 
 /**
  * Player profiles: what a tapped league card or friend row opens.
@@ -49,6 +50,9 @@ export const updateFavoriteTeams = onCall({ region: "us-central1" }, async (req)
     ...(reminders !== undefined ? { teamReminders: reminders } : {}),
     updatedAt: FieldValue.serverTimestamp(),
   });
+  // "Pick your favorite teams" is an XP challenge: pay it now, so the XP popup shows
+  // right away instead of the next time the Levels page loads.
+  await autoClaimSoon(uid);
   return { ok: true, teams };
 });
 

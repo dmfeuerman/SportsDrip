@@ -48,11 +48,12 @@ function triNormal(P, I, t) {
  * (one of ±X, ±Y, ±Z). Returns a chart index per triangle and each chart's
  * projection axis.
  */
-export function charts(P, I, { minTris = 12 } = {}) {
+export function charts(P, I, { minTris = 12, group = null } = {}) {
   const nt = I.length / 3;
   const nrm = [];
   const dir = new Int8Array(nt);
   const along = (t, d) => nrm[t][d >> 1] * (d & 1 ? -1 : 1);
+  const sameGroup = (a, b) => !group || group[a] === group[b];
   for (let t = 0; t < nt; t++) {
     const n = triNormal(P, I, t);
     nrm.push(n);
@@ -79,7 +80,7 @@ export function charts(P, I, { minTris = 12 } = {}) {
   for (let pass = 0; pass < 4; pass++) {
     for (let t = 0; t < nt; t++) {
       const count = new Map();
-      for (const o of nb[t]) count.set(dir[o], (count.get(dir[o]) ?? 0) + 1);
+      for (const o of nb[t]) if (sameGroup(t, o)) count.set(dir[o], (count.get(dir[o]) ?? 0) + 1);
       for (const [d, c] of count) if (d !== dir[t] && c >= 2 && along(t, d) > 0.35) dir[t] = d;
     }
   }
@@ -89,7 +90,7 @@ export function charts(P, I, { minTris = 12 } = {}) {
     return i;
   };
   const union = () => {
-    for (let t = 0; t < nt; t++) for (const o of nb[t]) if (dir[o] === dir[t]) parent[find(o)] = find(t);
+    for (let t = 0; t < nt; t++) for (const o of nb[t]) if (dir[o] === dir[t] && sameGroup(t, o)) parent[find(o)] = find(t);
   };
   union();
   // Small charts fold into a neighbouring chart they face well enough.
@@ -101,7 +102,7 @@ export function charts(P, I, { minTris = 12 } = {}) {
       if (size.get(find(t)) >= minTris) continue;
       let best = null;
       for (const o of nb[t]) {
-        if (find(o) === find(t)) continue;
+        if (find(o) === find(t) || !sameGroup(t, o)) continue;
         const score = along(t, dir[o]) + 0.001 * size.get(find(o));
         if (along(t, dir[o]) > 0.2 && (!best || score > best.score)) best = { d: dir[o], score };
       }
@@ -132,14 +133,15 @@ export function charts(P, I, { minTris = 12 } = {}) {
 
 /**
  * Lays out several meshes' charts in one square atlas. Each entry is
- * { P, I, weight? } (positions, indices, relative texel density — e.g. less
- * for variants mostly hidden under a hat); returns per entry the triangle →
- * chart map and per-corner UVs (Float32Array, 6 per triangle), in [0, 1].
+ * { P, I, weight?, group? } (positions, indices, relative texel density — e.g. less
+ * for variants mostly hidden under a hat — and optional per-triangle group IDs that
+ * prevent charts from merging across overlapping limbs); returns per entry the
+ * triangle → chart map and per-corner UVs (Float32Array, 6 per triangle), in [0, 1].
  */
 export function atlas(entries, size, { pad = Math.max(2, size / 128) } = {}) {
   const all = [];
   for (const [ei, e] of entries.entries()) {
-    const { chart, axis } = charts(e.P, e.I);
+    const { chart, axis } = charts(e.P, e.I, { group: e.group ?? null });
     const local = axis.map((ax) => ({ entry: ei, k: e.weight ?? 1, ax, tris: [], lo: [Infinity, Infinity], hi: [-Infinity, -Infinity] }));
     for (let t = 0; t < chart.length; t++) local[chart[t]].tris.push(t);
     for (const c of local) {
@@ -306,7 +308,7 @@ export function bakeNormals(items, size, { maxDist = 0.012 } = {}) {
   for (let i = 0; i < size * size; i++) img.set([128, 128, 255, 255], i * 4);
   const aniso = items.some((it) => it.flow) ? new Uint8Array(size * size * 4).fill(255) : null;
   if (aniso) for (let i = 0; i < size * size; i++) aniso.set([255, 128, 0, 255], i * 4);
-  for (const { md, field, detail, flow } of items) {
+  for (const { md, field, detail, flow, smooth } of items) {
     const f = detail ? (x, y, z) => field(x, y, z) - detail(x, y, z) : field;
     const P = md.positions, N = md.normals, U = md.uvs, I = md.indices;
     for (let t = 0; t < I.length / 3; t++) {
@@ -362,6 +364,14 @@ export function bakeNormals(items, size, { maxDist = 0.012 } = {}) {
             }
             // Never past the horizon of the low surface (a sample that found the wrong side of a thin part).
             if (hn[0] * ln[0] + hn[1] * ln[1] + hn[2] * ln[2] < 0.05) hn = ln;
+          }
+          if (smooth) {
+            const sm = smooth(lp[0], lp[1], lp[2]);
+            if (sm > 0) {
+              const hx = hn[0] * (1 - sm) + ln[0] * sm, hy = hn[1] * (1 - sm) + ln[1] * sm, hz = hn[2] * (1 - sm) + ln[2] * sm;
+              const hl = Math.hypot(hx, hy, hz) || 1;
+              hn = [hx / hl, hy / hl, hz / hl];
+            }
           }
           // Tangent frame orthonormalised against the interpolated normal.
           const ortho = (a) => {

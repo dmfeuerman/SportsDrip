@@ -51,11 +51,34 @@ export const BONES = [
   ["RightToeBase", "RightFoot", [-0.118, 0.024, 0.112]],
 ];
 
+/**
+ * Extended fluidity bones carried by the base avatar (`sd_base_v3.glb`) for
+ * expressive hands (pointing, fists, open claps, relaxed curl) and smooth
+ * forearm pronation/supination during dances and reactions.
+ *
+ * Kept separate from `BONES` so existing garments remain 100% compatible with
+ * the 22-bone core contract while the base character and runtime dances gain
+ * full wrist/finger articulation. All rest rotations are identity (world-aligned).
+ */
+export const EXTRA_BONES = [
+  ["LeftForeArmRoll", "LeftForeArm", [0.319, 1.0125, -0.006]],
+  ["LeftHandThumb1", "LeftHand", [0.362, 0.858, 0.044]],
+  ["LeftHandIndex1", "LeftHand", [0.380, 0.806, 0.038]],
+  ["LeftHandRing1", "LeftHand", [0.376, 0.808, -0.004]],
+  ["RightForeArmRoll", "RightForeArm", [-0.319, 1.0125, -0.006]],
+  ["RightHandThumb1", "RightHand", [-0.362, 0.858, 0.044]],
+  ["RightHandIndex1", "RightHand", [-0.380, 0.806, 0.038]],
+  ["RightHandRing1", "RightHand", [-0.376, 0.808, -0.004]],
+];
+
+export const ALL_BONES = [...BONES, ...EXTRA_BONES];
+
 /** Bone name for a side ("L" / "R") and a Mixamo part ("Arm", "ForeArm", "Hand", "UpLeg", "Leg", "Foot", "ToeBase", "Shoulder"). */
 export const sideBone = (part, side) => `${side === "L" ? "Left" : "Right"}${part}`;
 
 export const BONE_NAMES = BONES.map((b) => b[0]);
-export const REST = Object.fromEntries(BONES.map(([n, , p]) => [n, p]));
+export const ALL_BONE_NAMES = ALL_BONES.map((b) => b[0]);
+export const REST = Object.fromEntries(ALL_BONES.map(([n, , p]) => [n, p]));
 
 /**
  * Attachment sockets: named points on a bone that rigid wearables hang from.

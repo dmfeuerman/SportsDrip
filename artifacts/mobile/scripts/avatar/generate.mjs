@@ -39,7 +39,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as THREE from "three";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
-import { BODY_REGIONS, BONE_NAMES, BONES, BUILD_MORPHS, EXPRESSIONS, EYE_SHAPES, EYEBROWS, FACE_SHAPES, FACIAL_HAIR, HAIR_STYLES, LAYER_OFFSET, MOUTH_SHAPES, NOSE_SHAPES, REST, RIG_ID, sideBone, SOCKETS } from "./rig.mjs";
+import { ALL_BONE_NAMES, ALL_BONES, BODY_REGIONS, BONE_NAMES, BONES, BUILD_MORPHS, EXPRESSIONS, EYE_SHAPES, EYEBROWS, FACE_SHAPES, FACIAL_HAIR, HAIR_STYLES, LAYER_OFFSET, MOUTH_SHAPES, NOSE_SHAPES, REST, RIG_ID, sideBone, SOCKETS } from "./rig.mjs";
 import { MeshBuilder, mix } from "./geometry.mjs";
 import * as C from "./character.mjs";
 import * as F from "./face.mjs";
@@ -83,9 +83,9 @@ const Q = PREVIEW ? 1.8 : 1;
  * one lid/lash/brow set), each garment ≤ 5k, a whole avatar ≤ 30k.
  */
 export const TRIS = {
-  body: 7500,
-  underwear: 800,
-  head: 3500,
+  body: 7050,
+  underwear: 850,
+  head: 3350,
   lids: 500,
   brows: 140,
   hair: 3600,
@@ -113,18 +113,18 @@ const OWN_LOOK = { metal: null, lens: null, laces: null, sole: "rubber" };
  * load as MeshPhysicalMaterial.
  */
 const MATERIAL_LOOK = {
-  skin: { color: "#e5b18c", roughness: 0.52, vertexColors: true, sheen: 0.22, sheenColor: "#ff9a7a", sheenRoughness: 0.68 },
-  eye_white: { color: "#f4f1ea", roughness: 0.12, vertexColors: true },
-  iris: { color: "#3b2415", roughness: 0.1, vertexColors: true },
-  pupil: { color: "#08080a", roughness: 0.1 },
+  skin: { color: "#dfb394", roughness: 0.58, vertexColors: true, sheen: 0.18, sheenColor: "#ff9a7a", sheenRoughness: 0.72 },
+  eye_white: { color: "#f6f4ef", roughness: 0.06, vertexColors: true },
+  iris: { color: "#6e4226", roughness: 0.06, vertexColors: true },
+  pupil: { color: "#070709", roughness: 0.05 },
   teeth: { color: "#f3efe6", roughness: 0.26 },
-  brow: { color: "#2b1b12", roughness: 0.72 },
+  brow: { color: "#553621", roughness: 0.74 },
   hair: { color: "#2b1b12", roughness: 0.44, vertexColors: true, sheen: 0.45, sheenColor: "#ffffff", sheenRoughness: 0.38 },
   stubble: { color: "#6b5040", roughness: 0.88, vertexColors: true, transparent: true },
   beard: { color: "#2b1b12", roughness: 0.62, vertexColors: true, sheen: 0.38, sheenColor: "#ffffff", sheenRoughness: 0.52 },
   hair_tie: { color: "#e2564a", roughness: 0.48 },
-  lash: { color: "#120c09", roughness: 0.65 },
-  base_layer: { color: "#2f3a35", roughness: 0.76, vertexColors: true, sheen: 0.55, sheenRoughness: 0.76 },
+  lash: { color: "#1a100b", roughness: 0.62 },
+  base_layer: { color: "#363b44", roughness: 0.86, vertexColors: true, sheen: 0.14, sheenColor: "#5c6370", sheenRoughness: 0.85 },
   primary: { color: "#f5f5f5", roughness: 0.76, vertexColors: true },
   primary_dark: { color: "#cfcfcf", roughness: 0.8, vertexColors: true },
   secondary: { color: "#1a237e", roughness: 0.72, vertexColors: true },
@@ -140,9 +140,9 @@ export const FABRIC = {
   cotton: { roughness: 0.8, sheen: 0.62, sheenRoughness: 0.72 },
   fleece: { roughness: 0.88, sheen: 0.65, sheenRoughness: 0.8 },
   mesh: { roughness: 0.55, sheen: 0.42, sheenRoughness: 0.45 },
-  nylon: { roughness: 0.32, sheen: 0.35, sheenRoughness: 0.28, clearcoat: 0.35, clearcoatRoughness: 0.35 },
+  nylon: { roughness: 0.68, sheen: 0.28, sheenRoughness: 0.62 },
   denim: { roughness: 0.85, sheen: 0.48, sheenRoughness: 0.82 },
-  leather: { roughness: 0.38, clearcoat: 0.45, clearcoatRoughness: 0.28 },
+  leather: { roughness: 0.52, clearcoat: 0.16, clearcoatRoughness: 0.48 },
   knit: { roughness: 0.9, sheen: 0.58, sheenRoughness: 0.85 },
   canvas: { roughness: 0.82, sheen: 0.38, sheenRoughness: 0.75 },
   plastic: { roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.06 },
@@ -187,8 +187,9 @@ function newScene(meta) {
   const root = new THREE.Group();
   root.name = "Avatar";
   scene.add(root);
+  const boneList = meta.kind === "base" ? ALL_BONES : BONES;
   const bones = {};
-  for (const [name, parent, pos] of BONES) {
+  for (const [name, parent, pos] of boneList) {
     const bone = new THREE.Bone();
     bone.name = name;
     const pp = parent ? REST[parent] : [0, 0, 0];
@@ -208,11 +209,11 @@ function newScene(meta) {
     sockets[name] = o;
   }
   root.updateMatrixWorld(true);
-  const skeleton = new THREE.Skeleton(BONES.map(([n]) => bones[n]));
+  const skeleton = new THREE.Skeleton(boneList.map(([n]) => bones[n]));
   return { scene, root, bones, sockets, skeleton };
 }
 
-const BONE_INDEX = Object.fromEntries(BONE_NAMES.map((n, i) => [n, i]));
+const BONE_INDEX = Object.fromEntries(ALL_BONE_NAMES.map((n, i) => [n, i]));
 
 /**
  * A mesh in the making: positions, normals, indices, and optional per-vertex
@@ -316,8 +317,8 @@ function rgba(ao, tint = null) {
 }
 
 /** Soft blend of region weight maps by distance — smooth weights across joints. */
-function regionWeights(x, y, z, tau = 0.008) {
-  const regs = C.bodyRegions(x, y, z);
+function regionWeights(x, y, z, tau = 0.008, detailBones = false) {
+  const regs = C.bodyRegions(x, y, z, { detailBones });
   const dmin = Math.min(...regs.map((r) => r.d));
   let tot = 0;
   const out = {};
@@ -603,6 +604,16 @@ const atFace = (detail, f) => (x, y, z) => {
 
 const BUILD_VALUES = { buildSlim: -1, buildBroad: 1 };
 const bodyField = (x, y, z) => C.bodyD(x, y, z);
+/** A head field that eases onto the body's field just above the neck seam (face pass, Dec 2026). */
+const seamField = (f) => (x, y, z) => {
+  const t = sstep(1.548, 1.502, y);
+  const h = f(x, y, z);
+  if (t <= 0) return h;
+  const b = bodyField(x, y, z);
+  // Only where the two surfaces nearly coincide (the neck), never under the jutting chin; soft both ways.
+  const k = t * sstep(0.024, 0.004, Math.abs(b - h)) * sstep(0.065, 0.035, z);
+  return h + (b - h) * k;
+};
 
 /** A field evaluated at the feminine frame (character.setFrame), restoring the base after. */
 const atFrame = (fr, f) => (x, y, z) => {
@@ -699,7 +710,9 @@ function idleClip() {
     add(sideBone("Shoulder", s), (u) => [0, 0, g * 0.012 * breathe(u)]);
     add(sideBone("Arm", s), (u) => [0.05 + 0.02 * Math.sin(u * TAU + g), 0.04 * g, -g * (0.2 + 0.015 * breathe(u))]);
     add(sideBone("ForeArm", s), (u) => [-0.22 - 0.03 * Math.sin(u * TAU + 0.5 * g), 0, g * 0.04]);
-    add(sideBone("Hand", s), () => [0, -g * 0.15, g * 0.06]);
+    add(sideBone("Hand", s), (u) => [0, -g * 0.15, g * (0.06 + 0.02 * breathe(u))]);
+    add(sideBone("HandIndex1", s), (u) => [0, 0, -g * (0.06 + 0.04 * breathe(u))]);
+    add(sideBone("HandRing1", s), (u) => [0, 0, -g * (0.1 + 0.05 * breathe(u))]);
     // Counter the hip tilt at the thigh; the free leg bends a little at the knee.
     add(sideBone("UpLeg", s), (u) => [-0.05 * (1 - standing(u)), 0, -tilt(u) - g * 0.012 * shift(u)]);
     add(sideBone("Leg", s), (u) => [0.1 * (1 - standing(u)) + 0.02, 0, 0]);
@@ -815,9 +828,9 @@ function halfSize(img, size) {
  */
 function bakeSet(items, size, { quality = 88 } = {}) {
   const t0 = Date.now();
-  const lay = atlas(items.map((it) => ({ P: it.md.positions, I: it.md.indices, weight: it.weight })), size);
+  const lay = atlas(items.map((it) => ({ P: it.md.positions, I: it.md.indices, weight: it.weight, group: it.group })), size);
   const mds = items.map((it, i) => withUVs(it.md, lay.entries[i].triChart, lay.entries[i].uv));
-  const img = bakeNormals(mds.map((md, i) => ({ md, field: items[i].field, detail: items[i].detail, flow: items[i].flow })), size);
+  const img = bakeNormals(mds.map((md, i) => ({ md, field: items[i].field, detail: items[i].detail, flow: items[i].flow, smooth: items[i].smooth })), size);
   const png = encodeJPEG(img.normal, size, size, quality);
   // Strand flow changes slowly across the scalp: half resolution holds it.
   const aniso = img.aniso ? encodeJPEG(halfSize(img.aniso, size), size >> 1, size >> 1, 85) : null;
@@ -853,28 +866,71 @@ async function buildBody() {
     nbrSets[c].add(a); nbrSets[c].add(b);
   }
   const nbrs = nbrSets.map((s) => [...s]);
-  // Relax base vertices in the shoulder/upper-arm zone and re-project onto bodyField so 0 triangles fold.
-  for (let iter = 0; iter < 3; iter++) {
-    const copy = new Float32Array(P);
-    for (let v = 0; v < n; v++) {
-      const y = copy[v * 3 + 1], ax = Math.abs(copy[v * 3]);
-      if (y < 1.18 || y > 1.48 || ax < 0.10 || !nbrs[v].length) continue;
-      let mx = 0, my = 0, mz = 0;
-      for (const u of nbrs[v]) { mx += copy[u * 3]; my += copy[u * 3 + 1]; mz += copy[u * 3 + 2]; }
-      const inv = 1 / nbrs[v].length;
-      const q = projectOnto(bodyField, [
-        copy[v * 3] * 0.65 + mx * inv * 0.35,
-        copy[v * 3 + 1] * 0.65 + my * inv * 0.35,
-        copy[v * 3 + 2] * 0.65 + mz * inv * 0.35,
-      ], 4);
-      P[v * 3] = q[0]; P[v * 3 + 1] = q[1]; P[v * 3 + 2] = q[2];
+  // Relax & untangle vertices in the shoulder/upper-arm zone onto `field` so 0 triangles fold or dimple.
+  const untangleShoulder = (pos, field, { iters = 6, alpha = 0.38, untangleIters = 16 } = {}) => {
+    for (let iter = 0; iter < iters; iter++) {
+      const copy = new Float32Array(pos);
+      for (let v = 0; v < n; v++) {
+        const y = copy[v * 3 + 1], ax = Math.abs(copy[v * 3]);
+        if (y < 1.14 || y > 1.50 || ax < 0.09 || !nbrs[v].length) continue;
+        let mx = 0, my = 0, mz = 0;
+        for (const u of nbrs[v]) { mx += copy[u * 3]; my += copy[u * 3 + 1]; mz += copy[u * 3 + 2]; }
+        const inv = 1 / nbrs[v].length;
+        const q = projectOnto(field, [
+          copy[v * 3] * (1 - alpha) + mx * inv * alpha,
+          copy[v * 3 + 1] * (1 - alpha) + my * inv * alpha,
+          copy[v * 3 + 2] * (1 - alpha) + mz * inv * alpha,
+        ], 5);
+        pos[v * 3] = q[0]; pos[v * 3 + 1] = q[1]; pos[v * 3 + 2] = q[2];
+      }
     }
-  }
+    for (let iter = 0; iter < untangleIters; iter++) {
+      const bad = new Set();
+      for (let t = 0; t < m.indices.length; t += 3) {
+        const a = m.indices[t], b = m.indices[t + 1], c = m.indices[t + 2];
+        const mx = (pos[a * 3] + pos[b * 3] + pos[c * 3]) / 3;
+        const my = (pos[a * 3 + 1] + pos[b * 3 + 1] + pos[c * 3 + 1]) / 3;
+        const mz = (pos[a * 3 + 2] + pos[b * 3 + 2] + pos[c * 3 + 2]) / 3;
+        if (my < 1.14 || my > 1.50 || Math.abs(mx) < 0.09) continue;
+        const ux = pos[b * 3] - pos[a * 3], uy = pos[b * 3 + 1] - pos[a * 3 + 1], uz = pos[b * 3 + 2] - pos[a * 3 + 2];
+        const vx = pos[c * 3] - pos[a * 3], vy = pos[c * 3 + 1] - pos[a * 3 + 1], vz = pos[c * 3 + 2] - pos[a * 3 + 2];
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        const len = Math.hypot(nx, ny, nz);
+        let folded = len < 1e-9;
+        if (!folded) {
+          const g = gradient(field, mx, my, mz);
+          const dot = (nx * g[0] + ny * g[1] + nz * g[2]) / len;
+          if (dot < 0.72) folded = true;
+        }
+        if (folded) {
+          for (const v of [a, b, c]) {
+            bad.add(v);
+            for (const u of nbrs[v]) bad.add(u);
+          }
+        }
+      }
+      if (!bad.size) break;
+      const copy = new Float32Array(pos);
+      for (const v of bad) {
+        if (!nbrs[v].length) continue;
+        let mx = 0, my = 0, mz = 0;
+        for (const u of nbrs[v]) { mx += copy[u * 3]; my += copy[u * 3 + 1]; mz += copy[u * 3 + 2]; }
+        const inv = 1 / nbrs[v].length;
+        const q = projectOnto(field, [
+          copy[v * 3] * 0.35 + mx * inv * 0.65,
+          copy[v * 3 + 1] * 0.35 + my * inv * 0.65,
+          copy[v * 3 + 2] * 0.35 + mz * inv * 0.65,
+        ], 6);
+        pos[v * 3] = q[0]; pos[v * 3 + 1] = q[1]; pos[v * 3 + 2] = q[2];
+      }
+    }
+  };
+  untangleShoulder(P, bodyField, { iters: 6, alpha: 0.38, untangleIters: 16 });
   for (let v = 0; v < n; v++) {
     const g = gradient(bodyField, P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
     md.normals[v * 3] = g[0]; md.normals[v * 3 + 1] = g[1]; md.normals[v * 3 + 2] = g[2];
   }
-  md.weights = Array.from({ length: n }, (_, v) => regionWeights(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]));
+  md.weights = Array.from({ length: n }, (_, v) => regionWeights(P[v * 3], P[v * 3 + 1], P[v * 3 + 2], 0.008, true));
   // Smooth skin weights across neighbors in the shoulder/deltoid zone so arm rotation never pinches dimples.
   for (let iter = 0; iter < 5; iter++) {
     const next = md.weights.slice();
@@ -891,35 +947,27 @@ async function buildBody() {
     md.weights = next;
   }
   const both = (x, y, z) => Math.min(C.bodyD(x, y, z), y > 1.47 ? C.headD("oval", x, y, z) : 1);
-  const ao = bakeAO(both, m, { step: 0.007, strength: 1.15, min: 0.58 });
+  // (Face pass, Dec 2026: stronger AO in armpits and between fingers.)
+  const ao = bakeAO(both, m, { step: 0.007, strength: 1.3, min: 0.52 });
+  // Equalize AO across the y=1.50 neck seam so Body_neck and Head_* match seamlessly
+  // (over the last 2 cm only, so the shadow under the chin still reaches the neck).
+  for (let v = 0; v < n; v++) {
+    const t = sstep(1.48, 1.5, P[v * 3 + 1]);
+    if (t > 0) ao[v] = ao[v] + (0.98 - ao[v]) * t;
+  }
   md.colors = rgba(ao, (v) => C.bodyTint(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]));
   addBuildMorphs(md);
-  // Smooth deformed shoulder/upper-arm vertices for every build/frame morph and re-project onto the
+  // Smooth & untangle deformed shoulder/upper-arm vertices for every build/frame morph onto the
   // target SDF so frameFem/buildSlim/buildBroad never fold triangles into crater marks on the deltoids.
   for (const name of BUILD_MORPHS) {
     const morph = md.morphs[name];
     const variantF = atMorph(name, bodyField);
     const Q = new Float32Array(n * 3);
     for (let i = 0; i < n * 3; i++) Q[i] = P[i] + morph.dpos[i];
-    for (let iter = 0; iter < 6; iter++) {
-      const prev = new Float32Array(Q);
-      for (let v = 0; v < n; v++) {
-        const y = P[v * 3 + 1], ax = Math.abs(P[v * 3]);
-        if (y < 1.18 || y > 1.48 || ax < 0.10 || !nbrs[v].length) continue;
-        let mx = 0, my = 0, mz = 0;
-        for (const u of nbrs[v]) { mx += prev[u * 3]; my += prev[u * 3 + 1]; mz += prev[u * 3 + 2]; }
-        const inv = 1 / nbrs[v].length;
-        const q = projectOnto(variantF, [
-          prev[v * 3] * 0.55 + mx * inv * 0.45,
-          prev[v * 3 + 1] * 0.55 + my * inv * 0.45,
-          prev[v * 3 + 2] * 0.55 + mz * inv * 0.45,
-        ], 4);
-        Q[v * 3] = q[0]; Q[v * 3 + 1] = q[1]; Q[v * 3 + 2] = q[2];
-      }
-    }
+    untangleShoulder(Q, variantF, { iters: 6, alpha: 0.42, untangleIters: 14 });
     for (let v = 0; v < n; v++) {
       const y = P[v * 3 + 1], ax = Math.abs(P[v * 3]);
-      if (y < 1.18 || y > 1.48 || ax < 0.10) continue;
+      if (y < 1.14 || y > 1.50 || ax < 0.09) continue;
       morph.dpos[v * 3] = Q[v * 3] - P[v * 3];
       morph.dpos[v * 3 + 1] = Q[v * 3 + 1] - P[v * 3 + 1];
       morph.dpos[v * 3 + 2] = Q[v * 3 + 2] - P[v * 3 + 2];
@@ -952,7 +1000,7 @@ function bodyRegions(md, region) {
   return parts;
 }
 
-/** A plain base layer so the body is never shown bare below the waist (hidden under any bottoms). */
+/** Fitted mid-thigh athletic compression boxer briefs with stitched waistband and clean beveled hems. */
 const underwearField = (() => {
   const legPast = (t1, x, y, z) => {
     for (const s of ["L", "R"]) {
@@ -962,9 +1010,17 @@ const underwearField = (() => {
     return -1;
   };
   return (x, y, z) => {
-    const r = Math.max(y - 0.99, legPast(0.2, x, y, z));
+    const legCut = legPast(0.27, x, y, z);
+    const r = Math.max(y - 1.005, legCut);
     if (r > 0.03) return r;
-    return Math.max(C.bodyD(x, y, z) - LAYER_OFFSET.base, r);
+    // Raised elastic waistband, stitched waistband groove, bottom hem cuff, and subtle front groin tension folds
+    const band = sstep(0.972, 0.979, y) * sstep(1.006, 0.998, y) * 0.0024;
+    const bandGroove = Math.exp(-((y - 0.973) ** 2) / 0.000008) * 0.0010;
+    const hem = sstep(-0.015, -0.004, legCut) * 0.0014;
+    const seam = 0.0008 * (Math.exp(-((x) ** 2) / 0.00004) * sstep(0.0, -0.05, z));
+    const frontFold = sstep(0.03, 0.08, z) * Math.exp(-((y - 0.875 - Math.abs(x) * 0.42) ** 2) / 0.00018) * sstep(0.02, 0.055, Math.abs(x)) * sstep(0.115, 0.08, Math.abs(x)) * 0.0009;
+    const offset = LAYER_OFFSET.base + 0.0012 + band + hem - bandGroove - seam - frontFold;
+    return smax(C.bodyD(x, y, z) - offset, r, 0.0035);
   };
 })();
 
@@ -1024,11 +1080,20 @@ async function buildBra() {
 
 async function buildUnderwear() {
   const f = underwearField;
-  const m = await fieldMesh(f, [[-0.22, 0.7, -0.17], [0.22, 1.02, 0.17]], 0.0024, { targetTris: TRIS.underwear, keep: (x, y, z) => C.bodyD(x, y, z) > -0.0015, error: 0.0015 });
+  const m = await fieldMesh(f, [[-0.22, 0.65, -0.17], [0.22, 1.03, 0.17]], 0.0022, { targetTris: TRIS.underwear, keep: (x, y, z) => C.bodyD(x, y, z) > -0.0015, error: 0.0012 });
   const md = meshData(m);
   const P = m.positions;
   md.weights = Array.from({ length: P.length / 3 }, (_, v) => regionWeights(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]));
-  md.colors = rgba(bakeAO((x, y, z) => Math.min(f(x, y, z), C.bodyD(x, y, z)), m, { step: 0.006, strength: 0.9 }));
+  const shade = (v) => {
+    const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
+    const waistBand = sstep(0.974, 0.980, y) * 0.12;
+    const waistLine = Math.exp(-((y - 0.973) ** 2) / 0.000010) * 0.22;
+    const backSeam = Math.exp(-(x * x) / 0.00005) * sstep(0.0, -0.05, z) * 0.14;
+    const frontCrease = sstep(0.03, 0.08, z) * Math.exp(-((y - 0.875 - Math.abs(x) * 0.42) ** 2) / 0.00022) * sstep(0.02, 0.055, Math.abs(x)) * sstep(0.115, 0.08, Math.abs(x)) * 0.16;
+    const k = 1 - Math.min(0.34, waistBand + waistLine + backSeam + frontCrease);
+    return [k, k, k];
+  };
+  md.colors = rgba(bakeAO((x, y, z) => Math.min(f(x, y, z), C.bodyD(x, y, z)), m, { step: 0.006, strength: 0.95, min: 0.62 }), shade);
   addBuildMorphs(md, { transfer: true });
   return md;
 }
@@ -1049,16 +1114,124 @@ export const headName = (face, nose = "button") => (nose === "button" ? `Head_${
 
 async function buildHead(face, nose = "button") {
   const t0 = Date.now();
-  const f = atFace({ nose }, headSkin(face));
-  const m = await fieldMesh(f, [[-0.15, 1.472, -0.15], [0.15, 1.81, 0.165]], 0.00095, {
-    targetTris: TRIS.head,
+  const f = seamField(atFace({ nose }, headSkin(face)));
+  let m = await fieldMesh(f, [[-0.15, 1.472, -0.15], [0.15, 1.81, 0.165]], 0.00095, {
+    targetTris: TRIS.head - 140,
     keep: (x, y, z) => y > 1.476,
     error: 0.0025,
   });
+  // Watertight local edge-split refinement in the mouth & corner-cheek zone so long QEM cheek
+  // triangles never span across the lip corners (eliminating diagonal corner-triangle facets).
+  const inRefineZone = (x, y, z) => Math.abs(x) < 0.044 && y > 1.542 && y < 1.580 && z > 0.078;
+  for (let pass = 0; pass < 1; pass++) {
+    const pos = Array.from(m.positions);
+    const nrm = Array.from(m.normals);
+    const I = m.indices;
+    const edgeMid = new Map();
+    const maxLen = 0.0075;
+    const keyOf = (a, b) => (a < b ? `${a}_${b}` : `${b}_${a}`);
+    const maybeSplit = (a, b) => {
+      const k = keyOf(a, b);
+      if (edgeMid.has(k)) return edgeMid.get(k);
+      const ax = pos[a * 3], ay = pos[a * 3 + 1], az = pos[a * 3 + 2];
+      const bx = pos[b * 3], by = pos[b * 3 + 1], bz = pos[b * 3 + 2];
+      if (!inRefineZone(ax, ay, az) && !inRefineZone(bx, by, bz)) { edgeMid.set(k, -1); return -1; }
+      if (Math.hypot(ax - bx, ay - by, az - bz) <= maxLen) { edgeMid.set(k, -1); return -1; }
+      const q = projectOnto(f, [(ax + bx) * 0.5, (ay + by) * 0.5, (az + bz) * 0.5], 5);
+      const g = gradient(f, q[0], q[1], q[2]);
+      const id = pos.length / 3;
+      pos.push(q[0], q[1], q[2]);
+      nrm.push(g[0], g[1], g[2]);
+      edgeMid.set(k, id);
+      return id;
+    };
+    const nextIdx = [];
+    for (let t = 0; t < I.length; t += 3) {
+      const a = I[t], b = I[t + 1], c = I[t + 2];
+      const mab = maybeSplit(a, b), mbc = maybeSplit(b, c), mca = maybeSplit(c, a);
+      const cnt = (mab >= 0 ? 1 : 0) + (mbc >= 0 ? 1 : 0) + (mca >= 0 ? 1 : 0);
+      if (cnt === 0) {
+        nextIdx.push(a, b, c);
+      } else if (cnt === 3) {
+        nextIdx.push(a, mab, mca, mab, b, mbc, mca, mbc, c, mab, mbc, mca);
+      } else if (cnt === 1) {
+        if (mab >= 0) nextIdx.push(a, mab, c, mab, b, c);
+        else if (mbc >= 0) nextIdx.push(b, mbc, a, mbc, c, a);
+        else nextIdx.push(c, mca, b, mca, a, b);
+      } else {
+        // 2 edges split: rotate so the unsplit edge is (v1, v2)
+        const [v0, v1, v2, m01, m20] = mab < 0 ? [c, a, b, mca, mbc] : mbc < 0 ? [a, b, c, mab, mca] : [b, c, a, mbc, mab];
+        nextIdx.push(v0, m01, m20, m01, v1, v2, m01, v2, m20);
+      }
+    }
+    m = { positions: new Float32Array(pos), normals: new Float32Array(nrm), indices: new Uint32Array(nextIdx) };
+  }
   const md = meshData(m);
   const P = m.positions;
   const n = P.length / 3;
-  const ao = bakeAO((x, y, z) => Math.min(f(x, y, z), y < 1.6 ? C.bodyD(x, y, z) : 1), m, { step: 0.0045, strength: 0.65, min: 0.68 });
+  // Tangential Laplacian relaxation across the mouth & cheek zone to equalize triangle quality.
+  {
+    const nbrSets = Array.from({ length: n }, () => new Set());
+    for (let t = 0; t < m.indices.length; t += 3) {
+      const a = m.indices[t], b = m.indices[t + 1], c = m.indices[t + 2];
+      nbrSets[a].add(b); nbrSets[a].add(c);
+      nbrSets[b].add(a); nbrSets[b].add(c);
+      nbrSets[c].add(a); nbrSets[c].add(b);
+    }
+    const nbrs = nbrSets.map((s) => [...s]);
+    const inMouthZone = (x, y, z) => Math.abs(x) < 0.058 && y > 1.528 && y < 1.598 && z > 0.060;
+    for (let iter = 0; iter < 5; iter++) {
+      const copy = new Float32Array(P);
+      for (let v = 0; v < n; v++) {
+        const vx = copy[v * 3], vy = copy[v * 3 + 1], vz = copy[v * 3 + 2];
+        if (!inMouthZone(vx, vy, vz) || !nbrs[v].length) continue;
+        let mx = 0, my = 0, mz = 0;
+        for (const u of nbrs[v]) { mx += copy[u * 3]; my += copy[u * 3 + 1]; mz += copy[u * 3 + 2]; }
+        const inv = 1 / nbrs[v].length;
+        const alpha = 0.35;
+        const q = projectOnto(f, [
+          vx * (1 - alpha) + mx * inv * alpha,
+          vy * (1 - alpha) + my * inv * alpha,
+          vz * (1 - alpha) + mz * inv * alpha,
+        ], 5);
+        P[v * 3] = q[0]; P[v * 3 + 1] = q[1]; P[v * 3 + 2] = q[2];
+      }
+    }
+    for (let v = 0; v < n; v++) {
+      if (!inMouthZone(P[v * 3], P[v * 3 + 1], P[v * 3 + 2])) continue;
+      const g = gradient(f, P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
+      md.normals[v * 3] = g[0]; md.normals[v * 3 + 1] = g[1]; md.normals[v * 3 + 2] = g[2];
+    }
+  }
+  // (Face pass, Dec 2026: stronger AO under the chin and around the ears, the original strength
+  // elsewhere so the nape stays clean; the seam ramp is 2 cm, not 5.)
+  const aoField = (x, y, z) => Math.min(f(x, y, z), y < 1.6 ? C.bodyD(x, y, z) : 1);
+  const ao = bakeAO(aoField, m, { step: 0.0045, strength: 0.58, min: 0.72 });
+  const aoEar = bakeAO(aoField, m, { step: 0.0045, strength: 0.95, min: 0.54 });
+  for (let v = 0; v < n; v++) {
+    const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
+    const chin = sstep(0.0, 0.04, z) * sstep(1.56, 1.53, y) * 0.28; // soft under-chin shadow only
+    const ears = sstep(0.068, 0.085, Math.abs(x)) * sstep(1.7, 1.66, y) * sstep(1.55, 1.58, y);
+    const w = Math.max(chin, ears);
+    ao[v] += (aoEar[v] - ao[v]) * w;
+  }
+  for (let v = 0; v < n; v++) {
+    // Equalize smoothly onto Body_neck (0.98) at y=1.50 so there is zero color step at the neck seam.
+    const top = 1.55 - 0.022 * sstep(-0.01, 0.03, P[v * 3 + 2]);
+    const t = sstep(top, 1.5, P[v * 3 + 1]);
+    if (t > 0) ao[v] = ao[v] + (0.98 - ao[v]) * t;
+  }
+  // Seam: below 1.535 the head's normals ease onto the body's, so Head_* and Body_neck shade alike
+  // where they meet (the vertices themselves don't move).
+  for (let v = 0; v < n; v++) {
+    // Only where the head's neck lies on the body's (not under the chin, which juts out past the neck).
+    const t = sstep(1.545, 1.505, P[v * 3 + 1]) * sstep(0.012, 0.002, Math.abs(bodyField(P[v * 3], P[v * 3 + 1], P[v * 3 + 2])));
+    if (t <= 0) continue;
+    const g = gradient(bodyField, P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
+    let nx = md.normals[v * 3] * (1 - t) + g[0] * t, ny = md.normals[v * 3 + 1] * (1 - t) + g[1] * t, nz = md.normals[v * 3 + 2] * (1 - t) + g[2] * t;
+    const l = Math.hypot(nx, ny, nz) || 1;
+    md.normals[v * 3] = nx / l; md.normals[v * 3 + 1] = ny / l; md.normals[v * 3 + 2] = nz / l;
+  }
   md.colors = rgba(ao, (v) => C.headTint(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]));
   md.weights = Array.from({ length: n }, (_, v) => headWeights(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]));
   // The neck at the bottom follows the body build; the feminine frame also reshapes the face
@@ -1068,7 +1241,7 @@ async function buildHead(face, nose = "button") {
     md.morphs[name] = fieldMorph(md, f, atMorph(name, f), { weight, maxMove: 0.03 });
   }
   for (const [name, detail] of Object.entries(MOUTH_MORPHS)) {
-    md.morphs[name] = fieldMorph(md, f, atFace({ nose, ...detail }, headSkin(face)), { weight: mouthBox, maxMove: 0.012 });
+    md.morphs[name] = fieldMorph(md, f, seamField(atFace({ nose, ...detail }, headSkin(face))), { weight: mouthBox, maxMove: 0.012 });
   }
   // Lids blink on their own meshes; the head carries the mouth and jaw.
   for (const name of EXPRESSIONS) if (!name.startsWith("eyeBlink")) md.morphs[name] = fnMorph(md, X.EXPRESSION_FNS[name]);
@@ -1107,8 +1280,18 @@ async function base() {
   {
     // Body and base layer share one normal map.
     const body = await buildBody();
+    // Separate arm/shoulder charts from side-torso charts so ±X box projection never overlaps.
+    const armRegs = new Set(["shoulders", "upperArms", "elbows", "forearms", "hands"]);
+    const bodyGroup = new Int8Array(body.region.length);
+    for (let t = 0; t < body.region.length; t++) {
+      if (!armRegs.has(body.region[t])) continue;
+      const a = body.md.indices[t * 3] * 3;
+      bodyGroup[t] = body.md.positions[a] >= 0 ? 1 : 2;
+    }
+    // Keep the smooth curved lateral deltoid cap purely on its exact SDF vertex normals (zero normal-map smudges).
+    const deltoidSmooth = (x, y) => sstep(0.142, 0.168, Math.abs(x)) * sstep(1.26, 1.29, y) * sstep(1.46, 1.42, y);
     const { mds, png } = bakeSet(
-      [{ md: body.md, field: bodyField }, { md: await buildUnderwear(), field: underwearField }, { md: await buildBra(), field: braFem }],
+      [{ md: body.md, field: bodyField, group: bodyGroup, smooth: deltoidSmooth }, { md: await buildUnderwear(), field: underwearField }, { md: await buildBra(), field: braFem }],
       texSize("body")
     );
     const names = [];
@@ -1123,7 +1306,9 @@ async function base() {
   for (const nose of NOSE_SHAPES) {
     // The four face shapes with one nose share a normal map.
     const heads = [];
-    for (const face of FACE_SHAPES) heads.push({ md: await headMesh(face, nose), field: atFace({ nose }, headSkin(face)) });
+    // The bake field eases onto the body's below the seam, like the normals (buildHead), so the
+    // normal map adds nothing there that Body_neck doesn't have.
+    for (const face of FACE_SHAPES) heads.push({ md: await headMesh(face, nose), field: seamField(atFace({ nose }, headSkin(face))) });
     const { mds, png } = bakeSet(heads, texSize("heads"));
     FACE_SHAPES.forEach((face, i) => addMesh(ctx, headName(face, nose), "skin", toGeometry(mds[i]), { skinned: true }));
     maps.push({ png, meshes: FACE_SHAPES.map((f) => headName(f, nose)) });

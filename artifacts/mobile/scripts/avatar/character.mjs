@@ -115,15 +115,19 @@ function limbMuscles(side, build, frame = 0) {
     return rotation(e.x, e.y, e.z);
   };
   const r = (a, b, c) => [a * m, b, c * m];
-  // biceps (front), triceps (back), forearm (outer/front) — tighter blends for crisp athletic planes
-  out.push({ c: onLimb(A, tE * 0.52, 0.013 * m, 0), r: r(0.039, 0.072, 0.034), R: axisRot(A, tE * 0.52), k: 0.014 });
-  out.push({ c: onLimb(A, tE * 0.45, -0.014 * m, 0.004), r: r(0.041, 0.077, 0.036), R: axisRot(A, tE * 0.45), k: 0.014 });
-  out.push({ c: onLimb(A, tE + (1 - tE) * 0.25, 0.006, 0.009), r: r(0.036, 0.068, 0.032), R: axisRot(A, tE + (1 - tE) * 0.25), k: 0.014 });
-  // quads (front), hamstrings (back), calf (back), knee cap
-  out.push({ c: onLimb(L, tK * 0.48, 0.016 * m, 0.007), r: r(0.059, 0.132, 0.047), R: axisRot(L, tK * 0.48), k: 0.028 });
-  out.push({ c: onLimb(L, tK * 0.5, -0.013 * m, 0), r: r(0.058, 0.13, 0.046), R: axisRot(L, tK * 0.5), k: 0.028 });
-  out.push({ c: onLimb(L, tK + (1 - tK) * 0.28, -0.016 * m, 0.003), r: r(0.044, 0.092, 0.041), R: axisRot(L, tK + (1 - tK) * 0.28), k: 0.024 });
-  out.push({ c: onLimb(L, tK - 0.012, 0.036, 0), r: [0.027, 0.029, 0.018], R: axisRot(L, tK), k: 0.02 });
+  // Hyper-sculpted biceps, triceps, and brachioradialis bellies with crisp separation
+  out.push({ c: onLimb(A, tE * 0.54, 0.023 * m, 0.001), r: r(0.042, 0.078, 0.041), R: axisRot(A, tE * 0.54), k: 0.0075 });
+  out.push({ c: onLimb(A, tE * 0.44, -0.023 * m, 0.010), r: r(0.045, 0.082, 0.042), R: axisRot(A, tE * 0.44), k: 0.0075 });
+  out.push({ c: onLimb(A, tE + (1 - tE) * 0.28, 0.011, 0.006), r: r(0.036, 0.096, 0.034), R: axisRot(A, tE + (1 - tE) * 0.28), k: 0.012 });
+  // Deeply sculpted quads, VMO teardrop, hamstrings, patella, and diamond two-headed calf
+  out.push({ c: onLimb(L, tK * 0.44, 0.026 * m, 0.017), r: r(0.060, 0.146, 0.054), R: axisRot(L, tK * 0.44), k: 0.012 });
+  out.push({ c: onLimb(L, tK * 0.79, 0.024 * m, -0.018), r: r(0.038, 0.074, 0.036), R: axisRot(L, tK * 0.79), k: 0.010 });
+  out.push({ c: onLimb(L, tK * 0.48, -0.022 * m, 0), r: r(0.059, 0.142, 0.050), R: axisRot(L, tK * 0.48), k: 0.013 });
+  out.push({ c: onLimb(L, tK + (1 - tK) * 0.22, -0.028 * m, 0.012 * m), r: r(0.032, 0.082, 0.045), R: axisRot(L, tK + (1 - tK) * 0.22), k: 0.011 });
+  out.push({ c: onLimb(L, tK + (1 - tK) * 0.27, -0.031 * m, -0.012 * m), r: r(0.034, 0.090, 0.048), R: axisRot(L, tK + (1 - tK) * 0.27), k: 0.011 });
+  out.push({ c: onLimb(L, tK - 0.008, 0.032, 0), r: [0.025, 0.027, 0.019], R: axisRot(L, tK), k: 0.008 });
+  out.push({ c: onLimb(L, tK + 0.042, 0.025, 0), r: [0.015, 0.026, 0.014], R: axisRot(L, tK + 0.042), k: 0.009 });
+  out.push({ c: onLimb(L, tK + (1 - tK) * 0.28, 0.018 * m, 0.008), r: r(0.027, 0.088, 0.029), R: axisRot(L, tK + (1 - tK) * 0.28), k: 0.011 });
   return out;
 }
 const muscleD = (m, x, y, z) => {
@@ -134,11 +138,31 @@ const muscleD = (m, x, y, z) => {
 function armD(s, x, y, z) {
   const { ARM, MUSCLES } = sweeps();
   if (!ARM[s].near(x, y, z, 0.08)) return 1;
-  let d = ARM[s].eval(x, y, z).d;
+  const ev = ARM[s].eval(x, y, z);
+  let d = ev.d;
   const [bi, tri, fore] = MUSCLES[s];
   d = smin(d, muscleD(bi, x, y, z), bi.k);
   d = smin(d, muscleD(tri, x, y, z), tri.k);
   d = smin(d, muscleD(fore, x, y, z), fore.k);
+  // Crisp anatomical arm grooves matching torso/abs definition.
+  const masc = 1 - 0.8 * FRAME;
+  if (masc > 0.05 && ev.t > 0.14 && ev.t < 0.86) {
+    const U = REST[B("Arm", s)], E = REST[B("ForeArm", s)], W = REST[B("Hand", s)];
+    const ax = ev.t < 0.52 ? U[0] + (E[0] - U[0]) * (ev.t / 0.52) : E[0] + (W[0] - E[0]) * ((ev.t - 0.52) / 0.48);
+    const az = ev.t < 0.52 ? U[2] + (E[2] - U[2]) * (ev.t / 0.52) : E[2] + (W[2] - E[2]) * ((ev.t - 0.52) / 0.48);
+    const outX = (x - ax) * sgn(s); // + = outer side of arm
+    const fwdZ = z - az; // + = front of arm
+    // Deep deltoid-insertion V-groove (outer/front/back cap separation)
+    d += 0.0078 * masc * sstep(-0.005, 0.022, outX) * gauss(ev.t, 0.23, 0.028) * gauss(fwdZ, 0.0, 0.032);
+    // Deep lateral biceps-triceps sulcus running down the outer upper arm
+    d += 0.0074 * masc * sstep(0.005, 0.028, outX) * sstep(0.19, 0.27, ev.t) * sstep(0.50, 0.41, ev.t) * gauss(fwdZ, -0.004, 0.013);
+    // Front-inner biceps/cubital crease at the elbow
+    d += 0.0060 * masc * sstep(0.008, 0.028, fwdZ) * gauss(ev.t, 0.50, 0.022) * gauss(outX, -0.004, 0.024);
+    // Deep posterior triceps horseshoe cleft on the back of the upper arm
+    d += 0.0068 * masc * sstep(-0.010, -0.030, fwdZ) * sstep(0.22, 0.30, ev.t) * sstep(0.48, 0.40, ev.t) * gauss(outX, 0.004, 0.012);
+    // Chiseled forearm brachioradialis longitudinal line
+    d += 0.0052 * masc * sstep(0.004, 0.022, fwdZ) * sstep(0.55, 0.62, ev.t) * sstep(0.84, 0.74, ev.t) * gauss(outX, 0.006, 0.010);
+  }
   return d;
 }
 
@@ -146,12 +170,40 @@ function legD(s, x, y, z) {
   if (FRAME) x *= 1 + FRAME * hipIn(y);
   const { LEG, MUSCLES } = sweeps();
   if (!LEG[s].near(x, y, z, 0.08)) return 1;
-  let d = LEG[s].eval(x, y, z).d;
-  const [, , , quad, ham, calf, knee] = MUSCLES[s];
+  const ev = LEG[s].eval(x, y, z);
+  let d = ev.d;
+  const [, , , quad, vmo, ham, calfLat, calfMed, knee, patTendon, shin] = MUSCLES[s];
   d = smin(d, muscleD(quad, x, y, z), quad.k);
+  d = smin(d, muscleD(vmo, x, y, z), vmo.k);
   d = smin(d, muscleD(ham, x, y, z), ham.k);
-  d = smin(d, muscleD(calf, x, y, z), calf.k);
+  d = smin(d, muscleD(calfLat, x, y, z), calfLat.k);
+  d = smin(d, muscleD(calfMed, x, y, z), calfMed.k);
   d = smin(d, muscleD(knee, x, y, z), knee.k);
+  d = smin(d, muscleD(patTendon, x, y, z), patTendon.k);
+  d = smin(d, muscleD(shin, x, y, z), shin.k);
+  // Crisp anatomical leg grooves: quads, VMO, sculpted knee shield framing, shin ridge, and two-headed calf diamond.
+  const masc = 1 - 0.8 * FRAME;
+  if (masc > 0.05 && ev.t > 0.14 && ev.t < 0.88) {
+    const H = REST[B("UpLeg", s)], K = REST[B("Leg", s)], A = REST[B("Foot", s)];
+    const lx = ev.t < 0.52 ? H[0] + (K[0] - H[0]) * (ev.t / 0.52) : K[0] + (A[0] - K[0]) * ((ev.t - 0.52) / 0.48);
+    const lz = ev.t < 0.52 ? H[2] + (K[2] - H[2]) * (ev.t / 0.52) : K[2] + (A[2] - K[2]) * ((ev.t - 0.52) / 0.48);
+    const outX = (x - lx) * sgn(s); // + = outer side of leg
+    const fwdZ = z - lz; // + = front of leg
+    const front = sstep(0.015, 0.042, fwdZ);
+    const back = sstep(-0.015, -0.040, fwdZ);
+    // Deep outer quad (rectus femoris / vastus lateralis) separation
+    d += 0.0068 * masc * front * sstep(0.16, 0.24, ev.t) * sstep(0.47, 0.40, ev.t) * gauss(outX, 0.025, 0.012);
+    // Deep inner VMO teardrop groove above the knee
+    d += 0.0070 * masc * front * sstep(0.28, 0.35, ev.t) * sstep(0.49, 0.43, ev.t) * gauss(outX, -0.022, 0.011);
+    // Chiseled patella side & infrapatellar framing
+    d += 0.0048 * masc * front * gauss(ev.t, 0.522, 0.028) * (gauss(outX, 0.024, 0.011) + gauss(outX, -0.023, 0.011));
+    d += 0.0032 * masc * front * gauss(ev.t, 0.552, 0.016) * (gauss(outX, 0.015, 0.010) + gauss(outX, -0.015, 0.010));
+    // Deep front-outer shin / tibialis anterior ridge groove
+    d += 0.0056 * masc * front * sstep(0.58, 0.64, ev.t) * sstep(0.86, 0.78, ev.t) * gauss(outX, 0.015, 0.010);
+    // Deep back of calf: central gastrocnemius cleft + inverted-V lower-calf step-in to Achilles
+    d += 0.0072 * masc * back * sstep(0.56, 0.62, ev.t) * sstep(0.76, 0.70, ev.t) * gauss(outX, 0, 0.010);
+    d += 0.0070 * masc * back * gauss(ev.t, 0.755 - 0.25 * Math.abs(outX), 0.016) * gauss(outX, 0, 0.036);
+  }
   return d;
 }
 
@@ -161,9 +213,9 @@ const DELT_R = Object.fromEntries(SIDES.map((s) => [s, rotation(0, 0, sgn(s) * 0
 const PEC_R = Object.fromEntries(SIDES.map((s) => [s, rotation(0.1, sgn(s) * 0.25, sgn(s) * -0.18)]));
 
 function deltoidD(s, x, y, z) {
-  const k = bk(0.13) * fk(-0.5);
-  const l = toLocal(DELT_R[s], [(0.171 + 0.006 * BUILD - 0.042 * FRAME) * sgn(s), 1.365 - 0.022 * FRAME, -0.008], x, y, z);
-  return sdEllipsoid(l[0], l[1], l[2], 0.0395 * k, 0.062 * bk(0.05) * fk(-0.25), 0.045 * k);
+  const k = bk(0.13) * fk(-0.48);
+  const l = toLocal(DELT_R[s], [(0.174 + 0.006 * BUILD - 0.042 * FRAME) * sgn(s), 1.360 - 0.02 * FRAME, -0.008], x, y, z);
+  return sdEllipsoid(l[0], l[1], l[2], 0.047 * k, 0.063 * bk(0.05) * fk(-0.25), 0.049 * k);
 }
 
 /** The feminine frame's horizontal scale-in of the torso by height (x is multiplied by it): waist cinch plus hipIn. */
@@ -171,56 +223,72 @@ export const femTorsoIn = (y) => 1 + 0.11 * gauss(y, 1.15, 0.07) + 0.07 * gauss(
 
 function torsoD(x, y, z) {
   if (y < 0.72 || y > 1.72 || Math.abs(x) > 0.38) return Math.max(0.09, Math.abs(y - 1.2) - 0.52);
-  // Feminine frame: the waist cinched in (the whole cross-section narrows smoothly around the
-  // natural waist, ribs and lats included), and the hips narrowed with the legs (hipIn).
-  // A smooth scale, not smaller muscles: shrinking single ellipsoids left flaps in the morph.
-  // Surface details (navel, lines) are placed in real space below, so they keep their shape.
   const x0 = x, ax0 = Math.abs(x);
   if (FRAME) x *= 1 + FRAME * (femTorsoIn(y) - 1);
   const ax = Math.abs(x);
   const w = bk(0.085) * fk(-0.14), dp = bk(0.07) * fk(-0.04);
-  // Rib cage and upper chest give the athletic V-taper; the abdomen pinches the waist in.
-  let d = sdEllipsoid(x, y - 1.268, z - 0.004, 0.137 * w, 0.158, 0.1 * dp);
-  d = smin(d, sdEllipsoid(x, y - 1.345, z - 0.0, 0.146 * bk(0.1) * fk(-0.26), 0.066, 0.089 * dp), 0.04 + 0.025 * FRAME);
+  // Athletic male V-taper flowing smoothly into sturdy obliques (no hourglass pinch).
+  let d = sdEllipsoid(x, y - 1.272, z - 0.006, 0.143 * w, 0.158, 0.104 * dp);
+  d = smin(d, sdEllipsoid(x, y - 1.348, z - 0.002, 0.152 * bk(0.1) * fk(-0.26), 0.068, 0.092 * dp), 0.036 + 0.025 * FRAME);
   const side = x >= 0 ? "L" : "R";
   {
     const pk = bk(0.16) * fk(0.16);
-    const l = toLocal(PEC_R[side], [0.062 * sgn(side) * w, 1.322 - 0.016 * FRAME, (0.051 + 0.011 * FRAME) * dp], x, y, z);
-    d = smin(d, sdEllipsoid(l[0], l[1], l[2], 0.068 * pk * fk(-0.1), 0.05 * pk * fk(0.08), 0.041 * pk * fk(0.45)), 0.019 + 0.011 * FRAME);
+    const l = toLocal(PEC_R[side], [0.069 * sgn(side) * w, 1.318 - 0.016 * FRAME, (0.065 + 0.010 * FRAME) * dp], x, y, z);
+    d = smin(d, sdEllipsoid(l[0], l[1], l[2], 0.085 * pk * fk(-0.1), 0.049 * pk * fk(0.08), 0.047 * pk * fk(0.42)), 0.014 + 0.018 * FRAME);
+    // Crisp anterior-axillary bridge sweeping the outer pec into the front deltoid.
+    d = smin(d, sdCone(ax, y, z, [0.082 * w, 1.312 - 0.014 * FRAME, 0.054 * dp], [(0.168 - 0.036 * FRAME) * bk(0.06), 1.350 - 0.016 * FRAME, 0.008], 0.033 * bk(0.1) * fk(-0.2), 0.029 * bk(0.1) * fk(-0.25)), 0.026);
   }
-  d = smin(d, sdEllipsoid(ax - 0.096 * w, y - 1.245, z + 0.018, 0.056 * bk(0.16) * fk(-0.4), 0.13, 0.066), 0.032 + 0.012 * FRAME); // lats
-  d = smin(d, sdEllipsoid(x, y - 1.1, z - 0.01, 0.12 * bk(0.11) * fk(-0.36), 0.13, 0.09 * bk(0.13) * fk(-0.16)), 0.068); // abdomen
-  d = smin(d, sdEllipsoid(x, y - 0.95, z + 0.002, (0.124 + 0.032 * FRAME) * bk(0.07), 0.1 - 0.004 * FRAME, 0.1 * bk(0.07)), 0.1 + 0.02 * FRAME); // pelvis
-  d = smin(d, sdEllipsoid(ax - 0.062 * bk(0.05), y - 0.918, z + 0.046 * bk(0.08), 0.072 * bk(0.08) * fk(0.1), 0.078, 0.064 * bk(0.08) * fk(0.16)), 0.04 + 0.02 * FRAME); // glutes
-  d = smin(d, sdEllipsoid(ax - ((0.092 + 0.02 * FRAME) * bk(0.06) + 0.011 * FRAME), y - (0.935 + 0.005 * FRAME), z + 0.004, 0.04 + 0.022 * FRAME, 0.075 - 0.005 * FRAME, 0.066 + 0.004 * FRAME), 0.05 + 0.025 * FRAME); // hip flare
-  // Trapezius: neck to the top of the shoulder.
-  d = smin(d, sdCone(ax, y, z, [0.03, 1.446 + 0.004 * BUILD, -0.026], [(0.145 - 0.03 * FRAME) * bk(0.04), 1.406 - 0.016 * FRAME, -0.02], 0.029 * bk(0.18) * fk(-0.35), 0.025 * bk(0.12) * fk(-0.3)), 0.038);
-  d = smin(d, deltoidD(side, x, y, z), 0.03 + 0.014 * FRAME);
+  d = smin(d, sdEllipsoid(ax - 0.098 * w, y - 1.258, z + 0.018, 0.061 * bk(0.16) * fk(-0.42), 0.132, 0.066), 0.024 + 0.018 * FRAME); // sculpted lats
+  // Broad, chiseled upper-back scapulae.
+  d = smin(d, sdEllipsoid(ax - 0.068 * w, y - 1.324, z + 0.038 * dp, 0.056 * bk(0.12) * fk(-0.28), 0.072, 0.040 * dp), 0.016); // scapulae
+  // Athletic male waist & oblique flank bridge (clean V-taper without hourglass pinch or boxy cylinder).
+  d = smin(d, sdEllipsoid(x, y - 1.082, z - 0.004, 0.122 * bk(0.11) * fk(-0.34), 0.148, 0.088 * bk(0.13) * fk(-0.14)), 0.066);
+  d = smin(d, sdEllipsoid(ax - 0.090 * w, y - 1.072, z - 0.002, 0.032 * bk(0.10) * fk(-0.45), 0.118, 0.062 * dp), 0.046); // lower oblique bridge
+  d = smin(d, sdEllipsoid(x, y - 0.948, z + 0.004, (0.112 + 0.047 * FRAME) * bk(0.07), 0.10 - 0.004 * FRAME, 0.096 * bk(0.07)), 0.082 + 0.028 * FRAME); // compact masculine pelvis
+  d = smin(d, sdEllipsoid(ax - 0.061 * bk(0.05), y - 0.914, z + 0.046 * bk(0.08), 0.072 * bk(0.08) * fk(0.1), 0.079, 0.063 * bk(0.08) * fk(0.16)), 0.032 + 0.024 * FRAME); // sculpted athletic glutes
+  d = smin(d, sdEllipsoid(ax - ((0.082 + 0.030 * FRAME) * bk(0.06) + 0.011 * FRAME), y - (0.935 + 0.005 * FRAME), z + 0.004, 0.018 + 0.044 * FRAME, 0.074 - 0.004 * FRAME, 0.064 + 0.006 * FRAME), 0.044 + 0.03 * FRAME);
+  // Trapezius: clean continuous diagonal slope from neck base into crisp deltoid cap (below y=1.50 neck seam).
+  d = smin(d, sdCone(ax, y, z, [0.026, 1.458 + 0.004 * BUILD, -0.022], [(0.160 - 0.032 * FRAME) * bk(0.04), 1.388 - 0.016 * FRAME, -0.014], 0.030 * bk(0.16) * fk(-0.35), 0.028 * bk(0.12) * fk(-0.3)), 0.040);
+  d = smin(d, deltoidD(side, x, y, z), 0.026 + 0.024 * FRAME);
 
-  // Surface detail (inward is positive).
+  // Surface detail (inward is positive, outward is negative) — hyper-sculpted athletic muscle relief.
   const front = sstep(0.0, 0.05, z);
   const back = sstep(0.0, -0.05, z);
-  const masc = 1 - 0.78 * FRAME;
+  const masc = 1 - 0.82 * FRAME;
   let dent = 0;
-  dent += 0.0032 * masc * front * gauss(x0, 0, 0.0085) * sstep(1.0, 1.05, y) * sstep(1.28, 1.2, y); // linea alba
-  dent += 0.002 * masc * front * gauss(ax0, 0.04, 0.028) * (gauss(y, 1.125, 0.006) + gauss(y, 1.07, 0.006)) * sstep(0.04, 0.07, z); // abs
-  dent += 0.0022 * masc * front * gauss(ax0, 0.105, 0.018) * sstep(1.05, 1.11, y) * sstep(1.26, 1.2, y); // serratus / oblique plane
-  dent += 0.0024 * masc * front * gauss(ax0, 0.125, 0.014) * gauss(y, 1.355, 0.026); // deltopectoral groove
-  dent += 0.004 * front * gauss(x0, 0, 0.006) * gauss(y, 1.025, 0.006); // navel
-  dent += (0.0036 - 0.0014 * FRAME) * front * gauss(y, 1.27, 0.009) * gauss(ax0, 0.07, 0.038); // under-pec line
-  dent += 0.0034 * back * gauss(x0, 0, 0.011) * sstep(0.98, 1.06, y) * sstep(1.42, 1.34, y); // spine groove
-  dent -= 0.003 * front * gauss(y, 1.418, 0.007) * gauss(ax0, 0.072, 0.038); // collarbones
-  dent += 0.0034 * front * gauss(x0, 0, 0.011) * gauss(y, 1.43, 0.011); // jugular notch
+  // Deep sternum & under-pec shelf separation
+  dent += 0.0072 * masc * front * gauss(x0, 0, 0.011) * gauss(y, 1.318, 0.032) * sstep(0.05, 0.085, z); // sternum cleft
+  dent += (0.0098 - 0.0052 * FRAME) * front * gauss(y, 1.268, 0.011) * gauss(ax0, 0.062, 0.038); // deep under-pec shelf
+  // Stylized male nipples on lower-outer pec quadrant
+  dent -= 0.0026 * masc * front * gauss(ax0, 0.074, 0.0042) * gauss(y, 1.294, 0.0042) * sstep(0.05, 0.08, z);
+  // Hyper-defined chiseled abdominal planes, obliques & V-cut
+  dent += 0.0062 * masc * front * gauss(x0, 0, 0.010) * sstep(0.99, 1.05, y) * sstep(1.27, 1.21, y); // deep linea alba
+  dent += 0.0056 * masc * front * gauss(ax0, 0.064, 0.013) * sstep(1.01, 1.06, y) * sstep(1.25, 1.19, y) * sstep(0.04, 0.075, z); // deep semilunaris
+  dent += 0.0046 * masc * front * gauss(ax0, 0.034, 0.024) * (gauss(y, 1.186, 0.0085) + gauss(y, 1.132, 0.0085) + gauss(y, 1.078, 0.0085)) * sstep(0.04, 0.075, z); // crisp horizontal ab bands
+  dent += 0.0052 * masc * sstep(-0.02, 0.05, z) * gauss(ax0, 0.108, 0.018) * sstep(1.04, 1.11, y) * sstep(1.26, 1.19, y); // deep oblique/serratus cut
+  dent += 0.0040 * masc * front * gauss(ax0 - (y - 0.96) * 0.55, 0.042, 0.012) * sstep(0.955, 0.985, y) * sstep(1.065, 1.025, y) * sstep(0.04, 0.075, z); // lower iliac V-cut
+  dent += 0.0046 * masc * front * gauss(ax0 - (1.40 - y) * 0.42, 0.114, 0.015) * sstep(1.30, 1.34, y) * sstep(1.41, 1.37, y); // deep diagonal deltopectoral groove
+  dent += 0.0052 * front * gauss(x0, 0, 0.006) * gauss(y, 1.024, 0.006); // navel
+  // Back: deep central spine furrow, chiseled scapulae framing & balanced lumbar curve
+  dent += 0.0085 * back * gauss(x0, 0, 0.014) * sstep(0.95, 1.04, y) * sstep(1.43, 1.34, y); // deep spine groove
+  dent += 0.0052 * back * gauss(y, 1.048, 0.054) * sstep(0.12, 0.04, ax0); // lumbar curve
+  dent += 0.0058 * masc * back * gauss(ax0, 0.056, 0.014) * sstep(1.25, 1.29, y) * sstep(1.40, 1.35, y); // deep medial scapula line
+  dent += 0.0058 * masc * back * gauss(y, 1.260, 0.016) * gauss(ax0, 0.086, 0.038); // deep lower-scapula undercut
+  dent += 0.0056 * masc * back * gauss(ax0, 0.134, 0.015) * sstep(1.27, 1.31, y) * sstep(1.39, 1.35, y); // deep rear-deltoid / lat crease
+  // Pronounced sculpted collarbones & jugular notch
+  dent -= 0.0056 * front * gauss(y, 1.415, 0.0065) * gauss(ax0, 0.074, 0.038); // prominent collarbones
+  dent += 0.0040 * front * gauss(y, 1.432, 0.008) * gauss(ax0, 0.068, 0.032); // crisp supraclavicular hollow
+  dent += 0.0048 * front * gauss(x0, 0, 0.011) * gauss(y, 1.428, 0.011); // crisp jugular notch
   return d + dent;
 }
 
-/** Neck: a column from the trapezius up inside the head, with the jaw crease done by the head mesh. */
+/** Neck: a thicker, athletic column from the trapezius up inside the head, with the jaw crease done by the head mesh. */
 function neckD(x, y, z) {
   if (y < 1.33 || y > 1.7 || Math.abs(x) > 0.12) return 1;
   const k = bk(0.08) * fk(-0.24);
-  let d = sdCone(x, y, z, [0, 1.38, -0.018], [0, 1.62, -0.004], 0.057 * k, 0.048 * bk(0.05) * fk(-0.2));
+  let d = sdCone(x, y, z, [0, 1.38, -0.018], [0, 1.62, -0.004], 0.062 * k, 0.054 * bk(0.05) * fk(-0.2));
   // Sternocleidomastoid: two cords from behind the ears to the collarbones.
-  for (const s of [1, -1]) d = smin(d, sdCone(x, y, z, [0.048 * s, 1.56, -0.016], [0.016 * s * k, 1.43, 0.042 * k], 0.014, 0.012), 0.02);
+  for (const s of [1, -1]) d = smin(d, sdCone(x, y, z, [0.050 * s, 1.56, -0.016], [0.017 * s * k, 1.43, 0.043 * k], 0.015, 0.012), 0.02);
   return d;
 }
 
@@ -240,47 +308,81 @@ const HAND = Object.fromEntries(
   })
 );
 
-const HS = 1.04; // sculpted athletic hand scale
+const HS = 1.03; // sculpted athletic hand scale
 /**
- * Fingers: [width position (+ = toward the thumb), proximal, middle, distal
- * phalanx lengths, radius, splay (rad), curl (rad)]. Side by side with no
- * gaps, each curling into the palm a little more than the last — a hand at
- * rest, not a spread glove.
+ * Fingers: [knuckleA, widthPos (+ = toward thumb), proximal, middle, distal
+ * lengths, baseRadius, splay (rad), curl (rad)].
+ * Arched knuckle line (middle furthest, pinky stepped back) and fuller
+ * tapered digits for a clean stylized hand.
  */
 const FINGERS = [
-  [0.0305, 0.043, 0.027, 0.021, 0.0088, 0.035, 0.32],
-  [0.0102, 0.046, 0.029, 0.022, 0.0091, 0.0, 0.4],
-  [-0.0102, 0.044, 0.028, 0.021, 0.0086, -0.025, 0.5],
-  [-0.0292, 0.035, 0.022, 0.018, 0.0077, -0.07, 0.6],
+  [0.086, 0.0245, 0.040, 0.025, 0.020, 0.0100, 0.012, 0.19],
+  [0.090, 0.0080, 0.044, 0.027, 0.021, 0.0104, 0.000, 0.23],
+  [0.085, -0.0085, 0.041, 0.026, 0.020, 0.0098, -0.010, 0.28],
+  [0.077, -0.0245, 0.034, 0.021, 0.017, 0.0088, -0.020, 0.33],
 ];
 
-function handD(side, x, y, z) {
+function handLocal(side, x, y, z) {
   const H = HAND[side];
   const qx = x - H.o.x, qy = y - H.o.y, qz = z - H.o.z;
-  const a = (qx * H.dir.x + qy * H.dir.y + qz * H.dir.z) / HS; // along the fingers
-  const b = (qx * H.front.x + qy * H.front.y + qz * H.front.z) / HS; // across the palm
-  const c = (qx * H.inward.x + qy * H.inward.y + qz * H.inward.z) / HS; // out of the palm
-  if (a < -0.05 || a > 0.21 || Math.abs(b) > 0.09 || Math.abs(c) > 0.08) return 1;
-  const taper = 1 - 0.1 * clamp(a / 0.09, 0, 1);
-  let d = sdRoundBox(a - 0.048, b * (1 / taper), c + 0.001, 0.046, 0.042, 0.0135, 0.01);
-  // Relaxed curl through three joints.
-  for (const [w, l1, l2, l3, r, splay, curl] of FINGERS) {
-    const k0 = [0.09, w, 0.0];
+  return [
+    (qx * H.dir.x + qy * H.dir.y + qz * H.dir.z) / HS, // a: wrist -> fingertips
+    (qx * H.front.x + qy * H.front.y + qz * H.front.z) / HS, // b: pinky (-) -> thumb (+)
+    (qx * H.inward.x + qy * H.inward.y + qz * H.inward.z) / HS, // c: back (-) -> palm (+)
+  ];
+}
+
+function handD(side, x, y, z) {
+  const [a, b, c] = handLocal(side, x, y, z);
+  if (a < -0.05 || a > 0.21 || Math.abs(b) > 0.095 || Math.abs(c) > 0.08) return 1;
+  // Fuller athletic palm with relaxed, naturally held fingers and tucked thumb.
+  let d = sdEllipsoid(a - 0.014, b, c + 0.001, 0.027, 0.028, 0.0175); // wrist heel
+  d = smin(d, sdEllipsoid(a - 0.052, b - 0.001, c - 0.001, 0.044, 0.038, 0.0175), 0.018); // central metacarpal body
+  d = smin(d, sdCone(a, b, c, [0.079, 0.022, 0.0015], [0.073, -0.024, 0.0015], 0.0105, 0.0100), 0.016);
+  d = smin(d, sdEllipsoid(a - 0.034, b - 0.023, c - 0.009, 0.029, 0.019, 0.0155), 0.015); // thenar pad
+  d = smin(d, sdEllipsoid(a - 0.042, b + 0.024, c - 0.006, 0.032, 0.014, 0.015), 0.014); // hypothenar pad
+  d += 0.0028 * gauss(a, 0.054, 0.018) * gauss(b, -0.002, 0.018) * sstep(0.0, 0.014, c);
+  // Gentle, natural athletic curl with fingers held closer together.
+  for (const [ka, w, l1, l2, l3, r, splay, curl] of FINGERS) {
+    const k0 = [ka, w, 0.001];
     const sx = Math.sin(splay);
     const seg = (p, l, th) => [p[0] + l * Math.cos(th), p[1] + l * sx, p[2] + l * Math.sin(th)];
     const k1 = seg(k0, l1, curl);
-    const k2 = seg(k1, l2, curl * 2.3);
-    const k3 = seg(k2, l3, curl * 3.1);
-    const f = Math.min(sdCone(a, b, c, k0, k1, r, r * 0.93), sdCone(a, b, c, k1, k2, r * 0.93, r * 0.86), sdCone(a, b, c, k2, k3, r * 0.86, r * 0.74));
-    d = smin(d, f, 0.0022);
+    const k2 = seg(k1, l2, curl * 1.85);
+    const k3 = seg(k2, l3, curl * 2.35);
+    const f = Math.min(
+      sdCone(a, b, c, k0, k1, r, r * 0.92),
+      sdCone(a, b, c, k1, k2, r * 0.92, r * 0.85),
+      sdCone(a, b, c, k2, k3, r * 0.85, r * 0.74)
+    );
+    d = smin(d, f, 0.0040);
   }
-  const t0 = [0.022, 0.038, 0.006];
-  const t1 = [0.05, 0.062, 0.026];
-  const t2 = [0.074, 0.068, 0.044];
-  d = smin(d, Math.min(sdCone(a, b, c, t0, t1, 0.0138, 0.0115), sdCone(a, b, c, t1, t2, 0.011, 0.0094)), 0.0075);
-  // Knuckle ridge.
-  d -= 0.0018 * gauss(a, 0.09, 0.0075) * sstep(0, -0.01, c);
+  // Natural tucked thumb posture (no awkward outward jut).
+  const t0 = [0.020, 0.024, 0.007];
+  const t1 = [0.046, 0.043, 0.020];
+  const t2 = [0.071, 0.047, 0.032];
+  const thumb = Math.min(sdCone(a, b, c, t0, t1, 0.0140, 0.0116), sdCone(a, b, c, t1, t2, 0.0112, 0.0092));
+  d = smin(d, thumb, 0.0105);
+  d -= 0.0007 * gauss(a, 0.082, 0.008) * sstep(0, -0.012, c) * sstep(0.028, 0.016, Math.abs(b));
   return d * HS;
+}
+
+/** Skin weights for the hand: uses extended finger bones on the base body, core Hand bone on garments. */
+function handWeights(side, x, y, z, detailBones) {
+  if (!detailBones) return { [B("Hand", side)]: 1 };
+  const [a, b, c] = handLocal(side, x, y, z);
+  const hand = B("Hand", side);
+  // Thumb region: high +b and moderate a, plus palm-forward +c.
+  const thumbK = sstep(0.030, 0.044, b) * sstep(0.010, 0.032, a) * sstep(0.088, 0.068, a) * sstep(-0.004, 0.012, c);
+  if (thumbK > 0.01) return mix({ [hand]: 1 }, { [B("HandThumb1", side)]: 1 }, thumbK);
+  // Fingers past the knuckle arch: split smoothly between Index/Middle and Ring/Pinky for pointing & curls.
+  const fingerK = sstep(0.074, 0.094, a);
+  if (fingerK > 0.01) {
+    const ringShare = sstep(0.004, -0.006, b);
+    const fWeights = mix({ [B("HandIndex1", side)]: 1 }, { [B("HandRing1", side)]: 1 }, ringShare);
+    return mix({ [hand]: 1 }, fWeights, fingerK);
+  }
+  return { [hand]: 1 };
 }
 
 /* ── feet ────────────────────────────────────────────────────────────────── */
@@ -288,17 +390,35 @@ function handD(side, x, y, z) {
 function footD(side, x, y, z) {
   const s = sgn(side);
   const cx = REST[B("Foot", side)][0];
-  if (Math.abs(x - cx) > 0.085 || y > 0.15 || z < -0.11 || z > 0.22) return 1;
+  if (Math.abs(x - cx) > 0.088 || y > 0.17 || z < -0.10 || z > 0.22) return 1;
   const lx = (x - cx) * s; // + = outer side
-  let d = sdEllipsoid(lx + 0.002, y - 0.046, z + 0.03, 0.04, 0.046, 0.05); // heel
-  d = smin(d, sdEllipsoid(lx - 0.002, y - 0.044, z - 0.045, 0.045, 0.04, 0.085), 0.03); // mid-foot
-  d = smin(d, sdEllipsoid(lx - 0.004, y - 0.03, z - 0.122, 0.048, 0.028, 0.052), 0.03); // ball + toes
-  d = smin(d, sdEllipsoid(lx + 0.018, y - 0.032, z - 0.158, 0.016, 0.022, 0.022), 0.012); // big toe
-  // Toes: four small pads in front of the ball.
-  for (let i = 0; i < 4; i++) d = smin(d, sdEllipsoid(lx - 0.006 - i * 0.0105, y - 0.022, z - (0.156 - i * 0.008), 0.0058, 0.012, 0.012), 0.006);
-  // Arch on the inside.
-  d += 0.006 * gauss(y, 0.008, 0.012) * gauss(z, 0.03, 0.04) * sstep(0, 0.03, -lx);
-  return smax(d, 0.004 - y, 0.006);
+  // Sleek athletic foot: curved ankle-to-instep transition (no steep doorstop ramp), tapered heel, flat forefoot, and longer toes.
+  let d = sdEllipsoid(lx + 0.001, y - 0.026, z + 0.014, 0.027, 0.026, 0.029); // sleeker sculpted heel
+  // Trim anterior ankle-to-instep tendon & sleek Achilles-to-heel sweep (no swollen ankle cuff)
+  d = smin(d, sdCone(lx, y, z, [0.0, 0.094, -0.001], [-0.002, 0.034, 0.044], 0.019, 0.021), 0.013);
+  d = smin(d, sdCone(lx, y, z, [0.0, 0.095, -0.013], [0.001, 0.027, -0.020], 0.015, 0.023), 0.012);
+  // Delicate medial (higher) & lateral (lower) malleolus ankle bones
+  d = smin(d, sdEllipsoid(lx + 0.020, y - 0.079, z + 0.003, 0.0075, 0.0095, 0.0085), 0.006);
+  d = smin(d, sdEllipsoid(lx - 0.020, y - 0.072, z + 0.005, 0.0075, 0.0090, 0.0085), 0.006);
+  // Lower, sleeker midfoot arch & flatter forefoot ball (pulled back so toes read long and distinct)
+  d = smin(d, sdEllipsoid(lx - 0.002, y - 0.024, z - 0.042, 0.034, 0.021, 0.056), 0.020);
+  d = smin(d, sdEllipsoid(lx - 0.003, y - 0.016, z - 0.090, 0.039, 0.015, 0.026), 0.016);
+  // Five longer, sleeker, closely nestled cascading toes (dominant big toe, cleanly inside shoe sole & hide bounds).
+  const toes = [
+    [-0.023, 0.098, 0.150, 0.0122, 0.0110], // dominant big toe
+    [-0.005, 0.102, 0.148, 0.0085, 0.0074], // 2nd toe
+    [0.009, 0.101, 0.143, 0.0078, 0.0068],  // 3rd toe
+    [0.022, 0.098, 0.136, 0.0072, 0.0062],  // 4th toe
+    [0.033, 0.094, 0.127, 0.0066, 0.0056],  // pinky toe
+  ];
+  for (const [tx, z0, z1, r0, r1] of toes) {
+    const t = sdCone(lx, y, z, [tx, 0.0145, z0], [tx, 0.014, z1], r0, r1);
+    d = smin(d, t, 0.0034);
+  }
+  // Defined inner arch.
+  d += 0.0070 * gauss(y, 0.008, 0.012) * gauss(z, 0.036, 0.038) * sstep(0, 0.03, -lx);
+  // Crisp flat sole grounded cleanly on the floor (matching shoe sole clearance).
+  return smax(d, 0.004 - y, 0.004);
 }
 
 /* ── the body field ──────────────────────────────────────────────────────── */
@@ -311,7 +431,7 @@ const footWeights = (s, x, y, z) => {
 };
 
 /** Distance to every body region, with its skin weights. */
-export function bodyRegions(x, y, z) {
+export function bodyRegions(x, y, z, { detailBones = false } = {}) {
   const { ARM, LEG } = sweeps();
   const r = [];
   r.push({ d: torsoD(x, y, z), w: torsoWeights({ x, y, z }), name: "torso" });
@@ -321,9 +441,14 @@ export function bodyRegions(x, y, z) {
   r.push({ d: n, w: nw, name: "neck" });
   for (const s of SIDES) {
     const a = ARM[s].near(x, y, z, 0.05) ? ARM[s].eval(x, y, z) : { d: 1, t: 0 };
-    r.push({ d: armD(s, x, y, z), w: arm(s)(a.t).w, name: "arm", side: s, t: a.t });
+    let aw = arm(s)(a.t).w;
+    if (detailBones && a.t > 0.55) {
+      const rollK = sstep(0.58, 0.88, a.t) * (1 - sstep(0.95, 1.0, a.t) * 0.4);
+      aw = mix(aw, { [B("ForeArmRoll", s)]: 1 }, rollK);
+    }
+    r.push({ d: armD(s, x, y, z), w: aw, name: "arm", side: s, t: a.t });
     r.push({ d: deltoidD(s, x, y, z), w: { [B("Shoulder", s)]: 0.35, [B("Arm", s)]: 0.65 }, name: "deltoid", side: s });
-    r.push({ d: handD(s, x, y, z), w: { [B("Hand", s)]: 1 }, name: "hand", side: s });
+    r.push({ d: handD(s, x, y, z), w: handWeights(s, x, y, z, detailBones), name: "hand", side: s });
     const l = LEG[s].near(x, y, z, 0.05) ? LEG[s].eval(x, y, z) : { d: 1, t: 0 };
     r.push({ d: legD(s, x, y, z), w: leg(s)(l.t).w, name: "leg", side: s, t: l.t });
     r.push({ d: footD(s, x, y, z), w: footWeights(s, x, y, z), name: "foot", side: s });
@@ -401,9 +526,10 @@ export function limbParam(kind, side, x, y, z) {
  */
 export function drapeD(x, y, z) {
   if (y < 0.78 || y > 1.5 || Math.abs(x) > 0.24) return 0.1;
-  let d = sdEllipsoid(x, y - 1.3, z - 0.004, 0.158, 0.17, 0.112);
-  d = smin(d, sdEllipsoid(x, y - 1.09, z - 0.006, 0.13, 0.17, 0.1), 0.12);
-  d = smin(d, sdEllipsoid(x, y - 0.94, z + 0.004, 0.148, 0.1, 0.108), 0.1);
+  // Tailored athletic drape matching the widened male waist & V-taper silhouette.
+  let d = sdEllipsoid(x, y - 1.305, z - 0.005, 0.148, 0.168, 0.106);
+  d = smin(d, sdEllipsoid(x, y - 1.082, z - 0.003, 0.132, 0.162, 0.093), 0.11);
+  d = smin(d, sdEllipsoid(x, y - 0.942, z + 0.004, 0.123, 0.098, 0.098), 0.095);
   return d + 0.004;
 }
 
@@ -425,7 +551,7 @@ export function bodyD(x, y, z, { hands = true, feet = true } = {}) {
     }
     if (sx > -0.04 && y < 1.1) {
       let l = legD(s, x, y, z);
-      if (feet && y < 0.17) l = smin(l, footD(s, x, y, z), 0.022);
+      if (feet && y < 0.19) l = smin(l, footD(s, x, y, z), 0.016);
       legs = Math.min(legs, l); // no blend between the thighs
     }
   }
@@ -455,18 +581,18 @@ export const FACE_SHAPE = {
   heart: { jawX: 0.054, jawY: 1.574, chin: 0.72, chinY: 1.523, cheek: 0.96 },
 };
 
-/** Eyeball centre and radius (left eye; mirror x for the right). */
-export const EYE = { x: 0.0375, y: 1.64, z: 0.092, r: 0.0155 };
+/** Eyeball centre and radius (left eye; mirror x for the right). Expressive, slightly wider-spaced Pixar hero eyes. */
+export const EYE = { x: 0.0380, y: 1.638, z: 0.094, r: 0.0192 };
 /** How much larger the eyes (balls, lids, lashes) are on the feminine frame, about each eye's centre. */
-export const EYE_FEM_SCALE = 1.1;
-const EAR_R = Object.fromEntries(SIDES.map((s) => [s, rotation(0, sgn(s) * 0.38, sgn(s) * -0.08)]));
-export const EAR_C = Object.fromEntries(SIDES.map((s) => [s, [0.096 * sgn(s), 1.626, -0.008]]));
-const LIP_U = rotation(-0.3, 0, 0);
-const LIP_L = rotation(0.28, 0, 0);
-/** The mouth line (neutral mouth): centre height, depth and half-width. */
-export const MOUTH = { y: 1.5595, z: 0.1135, w: 0.02 };
+export const EYE_FEM_SCALE = 1.08;
+const EAR_R = Object.fromEntries(SIDES.map((s) => [s, rotation(0.10, sgn(s) * 0.42, sgn(s) * -0.06)]));
+export const EAR_C = Object.fromEntries(SIDES.map((s) => [s, [0.0945 * sgn(s), 1.616, -0.008]]));
+const LIP_U = rotation(-0.26, 0, 0);
+const LIP_L = rotation(0.24, 0, 0);
+/** The mouth line (neutral mouth): wider, softer, smoothly sculpted lips. */
+export const MOUTH = { y: 1.560, z: 0.1112, w: 0.0318 };
 /** The resting smile: how far the mouth line lifts at x. */
-export const smileAt = (x, w = MOUTH.w) => 0.0026 * Math.min(1.2, Math.abs(x) / w) ** 2;
+export const smileAt = (x, w = MOUTH.w) => 0.0018 * Math.min(1.1, Math.abs(x) / w) ** 2.0;
 
 /**
  * Nose and mouth options. The base head is meshed with "button" / "neutral";
@@ -474,18 +600,17 @@ export const smileAt = (x, w = MOUTH.w) => 0.0026 * Math.min(1.2, Math.abs(x) / 
  * mouthWide) by sampling these fields, so they cost no extra meshes.
  */
 export const NOSE = {
-  // Small and slightly upturned (the meshed default).
-  button: { bridge: [[0, 1.636, 0.1205], [0, 1.6045, 0.131]], br: [0.0058, 0.0078], tip: [1.6005, 0.1302, 0.0108, 0.0094, 0.0098], wing: [0.0108, 1.5965, 0.1215, 0.0072, 0.0064, 0.007] },
+  // Organically integrated straight stylized nasal bridge flowing smoothly from glabella with clean tip & wings.
+  button: { bridge: [[0, 1.641, 0.111], [0, 1.601, 0.134]], br: [0.0074, 0.0088], tip: [1.598, 0.134, 0.0112, 0.0092, 0.0104], wing: [0.0124, 1.595, 0.122, 0.0078, 0.0064, 0.0072] },
   // Longer, higher bridge, tip further out and lower: reads clearly in profile.
-  // (Projects ~4 mm past the button, not ~13: any further and it hangs off the stylised face.)
-  straight: { bridge: [[0, 1.648, 0.1222], [0, 1.5985, 0.1388]], br: [0.0054, 0.0078], tip: [1.5965, 0.1366, 0.0104, 0.0098, 0.0102], wing: [0.0108, 1.5935, 0.1228, 0.0068, 0.0062, 0.0068] },
+  straight: { bridge: [[0, 1.645, 0.116], [0, 1.596, 0.141]], br: [0.0072, 0.0086], tip: [1.594, 0.1395, 0.0108, 0.0094, 0.0102], wing: [0.0118, 1.592, 0.1235, 0.0074, 0.0062, 0.0070] },
   // Wide, flatter bridge, big rounded tip and full wings: reads clearly from the front.
-  broad: { bridge: [[0, 1.634, 0.12], [0, 1.6045, 0.132]], br: [0.0094, 0.0128], tip: [1.599, 0.1322, 0.0178, 0.0122, 0.0112], wing: [0.0188, 1.5948, 0.1192, 0.0114, 0.0088, 0.0092] },
+  broad: { bridge: [[0, 1.638, 0.113], [0, 1.601, 0.135]], br: [0.0098, 0.0128], tip: [1.597, 0.1355, 0.0176, 0.0118, 0.0110], wing: [0.0192, 1.593, 0.120, 0.0116, 0.0086, 0.0092] },
 };
 export const MOUTH_SHAPE = {
-  neutral: { w: 0.0205, up: [0.0205, 0.0038, 0.0062], lo: [0.018, 0.0046, 0.0064], fwd: 0 },
-  full: { w: 0.0205, up: [0.0205, 0.0038, 0.0062], lo: [0.018, 0.0046, 0.0064], fwd: 0 },
-  wide: { w: 0.0205, up: [0.0205, 0.0038, 0.0062], lo: [0.018, 0.0046, 0.0064], fwd: 0 },
+  neutral: { w: 0.0318, up: [0.0315, 0.0060, 0.0092], lo: [0.0282, 0.0072, 0.0098], fwd: 0 },
+  full: { w: 0.0318, up: [0.0315, 0.0072, 0.0102], lo: [0.0288, 0.0082, 0.0108], fwd: 0.0008 },
+  wide: { w: 0.0348, up: [0.0345, 0.0060, 0.0092], lo: [0.0310, 0.0072, 0.0098], fwd: 0 },
 };
 let NOSE_SEL = NOSE.button;
 let MOUTH_SEL = MOUTH_SHAPE.neutral;
@@ -495,31 +620,54 @@ export function setFaceDetail({ nose = "button", mouth = "neutral" } = {}) {
   MOUTH_SEL = MOUTH_SHAPE[mouth];
 }
 
+/**
+ * Crown flattening (face pass, Dec 2026): lowers the crown by CROWN_FLAT, easing in from the
+ * equator up, so the head reads rounder. Off (0) for now: the headwear .glbs were fitted to the
+ * current scalp, and even 4 mm opens the headphones' band gap past hatfit's 7.5 mm limit. Turn it on
+ * only together with regenerating the hats and headphones.
+ */
+export const CROWN_FLAT = 0;
 export function craniumD(x, y, z) {
-  return sdEllipsoid(x - CX, y - CY, z - CZ, RX, RY, RZ);
+  const dy = y - CY;
+  const ry = dy > 0 ? RY - CROWN_FLAT * sstep(0, RY * 0.75, dy) : RY;
+  return sdEllipsoid(x - CX, dy, z - CZ, RX, ry, RZ);
 }
 
 function lowerFaceD(x, y, z, f) {
-  // Maxilla and cheeks: planar lower face under the cheekbones.
-  const jawX = f.jawX * fk(-0.12), chin = f.chin * fk(-0.2), chinY = f.chinY + 0.005 * FRAME;
-  let d = sdEllipsoid(x, y - 1.594, z - 0.032, 0.076 * f.cheek * fk(0.02), 0.065, 0.082);
-  // Jaw line: crisp stylized jaw from under the ear to the chin.
-  const jaw = (sx) => sdCone(sx, y, z, [jawX, f.jawY + 0.004 * FRAME, -0.018], [0.016 * chin, chinY + 0.002, 0.072], 0.021 * fk(-0.12), 0.0165 * fk(-0.15));
-  d = smin(d, smin(jaw(x), jaw(-x), 0.014), 0.015 + 0.004 * FRAME);
-  // Chin.
-  d = smin(d, sdEllipsoid(x, y - chinY, z - 0.074, 0.021 * chin, 0.0185 * fk(-0.12), 0.02 * fk(-0.1)), 0.012);
+  // Youthful, smoothly tapered male jawline, fuller mid-lower cheeks, and firm clean chin.
+  const jawX = (f.jawX - 0.002) * fk(-0.12), chin = f.chin * fk(-0.2), chinY = f.chinY + 0.004 * FRAME;
+  let d = sdEllipsoid(x, y - 1.594, z - 0.038, 0.068 * f.cheek * fk(0.04), 0.060, 0.080);
+  // Clean labiomental bridge between lower lip and chin.
+  d = smin(d, sdEllipsoid(x, y - 1.544, z - 0.090, 0.028 * f.cheek, 0.018, 0.021), 0.017);
+  // Smooth tapered jaw from under the ear to a firm chin.
+  const jaw = (sx) => sdCone(sx, y, z, [jawX, f.jawY + 0.004 + 0.004 * FRAME, -0.014], [0.017 * chin, chinY + 0.002, 0.084], 0.0165 * fk(-0.13), 0.0155 * fk(-0.15));
+  d = smin(d, smin(jaw(x), jaw(-x), 0.016), 0.020 + 0.005 * FRAME);
+  // Firm, slightly squared chin sitting cleanly below the lower lip in profile.
+  d = smin(d, sdEllipsoid(x, y - chinY, z - 0.086, 0.025 * chin, 0.0175 * fk(-0.12), 0.022 * fk(-0.1)), 0.017);
   return d;
 }
 
 function earD(s, x, y, z) {
   const l = toLocal(EAR_R[s], EAR_C[s], x, y, z);
-  const ex = sgn(s) * l[0];
-  if (Math.abs(ex) > 0.05 || Math.abs(l[1]) > 0.06 || Math.abs(l[2]) > 0.05) return 1;
-  let d = sdEllipsoid(ex - 0.006, l[1], l[2], 0.011, 0.029, 0.02);
-  d = smin(d, sdEllipsoid(ex - 0.006, l[1] + 0.023, l[2] - 0.002, 0.0078, 0.0092, 0.0092), 0.004); // lobe
-  const cavity = sdEllipsoid(ex - 0.015, l[1] + 0.002, l[2] + 0.003, 0.0074, 0.019, 0.0122);
-  d = smax(d, -cavity, 0.0025);
-  d = smin(d, sdEllipsoid(ex - 0.009, l[1] - 0.004, l[2] + 0.002, 0.0042, 0.0088, 0.0052), 0.003); // antihelix
+  const ex = sgn(s) * l[0]; // +outward, l[1]: +up, l[2]: +forward / -back
+  if (Math.abs(ex) > 0.056 || Math.abs(l[1]) > 0.068 || Math.abs(l[2]) > 0.056) return 1;
+  // Stylized C-shaped Pixar ear: thin curved pinna, rounded upper helix arc, tapering cleanly into a soft earlobe.
+  let d = sdEllipsoid(ex - 0.005, l[1] - 0.009, l[2] + 0.003, 0.0058, 0.022, 0.019); // thin rounded upper pinna
+  d = smin(d, sdEllipsoid(ex - 0.004, l[1] + 0.007, l[2] + 0.001, 0.0052, 0.015, 0.014), 0.009); // tapering mid-ear
+  d = smin(d, sdEllipsoid(ex - 0.002, l[1] + 0.023, l[2] - 0.003, 0.0046, 0.0095, 0.0092), 0.007); // soft tapered earlobe
+  // Smooth 3-segment curved outer helix C-rim (no sharp boxy corners)
+  const rimArch = sdCone(ex, l[1], l[2], [0.002, 0.017, 0.013], [0.007, 0.028, 0.002], 0.0036, 0.0042);
+  const rimCrown = sdCone(ex, l[1], l[2], [0.007, 0.028, 0.002], [0.008, 0.020, -0.013], 0.0042, 0.0042);
+  const rimBack = sdCone(ex, l[1], l[2], [0.008, 0.020, -0.013], [0.004, -0.016, -0.012], 0.0042, 0.0036);
+  const rim = smin(smin(rimArch, rimCrown, 0.008), rimBack, 0.009);
+  d = smin(d, rim, 0.005);
+  // Clean, deeper concha bowl carved into the front-outer face.
+  const concha = sdEllipsoid(ex - 0.0125, l[1] + 0.001, l[2] - 0.001, 0.0095, 0.019, 0.0125);
+  d = smax(d, -concha, 0.0022);
+  // Delicate inner antihelix ridge + tragus tab.
+  const antihelix = sdCone(ex, l[1], l[2], [0.0058, 0.015, -0.005], [0.0048, -0.010, -0.004], 0.0034, 0.0032);
+  d = smin(d, antihelix, 0.0028);
+  d = smin(d, sdEllipsoid(ex - 0.0055, l[1] + 0.006, l[2] - 0.011, 0.0042, 0.0060, 0.0042), 0.0028); // tragus
   return d;
 }
 
@@ -527,10 +675,14 @@ function earD(s, x, y, z) {
 export function skullD(shape, x, y, z) {
   const f = FACE_SHAPE[shape];
   let d = craniumD(x, y, z);
+  // Upright, gently rounded forehead & broader parietal temples (eliminates residual egg taper without lifting crown).
+  d = smin(d, sdEllipsoid(x, y - 1.685, z - 0.035, 0.0875, 0.053, 0.074), 0.028);
+  d = smin(d, sdEllipsoid(x, y - 1.690, z - 0.004, 0.095, 0.055, 0.088), 0.032);
+  // Fuller rounded occiput at the back of the skull tapering cleanly into the nape.
+  d = smin(d, sdEllipsoid(x, y - 1.648, z + 0.044, 0.086, 0.072, 0.072), 0.034);
   d = smin(d, lowerFaceD(x, y, z, f), 0.032);
-  // Temples flatten a little; the back of the skull drops into the nape.
-  d = smin(d, sdEllipsoid(x, y - 1.58, z + 0.04, 0.065, 0.06, 0.06), 0.04);
-  if (z < 0.03 && y < 1.62) d = smin(d, sdEllipsoid(x, y - 1.565, z + 0.026, 0.05, 0.034, 0.028), 0.02);
+  d = smin(d, sdEllipsoid(x, y - 1.602, z + 0.024, 0.064, 0.054, 0.048), 0.040);
+  d = smin(d, sdEllipsoid(x, y - 1.568, z + 0.014, 0.046, 0.03, 0.024), 0.022);
   return d;
 }
 
@@ -545,64 +697,68 @@ export function scalpUnionD(x, y, z) {
 /** The skin of the head for one face shape (everything above the jaw/neck crease). */
 export function headD(shape, x, y, z) {
   const ax = Math.abs(x);
-  if (ax > 0.16 || y < 1.45 || y > 1.82 || z < -0.15 || z > 0.19) return 0.08;
+  if (ax > 0.165 || y < 1.45 || y > 1.82 || z < -0.15 || z > 0.19) return 0.08;
   let d = skullD(shape, x, y, z);
 
-  // Brow ridge and cheekbones: smooth, sculpted stylized planes.
-  d = smin(d, sdEllipsoid(ax - 0.034, y - 1.67, z - (0.0985 - 0.002 * FRAME), 0.028, 0.0098, 0.0195), 0.015 + 0.002 * FRAME);
-  d = smin(d, sdEllipsoid(ax - 0.054, y - 1.615, z - 0.072, 0.027, 0.0165, 0.029), 0.02 + 0.003 * FRAME);
-  // Subtle buccal hollow below the cheekbone so the zygomatic plane catches light cleanly.
-  d += 0.0014 * (1 - 0.45 * FRAME) * sstep(0.03, 0.075, z) * gauss(ax, 0.055, 0.015) * gauss(y, 1.586, 0.015);
+  // Clear supraorbital brow ridge framing the deeper eye sockets (cleanly below hat brim).
+  d = smin(d, sdEllipsoid(ax - 0.033, y - 1.666, z - (0.104 - 0.003 * FRAME), 0.033, 0.012, 0.022), 0.018 + 0.002 * FRAME);
+  // Soft keystone arches connecting the glabella into the inner brow line.
+  d = smin(d, sdCone(ax, y, z, [0.005, 1.652, 0.113], [0.024, 1.665, 0.108 - 0.002 * FRAME], 0.0085, 0.0098), 0.013);
+  // Youthful rounded cheekbones blending smoothly into the mid-cheek and jawline (no harsh gaunt step).
+  d = smin(d, sdEllipsoid(ax - 0.052, y - 1.615, z - 0.074, 0.027, 0.019, 0.029), 0.028 + 0.003 * FRAME);
 
-  // Eye sockets: recessed smoothly under the brow ridge.
+  // Deeper, wider orbital sockets sized for enlarged stylized eyes.
   const ex = ax - EYE.x, ey = y - EYE.y;
-  if (Math.abs(ex) < 0.045 && Math.abs(ey) < 0.035 && z > 0.06) {
-    // The feminine frame's eyes are EYE_FEM_SCALE larger (face.mjs / generate.mjs eye morphs): so is the socket.
+  if (Math.abs(ex) < 0.052 && Math.abs(ey) < 0.042 && z > 0.06) {
     const es = 1 + (EYE_FEM_SCALE - 1) * FRAME;
-    const socket = sdEllipsoid(ex - 0.001 * es, ey + 0.001 * es, z - (EYE.z + 0.0075 * es), 0.0205 * es, 0.0148 * es, 0.0175 * es);
-    d = smax(d, -socket, 0.0065);
+    const socket = sdEllipsoid(ex - 0.001 * es, ey - 0.0020 * es, z - (EYE.z + 0.0105 * es), 0.0260 * es, 0.0172 * es, 0.0185 * es);
+    d = smax(d, -socket, 0.0078);
     // A bed for the eyeball so no skin pokes through it.
     d = smax(d, -(Math.hypot(ex, ey, z - EYE.z) - (EYE.r * es + 0.0007)), 0.002);
   }
 
-  // Nose: cleaner bridge/tip planes and crisp alar wings.
-  // (The box is wide enough for the broadest nose's wings and the straight nose's bridge plus
-  // their blend, so no variant is clipped by it — a clipped field leaves a ridge in the morph.)
-  if (ax < 0.052 && y > 1.562 && y < 1.672 && z > 0.082) {
+  // Nose: organically blended straight stylized bridge flowing smoothly out of the glabella (no pinched nasion furrow).
+  if (ax < 0.056 && y > 1.560 && y < 1.682 && z > 0.072) {
     const N = NOSE_SEL;
     const ns = fk(-0.14), nw = fk(-0.12);
     let n = sdCone(x, y, z, N.bridge[0], N.bridge[1], N.br[0] * ns, N.br[1] * ns);
-    // Solid nasal septum/base connecting the bridge back into the face so no profile gap ever appears.
     const b0 = N.bridge[0], b1 = N.bridge[1];
-    n = smin(n, sdCone(x, y, z, [b0[0], b0[1] - 0.004, b0[2] - 0.009], [b1[0], b1[1], b1[2] - 0.01], N.br[0] * ns * 1.15, N.br[1] * ns * 1.25), 0.005);
-    n = smin(n, sdCone(x, y, z, [b0[0], b0[1] - 0.006, b0[2] - 0.018], [b1[0], b1[1], b1[2] - 0.019], N.br[0] * ns * 1.3, N.br[1] * ns * 1.4), 0.006);
-    n = smin(n, sdEllipsoid(x, y - N.tip[0], z - N.tip[1] + 0.0015 * FRAME, N.tip[2] * ns, N.tip[3] * ns, N.tip[4] * ns), 0.0055);
-    n = smin(n, sdEllipsoid(ax - N.wing[0] * nw, y - N.wing[1], z - N.wing[2], N.wing[3] * nw, N.wing[4] * nw, N.wing[5] * nw), 0.005);
-    n = smax(n, -sdEllipsoid(ax - (N.wing[0] - 0.0046), y - (N.wing[1] - 0.004), z - (N.wing[2] + 0.004), 0.0026, 0.0016, 0.0032), 0.0012); // nostrils
-    d = smin(d, n, 0.007);
+    // Solid nasal septum/base connecting the bridge smoothly into the glabella and inner cheeks.
+    n = smin(n, sdCone(x, y, z, [b0[0], b0[1] - 0.004, b0[2] - 0.009], [b1[0], b1[1], b1[2] - 0.011], N.br[0] * ns * 1.18, N.br[1] * ns * 1.30), 0.006);
+    n = smin(n, sdCone(x, y, z, [b0[0], b0[1] - 0.006, b0[2] - 0.018], [b1[0], b1[1], b1[2] - 0.020], N.br[0] * ns * 1.32, N.br[1] * ns * 1.44), 0.007);
+    n = smin(n, sdEllipsoid(x, y - N.tip[0], z - N.tip[1] + 0.0015 * FRAME, N.tip[2] * ns, N.tip[3] * ns, N.tip[4] * ns), 0.0056);
+    n = smin(n, sdEllipsoid(ax - N.wing[0] * nw, y - N.wing[1], z - N.wing[2], N.wing[3] * nw, N.wing[4] * nw, N.wing[5] * nw), 0.0052);
+    n = smax(n, -sdEllipsoid(ax - (N.wing[0] - 0.0048), y - (N.wing[1] - 0.0046), z - (N.wing[2] + 0.0038), 0.0026, 0.0016, 0.0032), 0.0014); // clean underside nostrils
+    d = smin(d, n, 0.0110);
   }
 
-  // Clean, closed stylized default lips with a soft parting crease (no open gap at rest).
-  if (ax < 0.045 && y > 1.522 && y < 1.592 && z > 0.07) {
+  // Wider, softer, smoothly sculpted lips tapering gently into the cheeks (no pinched corners).
+  if (ax < 0.060 && y > 1.515 && y < 1.598 && z > 0.055) {
     const M = MOUTH_SEL;
     const sm = smileAt(x, M.w);
-    const bow = -0.0006 * Math.exp(-(x * x) / (2 * 0.0046 * 0.0046)); // subtle Cupid's bow
-    const u = toLocal(LIP_U, [0, MOUTH.y + 0.0032 + sm + bow, MOUTH.z - 0.0058 + M.fwd], x, y, z);
-    const l = toLocal(LIP_L, [0, MOUTH.y - 0.0034 + sm * 0.6, MOUTH.z - 0.007 + M.fwd], x, y, z);
+    const cx = Math.min(ax, 0.036);
+    const archZ = -9.5 * cx * cx;
+    const bow = -0.0009 * gauss(x, 0, 0.0044) + 0.0006 * gauss(ax, 0.0074, 0.0046); // subtle Cupid's bow
+    const u = toLocal(LIP_U, [0, MOUTH.y + 0.0038 + sm + bow, MOUTH.z - 0.0026 + M.fwd + archZ], x, y, z);
+    const l = toLocal(LIP_L, [0, MOUTH.y - 0.0042 + sm * 0.85, MOUTH.z - 0.0032 + M.fwd + archZ], x, y, z);
     const lv = fk(0.08), lz = fk(0.04);
-    const lips = smin(sdEllipsoid(u[0], u[1], u[2], M.up[0], M.up[1] * lv, M.up[2] * lz), sdEllipsoid(l[0], l[1], l[2], M.lo[0], M.lo[1] * lv, M.lo[2] * lz), 0.0048);
-    d = smin(d, lips, 0.0085);
-    // Soft closed lip line (does not punch open to the teeth at rest).
-    const frontMouth = sstep(0.085, 0.104, z);
-    const lipSpan = sstep(M.w * 1.08, M.w * 0.72, ax);
-    d += 0.0019 * frontMouth * lipSpan * gauss(y, MOUTH.y + sm, 0.0015);
-    // Subtle philtrum groove and labiomental fold.
-    d += 0.0007 * frontMouth * gauss(x, 0, 0.0042) * gauss(y, MOUTH.y + 0.0145, 0.007); // philtrum
-    d += 0.0011 * frontMouth * gauss(x, 0, 0.017) * gauss(y, MOUTH.y - 0.0155, 0.005); // labiomental fold
+    const lips = smin(
+      sdEllipsoid(u[0], u[1], u[2], M.up[0], M.up[1] * lv, M.up[2] * lz),
+      sdEllipsoid(l[0], l[1], l[2], M.lo[0], M.lo[1] * lv, M.lo[2] * lz),
+      0.0036
+    );
+    d = smin(d, lips, 0.0078);
+    // Soft lip parting line fading gently well before the corners.
+    const frontMouth = sstep(0.084, 0.105, z);
+    const lipSpan = sstep(M.w * 0.84, M.w * 0.32, ax);
+    d += 0.0014 * frontMouth * lipSpan * gauss(y, MOUTH.y + sm, 0.0024);
+    // Clean labiomental crease above the chin + subtle philtrum.
+    d += 0.0022 * frontMouth * gauss(x, 0, 0.016) * gauss(y, MOUTH.y - 0.0120, 0.0046);
+    d += 0.0008 * frontMouth * gauss(x, 0, 0.0044) * gauss(y, MOUTH.y + 0.0145, 0.007); // philtrum
   }
 
-  // Ears.
-  for (const s of SIDES) if (sgn(s) * x > 0.068 && y > 1.57 && y < 1.69 && z < 0.045) d = smin(d, earD(s, x, y, z), 0.006);
+  // Ears: smooth organic root transition into the side of the head.
+  for (const s of SIDES) if (sgn(s) * x > 0.064 && y > 1.560 && y < 1.700 && z < 0.050) d = smin(d, earD(s, x, y, z), 0.0080);
   return d;
 }
 
@@ -619,8 +775,9 @@ export const NECK_CUT = 1.5;
 export function headSkinD(face, x, y, z) {
   const h = headD(face, x, y, z);
   if (y > 1.62) return h;
-  const n = neckD(x, y, z) + 0.0012 * sstep(NECK_CUT + 0.004, NECK_CUT - 0.022, y);
-  const k = 0.012 + 0.003 * FRAME;
+  const n = neckD(x, y, z) + 0.0005 * sstep(NECK_CUT + 0.002, NECK_CUT - 0.024, y);
+  // Sharp, clean submental (under-chin) angle in front, smooth occipital-to-nape transition in back.
+  const k = 0.0045 + 0.002 * FRAME + 0.020 * sstep(0.01, -0.045, z);
   const hh = Math.max(k - Math.abs(h - n), 0) / k;
   return Math.min(h, n) - hh * hh * k * 0.25;
 }
@@ -628,23 +785,43 @@ export function headSkinD(face, x, y, z) {
 export function headTint(x, y, z) {
   const ax = Math.abs(x);
   const front = sstep(0.08, 0.11, z);
-  const lips = front * gauss(y, MOUTH.y, 0.0062) * gauss(x, 0, 0.021);
-  const cheeks = gauss(ax, 0.052, 0.022) * gauss(y, 1.595, 0.02) * sstep(0.055, 0.09, z) * 0.72;
-  const nose = gauss(x, 0, 0.013) * gauss(y, 1.598, 0.014) * sstep(0.105, 0.125, z) * 0.48;
-  const ears = sstep(0.078, 0.093, ax) * gauss(y, 1.622, 0.03) * sstep(0.04, -0.01, z) * 0.42;
-  const lids = gauss(ax, EYE.x, 0.018) * gauss(y, EYE.y + 0.008, 0.01) * sstep(0.08, 0.1, z) * 0.28;
-  const red = Math.min(1.2, cheeks + nose + ears + lids);
-  // Lips get a stronger rose-warmth contrast so they separate naturally from surrounding skin.
-  const r = 1 - 0.02 * red - 0.08 * lips;
-  const g = 1 - 0.14 * red - 0.28 * lips;
-  const b = 1 - 0.13 * red - 0.25 * lips;
+  const sm = smileAt(x);
+  const bowTint = -0.0009 * gauss(x, 0, 0.0042) + 0.0006 * gauss(ax, 0.0070, 0.0044);
+  // Warm natural rosy vermilion mapped onto the sculpted upper bow & fuller lower lip.
+  const upTint = gauss(y, MOUTH.y + 0.0038 + sm + bowTint, 0.0040) * sstep(MOUTH.w * 1.02, MOUTH.w * 0.44, ax);
+  const loTint = gauss(y, MOUTH.y - 0.0044 + sm * 0.85, 0.0046) * sstep(MOUTH.w * 0.94, MOUTH.w * 0.38, ax);
+  const lips = front * Math.min(1, upTint + loTint);
+  const mouthLine = front * gauss(y, MOUTH.y + sm, 0.0016) * sstep(MOUTH.w * 0.88, MOUTH.w * 0.36, ax) * 0.22;
+  const underLip = front * gauss(y, MOUTH.y - 0.0115, 0.0042) * gauss(x, 0, 0.015) * 0.12;
+  // Soft tonal warmth on cheeks, nose tip, ears, and upper lids.
+  const cheeks = gauss(ax, 0.052, 0.022) * gauss(y, 1.598, 0.02) * sstep(0.055, 0.09, z) * 0.14;
+  const nose = gauss(x, 0, 0.013) * gauss(y, 1.598, 0.014) * sstep(0.105, 0.128, z) * 0.14;
+  const ears = sstep(0.080, 0.098, ax) * gauss(y, 1.622, 0.032) * sstep(0.04, -0.01, z) * 0.12;
+  const lids = gauss(ax, EYE.x, 0.021) * gauss(y, EYE.y + 0.010, 0.012) * sstep(0.08, 0.1, z) * 0.09;
+  const red = Math.min(0.38, cheeks + nose + ears + lids);
+  // Subtle inner-ear concha bowl shadow so the outer helix rim and antihelix read crisply.
+  let earBowl = 0;
+  if (ax > 0.078 && y > 1.580 && y < 1.665 && z < 0.028) {
+    const s = x >= 0 ? "L" : "R";
+    const l = toLocal(EAR_R[s], EAR_C[s], x, y, z);
+    const ex = sgn(s) * l[0];
+    earBowl = gauss(l[1] + 0.001, 0, 0.013) * gauss(l[2] - 0.001, 0, 0.009) * sstep(-0.002, 0.006, ex) * sstep(0.013, 0.006, ex) * 0.26;
+  }
+  // Soft AO in orbital sockets & under chin.
+  const eyeAO = front * gauss(ax, EYE.x, 0.022) * gauss(y, EYE.y + 0.004, 0.014) * 0.08;
+  const subJaw = sstep(1.542, 1.524, y) * sstep(1.510, 1.520, y) * sstep(0.01, 0.06, z) * 0.065;
+  const r = (1 - 0.01 * red - 0.11 * lips) * (1 - subJaw * 0.65 - eyeAO * 0.65 - mouthLine * 0.72 - underLip * 0.65 - earBowl * 0.72);
+  const g = (1 - 0.07 * red - 0.24 * lips) * (1 - subJaw * 0.95 - eyeAO * 0.90 - mouthLine * 0.95 - underLip * 0.95 - earBowl * 0.95);
+  const b = (1 - 0.06 * red - 0.23 * lips) * (1 - subJaw * 1.05 - eyeAO * 1.00 - mouthLine * 1.05 - underLip * 1.08 - earBowl * 1.08);
   // Inside the mouth: dark and red, so an open mouth reads as a mouth.
-  const inside = sstep(MOUTH.z - 0.004, MOUTH.z - 0.009, z) * gauss(x, 0, 0.022) * gauss(y, MOUTH.y - 0.002, 0.014);
+  const inside = sstep(MOUTH.z - 0.004, MOUTH.z - 0.009, z) * gauss(x, 0, 0.022) * gauss(y, MOUTH.y - 0.002, 0.014) * sstep(0.04, 0.07, z);
   return [r * (1 - 0.62 * inside), g * (1 - 0.86 * inside), b * (1 - 0.84 * inside)];
 }
 
 export function bodyTint(x, y, z) {
   const ax = Math.abs(x);
+  const front = sstep(0.02, 0.07, z);
+  const back = sstep(-0.02, -0.07, z);
   // Knuckles, elbows, knees and the tops of the shoulders warm up a little.
   let red = 0;
   for (const s of SIDES) {
@@ -654,8 +831,68 @@ export function bodyTint(x, y, z) {
     red += 0.5 * Math.exp(-((x - Hd[0]) ** 2 + (y - Hd[1] + 0.09) ** 2 + (z - Hd[2]) ** 2) / 0.003);
   }
   red += 0.25 * gauss(ax, 0.19, 0.05) * gauss(y, 1.42, 0.03);
-  red = Math.min(1, red);
-  return [1 - 0.02 * red, 1 - 0.1 * red, 1 - 0.1 * red];
+  // Subtle warm areola tint on lower-outer pec.
+  const areola = front * gauss(ax, 0.074, 0.0095) * gauss(y, 1.294, 0.0095) * (1 - 0.7 * FRAME);
+  // Hyper-sculpted anatomical valley AO so chiseled muscle crevices read cleanly even under soft studio lighting.
+  let abShade = 0;
+  abShade += 0.14 * front * gauss(x, 0, 0.015) * sstep(1.00, 1.06, y) * sstep(1.27, 1.21, y); // linea alba
+  abShade += 0.11 * front * gauss(ax, 0.064, 0.015) * sstep(1.02, 1.08, y) * sstep(1.25, 1.19, y); // outer ab edge
+  abShade += 0.095 * front * gauss(ax, 0.034, 0.026) * (gauss(y, 1.186, 0.010) + gauss(y, 1.132, 0.010) + gauss(y, 1.078, 0.010)); // crisp ab bands
+  let shade = 0;
+  // Torso front (non-ab): pecs, sternum, serratus/obliques, V-cut, collarbones, deltopectoral line
+  shade += 0.30 * front * gauss(y, 1.266, 0.012) * gauss(ax, 0.068, 0.044); // under-pec
+  shade += 0.24 * front * gauss(x, 0, 0.013) * gauss(y, 1.318, 0.032) * sstep(0.05, 0.085, z); // sternum cleft
+  shade += 0.21 * sstep(-0.02, 0.05, z) * gauss(ax, 0.106, 0.018) * sstep(1.04, 1.11, y) * sstep(1.26, 1.19, y); // serratus / oblique
+  shade += 0.18 * front * gauss(ax - (y - 0.96) * 0.55, 0.042, 0.013) * sstep(0.955, 0.985, y) * sstep(1.065, 1.025, y); // lower V-cut
+  shade += 0.22 * front * gauss(y, 1.430, 0.010) * gauss(ax, 0.064, 0.036); // above clavicle
+  shade += 0.18 * front * gauss(ax - (1.40 - y) * 0.42, 0.114, 0.018) * sstep(1.30, 1.34, y) * sstep(1.41, 1.37, y); // deltopectoral line
+  // Back: spine valley, medial/lower scapulae, rear-deltoid/lat separation
+  shade += 0.28 * back * gauss(x, 0, 0.015) * sstep(0.96, 1.05, y) * sstep(1.42, 1.33, y); // spine valley
+  shade += 0.24 * back * gauss(ax, 0.052, 0.014) * sstep(1.25, 1.29, y) * sstep(1.40, 1.35, y); // medial scapula
+  shade += 0.24 * back * gauss(y, 1.260, 0.017) * gauss(ax, 0.082, 0.038); // lower scapula
+  shade += 0.22 * back * gauss(ax, 0.132, 0.016) * sstep(1.27, 1.31, y) * sstep(1.39, 1.35, y); // rear-deltoid / lat
+  // Arms: deltoid insertion, biceps-triceps sulcus, inner elbow crease, triceps cleft, forearm line
+  if (ax > 0.16 && y > 0.86 && y < 1.38) {
+    const s = x >= 0 ? "L" : "R";
+    const U = REST[B("Arm", s)], E = REST[B("ForeArm", s)], W = REST[B("Hand", s)];
+    const upper = y >= E[1];
+    const t = upper ? clamp((U[1] - y) / Math.max(0.01, U[1] - E[1]), 0, 1) * 0.52 : 0.52 + clamp((E[1] - y) / Math.max(0.01, E[1] - W[1]), 0, 1) * 0.48;
+    const cx = upper ? U[0] + (E[0] - U[0]) * (t / 0.52) : E[0] + (W[0] - E[0]) * ((t - 0.52) / 0.48);
+    const cz = upper ? U[2] + (E[2] - U[2]) * (t / 0.52) : E[2] + (W[2] - E[2]) * ((t - 0.52) / 0.48);
+    const outX = (x - cx) * sgn(s);
+    const fwdZ = z - cz;
+    shade += 0.26 * sstep(-0.005, 0.022, outX) * gauss(t, 0.23, 0.032) * gauss(fwdZ, 0.0, 0.034); // deltoid insertion
+    shade += 0.25 * sstep(0.005, 0.028, outX) * sstep(0.19, 0.27, t) * sstep(0.50, 0.41, t) * gauss(fwdZ, -0.004, 0.016); // lateral sulcus
+    shade += 0.22 * sstep(0.008, 0.028, fwdZ) * gauss(t, 0.50, 0.026) * gauss(outX, -0.004, 0.026); // inner elbow crease
+    shade += 0.24 * sstep(-0.010, -0.030, fwdZ) * sstep(0.22, 0.30, t) * sstep(0.48, 0.40, t) * gauss(outX, 0.004, 0.015); // triceps cleft
+    shade += 0.19 * sstep(0.004, 0.022, fwdZ) * sstep(0.55, 0.62, t) * sstep(0.84, 0.74, t) * gauss(outX, 0.006, 0.013); // forearm line
+  }
+  // Legs: quad separation, VMO teardrop, knee framing, shin ridge, calf diamond & Achilles
+  if (y > 0.14 && y < 0.88 && ax > 0.02 && ax < 0.22) {
+    const s = x >= 0 ? "L" : "R";
+    const H = REST[B("UpLeg", s)], K = REST[B("Leg", s)], A = REST[B("Foot", s)];
+    const upper = y >= K[1];
+    const t = upper ? clamp((H[1] - y) / Math.max(0.01, H[1] - K[1]), 0, 1) * 0.52 : 0.52 + clamp((K[1] - y) / Math.max(0.01, K[1] - A[1]), 0, 1) * 0.48;
+    const cx = upper ? H[0] + (K[0] - H[0]) * (t / 0.52) : K[0] + (A[0] - K[0]) * ((t - 0.52) / 0.48);
+    const cz = upper ? H[2] + (K[2] - H[2]) * (t / 0.52) : K[2] + (A[2] - K[2]) * ((t - 0.52) / 0.48);
+    const outX = (x - cx) * sgn(s);
+    const fwdZ = z - cz;
+    const lFront = sstep(0.015, 0.042, fwdZ);
+    const lBack = sstep(-0.015, -0.040, fwdZ);
+    shade += 0.25 * lFront * sstep(0.16, 0.24, t) * sstep(0.47, 0.40, t) * gauss(outX, 0.025, 0.015); // outer quad
+    shade += 0.26 * lFront * sstep(0.28, 0.35, t) * sstep(0.49, 0.43, t) * gauss(outX, -0.022, 0.014); // VMO teardrop
+    shade += 0.25 * lFront * gauss(t, 0.522, 0.026) * (gauss(outX, 0.024, 0.011) + gauss(outX, -0.023, 0.011)); // knee sides
+    shade += 0.21 * lFront * gauss(t, 0.552, 0.015) * (gauss(outX, 0.014, 0.010) + gauss(outX, -0.014, 0.010)); // infrapatellar pockets
+    shade += 0.21 * lFront * sstep(0.58, 0.64, t) * sstep(0.86, 0.78, t) * gauss(outX, 0.015, 0.013); // shin ridge
+    shade += 0.26 * lBack * sstep(0.56, 0.62, t) * sstep(0.76, 0.70, t) * gauss(outX, 0, 0.013); // calf central cleft
+    shade += 0.26 * lBack * gauss(t, 0.755 - 0.25 * Math.abs(outX), 0.018) * gauss(outX, 0, 0.038); // lower calf diamond
+  }
+  const totalShade = Math.min(0.48, (Math.min(0.32, abShade) + shade) * (1 - 0.70 * FRAME));
+  red = Math.min(1, red + 0.55 * areola);
+  const kR = (1 - 0.02 * red - 0.14 * areola) * (1 - totalShade * 0.65);
+  const kG = (1 - 0.10 * red - 0.24 * areola) * (1 - totalShade * 0.95);
+  const kB = (1 - 0.10 * red - 0.24 * areola) * (1 - totalShade * 1.10);
+  return [kR, kG, kB];
 }
 
 /** Front surface z of the (oval) face at (x, y), found by ray marching — for decals and eyewear. */

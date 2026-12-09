@@ -23,6 +23,7 @@ import {
   setAppBadge,
   type PushStatus,
 } from "@/lib/push";
+import * as api from "@/lib/api";
 import { firebaseConfigured, getDb } from "@/lib/firebase";
 import { DEMO, demoNotifications } from "@/lib/demo";
 import {
@@ -358,6 +359,34 @@ export function NotificationProvider({
   }, [enabled, uid, apply, refresh]);
 
   usePolling(probe, NOTIFICATION_POLL_MS, enabled);
+
+  // Check the signed-in user's pending bets immediately on app load and when returning
+  // to the foreground (throttled to at most once every 90s) so settled hit/loss popups
+  // appear right away instead of waiting for the next 5-minute scheduled syncGames run.
+  const lastSettleCheck = useRef(0);
+  useEffect(() => {
+    if (!enabled || !uid) return;
+    let alive = true;
+    const run = () => {
+      const now = Date.now();
+      if (now - lastSettleCheck.current < 90_000) return;
+      lastSettleCheck.current = now;
+      void api
+        .checkMyPendingBets({})
+        .then((res) => {
+          if (alive && res.settled > 0) void probe();
+        })
+        .catch(() => {});
+    };
+    run();
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") run();
+    });
+    return () => {
+      alive = false;
+      sub.remove();
+    };
+  }, [enabled, uid, probe]);
 
   const markRead = useCallback(
     (ids: string[]) => {

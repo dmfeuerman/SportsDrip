@@ -7,6 +7,7 @@ const zod_1 = require("zod");
 const economy_1 = require("../lib/economy");
 const moves_1 = require("../lib/moves");
 const progression_1 = require("../lib/progression");
+const levelChallenges_1 = require("./levelChallenges");
 /**
  * Player profiles: what a tapped league card or friend row opens.
  *
@@ -48,6 +49,9 @@ exports.updateFavoriteTeams = (0, https_1.onCall)({ region: "us-central1" }, asy
         ...(reminders !== undefined ? { teamReminders: reminders } : {}),
         updatedAt: economy_1.FieldValue.serverTimestamp(),
     });
+    // "Pick your favorite teams" is an XP challenge: pay it now, so the XP popup shows
+    // right away instead of the next time the Levels page loads.
+    await (0, levelChallenges_1.autoClaimSoon)(uid);
     return { ok: true, teams };
 });
 /** Pins one of your own trophies to the top of your profile (null clears it). */

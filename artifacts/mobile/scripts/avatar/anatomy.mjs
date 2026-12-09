@@ -71,11 +71,17 @@ export function arm(side, build = 0, frame = 0) {
   if (ARM_CACHE[key]) return ARM_CACHE[key];
   const s = sgn(side);
   const U = REST[B("Arm", side)], E = REST[B("ForeArm", side)], W = REST[B("Hand", side)];
-  const pts = [[0.155 * s, 1.424, -0.012], U, [(U[0] + E[0]) / 2, (U[1] + E[1]) / 2, (U[2] + E[2]) / 2 + 0.002], E, W];
+  const pts = [
+    [0.152 * s, 1.396, -0.012],
+    [U[0], U[1] - 0.024, U[2]],
+    [(U[0] + E[0]) / 2, (U[1] + E[1]) / 2 - 0.008, (U[2] + E[2]) / 2 + 0.002],
+    E,
+    W,
+  ];
   const k = (1 + 0.11 * build) * (1 - 0.14 * frame) * 0.93;
   return (ARM_CACHE[key] = limb(pts, E, (tE) => [
-    scaleKeys([[0, 0.06], [0.06, 0.062], [0.28, 0.058], [tE - 0.03, 0.044], [tE + 0.06, 0.0475], [0.75, 0.041], [0.93, 0.029], [1, 0.027]], k),
-    scaleKeys([[0, 0.06], [0.06, 0.06], [0.28, 0.057], [tE - 0.03, 0.043], [tE + 0.06, 0.0455], [0.75, 0.036], [0.93, 0.023], [1, 0.021]], k),
+    scaleKeys([[0, 0.046], [0.08, 0.051], [0.28, 0.053], [tE - 0.03, 0.041], [tE + 0.10, 0.0445], [0.76, 0.0365], [0.91, 0.028], [1, 0.026]], k),
+    scaleKeys([[0, 0.046], [0.08, 0.05], [0.28, 0.052], [tE - 0.03, 0.0405], [tE + 0.10, 0.043], [0.76, 0.0335], [0.91, 0.023], [1, 0.021]], k),
     (t) => {
       let w = mix({ [B("Shoulder", side)]: 0.3, [B("Arm", side)]: 0.7 }, { [B("Arm", side)]: 1 }, smoothstep(0, 0.1, t));
       w = mix(w, { [B("ForeArm", side)]: 1 }, smoothstep(tE - 0.06, tE + 0.06, t));
@@ -97,8 +103,9 @@ export function leg(side, build = 0, frame = 0) {
   const k = (1 + 0.1 * build) * (1 - 0.07 * frame) * 0.95;
   return (LEG_CACHE[key] = limb(pts, K, (tK) => [
     // Feminine frame: full, round thigh tops (narrowed with the hips by character.mjs hipIn).
-    scaleKeys([[0, 0.066 + 0.0216 * frame], [0.08, 0.071 + 0.0218 * frame], [0.3, 0.072 + 0.0124 * frame], [tK - 0.05, 0.059], [tK, 0.056], [tK + 0.07, 0.059], [0.7, 0.058], [0.88, 0.04], [1, 0.035]], k),
-    scaleKeys([[0, 0.08], [0.08, 0.087], [0.3, 0.082], [tK - 0.05, 0.059], [tK, 0.057], [tK + 0.07, 0.061], [0.7, 0.062], [0.88, 0.04], [1, 0.036]], k),
+    // Athletic S-curve leg profile: fuller upper thigh, slimmer knee, sculpted calf swell, sleek ankle taper.
+    scaleKeys([[0, 0.068 + 0.0216 * frame], [0.08, 0.074 + 0.0218 * frame], [0.26, 0.077 + 0.0124 * frame], [tK - 0.04, 0.054], [tK, 0.051], [tK + 0.09, 0.053], [0.76, 0.043], [0.89, 0.030], [1, 0.026]], k),
+    scaleKeys([[0, 0.082], [0.08, 0.089], [0.26, 0.086], [tK - 0.04, 0.056], [tK, 0.053], [tK + 0.09, 0.062], [0.76, 0.048], [0.89, 0.032], [1, 0.029]], k),
     (t) => {
       let w = mix({ Hips: 1 }, { [B("UpLeg", side)]: 1 }, smoothstep(0.0, 0.13, t));
       w = mix(w, { [B("Leg", side)]: 1 }, smoothstep(tK - 0.05, tK + 0.05, t));
