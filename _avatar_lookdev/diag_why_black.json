@@ -1,0 +1,45 @@
+{
+  "head_mods": [
+    [
+      "Armature",
+      "ARMATURE",
+      true,
+      true,
+      "BaseAvatar_Rig"
+    ]
+  ],
+  "head_colls": [
+    "ITERATION"
+  ],
+  "after_lc_exclude": [
+    false
+  ],
+  "world_bg": [
+    0.026000000536441803,
+    0.027000000700354576,
+    0.028999999165534973,
+    1.0
+  ],
+  "world_str": 0.8500000238418579,
+  "render_filepath": "/Users/dylanfeuerman/Documents/School/new folder/sportdrip/_avatar_lookdev/snapshots/diag_front_live.png",
+  "sequencer": true,
+  "compositing": true,
+  "active_view_layer": "ViewLayer",
+  "view_layer_use": true,
+  "pose_head_z": [
+    0.6607,
+    0.928
+  ],
+  "pose_head_y": [
+    -0.1195,
+    0.125
+  ],
+  "pose_eyes_z": [
+    -0.8169,
+    -0.7748
+  ],
+  "pose_eyes_y": [
+    -0.0997,
+    -0.0701
+  ]
+}

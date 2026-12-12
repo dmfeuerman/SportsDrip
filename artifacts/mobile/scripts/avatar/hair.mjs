@@ -164,35 +164,43 @@ export const HAIR = {
   long: (x, y, z) => {
     const ax = Math.abs(x);
     const top = (th, ph) => {
-      let t = 0.0155 + 0.006 * Math.abs(Math.sin(ph)) * sstep(0.55, 1.2, th);
-      // Middle part.
-      t -= 0.0038 * gauss(Math.sin(ph) * Math.sin(th), 0, 0.012) * sstep(0.8, 0.3, th) * front(ph);
-      t -= combed(th, ph, 34, 0.0022, 3);
-      return t;
+      let t = 0.0115 + 0.0045 * Math.abs(Math.sin(ph)) * sstep(0.48, 1.15, th);
+      // Soft natural center part fading smoothly toward the crown.
+      t -= 0.0028 * gauss(Math.sin(ph) * Math.sin(th), 0, 0.015) * sstep(0.85, 0.28, th) * front(ph);
+      // Smooth, broad stylized lock waves instead of harsh corrugated ridges.
+      t -= combed(th, ph, 22, 0.0014, 3);
+      return Math.max(0.003, t);
     };
-    let d = shell(x, y, z, { front: 0.92, side: 1.62, back: 2.4, burn: 0.0 }, top, 0.005);
-    // A full bob: flows continuously from the crown down the back and sides
-    // with a smooth top cap so there is no horizontal seam at eye level.
-    const Y0 = 1.66;
-    if (y < Y0 + 0.06 && y > 1.47 && z < 0.12) {
-      const a = Math.atan2(x, -(z - CZ)); // 0 at the back
-      const yBot = 1.505 + 0.03 * Math.sin(a) ** 2 * sstep(0.4, 1.2, Math.abs(a));
+    let d = shell(x, y, z, { front: 0.99, side: 1.56, back: 2.38, burn: 0.0 }, top, 0.004);
+    // Softly layered long hair: flows continuously from the crown down the back and sides,
+    // tapering cleanly to thin feathered ends instead of a thick blunt helmet bell.
+    const Y0 = 1.675;
+    if (y < Y0 + 0.05 && y > 1.43 && z < 0.12) {
+      const a = Math.atan2(x, -(z - CZ)); // 0 at the back, ±PI/2 at sides
+      const tipWave = 0.008 * Math.sin(a * 7 + 0.5) + 0.0045 * Math.sin(a * 13 - 0.8);
+      const yBot = 1.472 + 0.036 * Math.sin(a) ** 2 * sstep(0.35, 1.3, Math.abs(a)) + tipWave;
       const k = sstep(Y0, yBot, y);
-      // Extra lateral fullness over the ears (centered at z = -0.008) so ear tips never poke through.
-      const earClear = 0.014 * gauss(z, -0.008, 0.045) * sstep(0.055, 0.09, ax);
-      const T = 0.017 + 0.0085 * k + earClear - 0.0065 * sstep(yBot + 0.025, yBot, y);
-      // Sample the scalp at the current height above Y0 so the curtain tapers cleanly into the crown.
+      // Gentle fullness over the ears so ear tips never poke through, then taper inward toward the tips.
+      const earClear = 0.011 * gauss(z, -0.008, 0.042) * sstep(0.055, 0.088, ax);
+      const zEdge = 0.008 + 0.068 * sstep(0.055, 0.095, ax) * sstep(1.49, 1.63, y) - 0.018 * sstep(1.57, 1.49, y);
+      const open = z - zEdge;
+      const frontTaper = sstep(zEdge, zEdge - 0.032, z);
+      const tipTaper = sstep(yBot, yBot + 0.075, y);
+      const T = (0.0135 + 0.0035 * Math.sin(k * Math.PI) + earClear) * (0.55 + 0.45 * frontTaper) * (0.62 + 0.38 * tipTaper);
+      // Wall thickness thins cleanly from 1.6 cm near the crown to 4.5 mm at the feathered ends.
+      // Only hollow out below the ear level so headphone/hat pressing never punches a bald hole through the side curtain.
+      const hollowMask = sstep(1.58, 1.53, y);
+      const wall = 0.0045 + 0.0115 * sstep(yBot, yBot + 0.085, y) + (1 - hollowMask) * 0.04;
+      // Sample the scalp at the current height above Y0 so the curtain blends seamlessly into the crown.
       const s0 = scalpD(x, Math.max(y, Y0), z);
       let fall = s0 - T;
-      fall = smax(fall, -(s0 - T + 0.028), 0.008); // hollow inside
-      fall = smax(fall, y - (Y0 + 0.012), 0.026); // smooth blend into crown cap
-      fall = smax(fall, yBot - y, 0.012);
-      // Open at the front for the face; side locks reach forward past the ears.
-      const open = z - (0.018 + 0.072 * sstep(0.05, 0.1, ax) * sstep(1.51, 1.61, y));
+      fall = smax(fall, -(s0 - T + wall), 0.005);
+      fall = smax(fall, y - (Y0 + 0.014), 0.028);
+      fall = smax(fall, yBot - y, 0.008);
       fall = smax(fall, open, 0.014);
-      // Strands running down.
-      fall -= 0.002 * Math.abs(Math.sin(a * 18 + noise3(x * 60, y * 15, z * 60) * 1.4)) * sstep(Y0 + 0.01, Y0 - 0.03, y);
-      d = smin(d, fall, 0.018);
+      // Subtle flowing lock waves down the curtain.
+      fall -= 0.0014 * Math.sin(a * 14 + noise3(x * 32, y * 10, z * 32) * 1.1) * sstep(Y0 + 0.01, Y0 - 0.03, y) * tipTaper;
+      d = smin(d, fall, 0.02);
     }
     // Keep clear of the scalp and front face (z > 0.025 avoids carving holes around the ears).
     d = smax(d, -(scalpD(x, y, z) - 0.0012), 0.003);
@@ -320,23 +328,21 @@ function strands(angle, n, amp, x, y, z, wander = 0.35) {
   const vary = 0.75 + 0.25 * noise3(x * 40 + 5, y * 40, z * 40);
   return amp * (ridge - 0.6) * vary;
 }
-/** Strands combed from the top of the head: three-scale strand relief (micro, fine, clump), fading at the whorl. */
-const combedStrands = (x, y, z, fine = 210, amp = 0.00085) => {
+/** Strands combed from the top of the head: clean two-scale stylized lock flow, fading smoothly at the whorl. */
+const combedStrands = (x, y, z, fine = 180, amp = 0.00048) => {
   const { theta, phi } = polar(x, y, z);
-  const atWhorl = sstep(0.05, 0.28, theta);
+  const atWhorl = sstep(0.06, 0.30, theta);
   return atWhorl * (
-    strands(phi, fine, amp, x, y, z, 0.42) +
-    strands(phi, fine * 0.34, amp * 1.55, x + 1, y, z, 0.22) +
-    strands(phi, fine * 1.9, amp * 0.42, x + 3, y, z, 0.5)
+    strands(phi, fine, amp, x, y, z, 0.30) +
+    strands(phi, fine * 0.36, amp * 1.35, x + 1, y, z, 0.18)
   );
 };
-/** Straight-down strands (around the vertical axis) with three-scale fiber detail. */
-const fallingStrands = (x, y, z, fine = 230, amp = 0.00095) => {
+/** Straight-down strands (around the vertical axis) with smooth, silky lock flow. */
+const fallingStrands = (x, y, z, fine = 190, amp = 0.00052) => {
   const a = Math.atan2(x - CX, z - CZ);
   return (
-    strands(a, fine, amp, x, y, z, 0.28) +
-    strands(a, fine * 0.32, amp * 1.45, x + 2, y, z, 0.16) +
-    strands(a, fine * 1.85, amp * 0.4, x + 4, y, z, 0.35)
+    strands(a, fine, amp, x, y, z, 0.22) +
+    strands(a, fine * 0.34, amp * 1.30, x + 2, y, z, 0.14)
   );
 };
 /** Tight coils: small round bumps. */
@@ -423,20 +429,22 @@ export function beardRegion(style, x, y, z) {
     r = Math.max(r, 1.505 - y - 0.011 * sstep(0.0, 0.05, z));
     return r;
   }
-  // Goatee: chin and a mustache joined at the mouth corners.
-  // Wraps the point of the chin and its underside (chins bottom out at y ≈ 1.504–1.508).
-  const chin = Math.max(ax - 0.026 - 0.004 * sstep(1.56, 1.53, y), y - (MOUTH.y - 0.006), 1.497 - y, 0.042 - z);
-  const stache = Math.max(ax - (MOUTH.w + 0.005), Math.abs(y - (MOUTH.y + 0.0125)) - 0.0055, 0.1 - z);
-  const corners = Math.max(Math.abs(ax - (MOUTH.w + 0.004)) - 0.0035, Math.abs(y - MOUTH.y) - 0.012, 0.09 - z);
-  return Math.max(Math.min(chin, stache, corners), -lipsOut);
+  // Goatee: smooth, continuous rounded mustache + corner connectors + chin patch.
+  const chinR = Math.hypot(ax / 0.033, Math.min(0, y - 1.530) / 0.023) - 1;
+  const chin = Math.max(chinR * 0.026, y - (MOUTH.y - 0.006), 1.505 - y, 0.052 - z);
+  const stacheArch = MOUTH.y + 0.013 - 0.0045 * Math.min(1.2, (ax / (MOUTH.w + 0.005)) ** 2);
+  const stache = Math.max(ax - (MOUTH.w + 0.006), Math.abs(y - stacheArch) - 0.0056, 0.088 - z);
+  const cornerX = (MOUTH.w + 0.001) - 0.006 * sstep(MOUTH.y + 0.008, MOUTH.y - 0.018, y);
+  const corners = Math.max(Math.abs(ax - cornerX) - 0.0055, y - (MOUTH.y + 0.012), (MOUTH.y - 0.024) - y, 0.080 - z);
+  return Math.max(smin(smin(chin, stache, 0.0055), corners, 0.006), -lipsOut);
 }
 
 /** Full thickness off the skin, before the taper at the edges. */
 const BEARD_THICK = {
   stubble: () => 0.0005,
-  goatee: (x, y) => 0.003 + 0.0025 * sstep(MOUTH.y - 0.01, 1.52, y),
+  goatee: (x, y) => 0.0036 + 0.0025 * sstep(MOUTH.y - 0.01, 1.52, y),
   // Close on the cheeks, fuller over the chin and under the jaw.
-  beard: (x, y, z) => 0.0034 + 0.0038 * sstep(1.585, 1.535, y) * sstep(0.075, 0.02, Math.abs(x)) + 0.001 * sstep(0.02, 0.07, z) * sstep(1.56, 1.52, y),
+  beard: (x, y, z) => 0.0040 + 0.0038 * sstep(1.585, 1.535, y) * sstep(0.075, 0.02, Math.abs(x)) + 0.001 * sstep(0.02, 0.07, z) * sstep(1.56, 1.52, y),
 };
 /** How far in from the region's edge the hair reaches full thickness. */
 const BEARD_TAPER = { stubble: 0.004, goatee: 0.008, beard: 0.012 };
@@ -450,7 +458,7 @@ export function beardD(style, face, x, y, z) {
   // Thins out to almost nothing at its edge, so it grows from the skin instead of sitting on it like a mask.
   const region = beardRegion(style, x, y, z);
   const ramp = sstep(0, -BEARD_TAPER[style], region);
-  const t = 0.0012 + (BEARD_THICK[style](x, y, z) - 0.0012) * ramp;
+  const t = 0.0018 + (BEARD_THICK[style](x, y, z) - 0.0018) * ramp;
   let d = smax(skin - t, region, style === "stubble" ? 0.002 : 0.0025);
   if (style !== "stubble") {
     // Clumps (the strands themselves are in the normal map).

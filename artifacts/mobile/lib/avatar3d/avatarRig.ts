@@ -179,6 +179,49 @@ function applySkinSSS(shader: THREE.WebGLProgramParametersWithUniforms) {
 }
 
 /**
+ * Natural stylized lip tint + subtle studio lip sheen derived from rest-pose
+ * head coordinates (vSdTatPos). Adapts proportionally to every skin tone and
+ * tracks mouth morphs (jawOpen / mouthSmile) seamlessly without UV seams.
+ */
+function applyLipTint(shader: THREE.WebGLProgramParametersWithUniforms) {
+  shader.fragmentShader = shader.fragmentShader
+    .replace(
+      "#include <color_fragment>",
+      `#include <color_fragment>
+      float sdLipMask = 0.0;
+      {
+        float lx = abs( vSdTatPos.x );
+        float ly = vSdTatPos.y;
+        float lz = vSdTatPos.z;
+        float lipFront = smoothstep( 0.090, 0.104, lz );
+        float lipHalfW = 0.0288;
+        float u = clamp( lx / lipHalfW, 0.0, 1.0 );
+        float arch = max( 0.0, 1.0 - u * u );
+        float lipSeam = 0.7295 + 0.0014 * u * u;
+        float cupid = 0.0066 + 0.0018 * exp( -pow( ( lx - 0.0068 ) / 0.0046, 2.0 ) );
+        float upperTop = lipSeam + cupid * pow( arch, 0.60 );
+        float lowerBot = lipSeam - 0.0086 * pow( arch, 0.68 );
+        float inX = 1.0 - smoothstep( lipHalfW * 0.86, lipHalfW * 1.04, lx );
+        float inY = smoothstep( lowerBot - 0.0018, lowerBot + 0.0014, ly )
+                  * ( 1.0 - smoothstep( upperTop - 0.0014, upperTop + 0.0018, ly ) );
+        sdLipMask = lipFront * inX * inY;
+        float seamLine = exp( -pow( ( ly - lipSeam ) / 0.0015, 2.0 ) ) * sdLipMask;
+        // Rosy-terracotta lip tone scaled to the avatar's skin luminance so it looks natural across all skin tones.
+        vec3 lipColor = diffuseColor.rgb * vec3( 0.90, 0.62, 0.60 ) + vec3( 0.065, 0.008, 0.012 );
+        // Upper lip sits slightly deeper in shadow than lower lip (Pixar/Fortnite stylized appeal).
+        float upperShade = mix( 1.0, 0.91, smoothstep( lipSeam - 0.0005, lipSeam + 0.0015, ly ) );
+        diffuseColor.rgb = mix( diffuseColor.rgb, lipColor * upperShade, sdLipMask * 0.78 );
+        diffuseColor.rgb *= ( 1.0 - 0.18 * seamLine );
+      }`
+    )
+    .replace(
+      "#include <roughnessmap_fragment>",
+      `#include <roughnessmap_fragment>
+      roughnessFactor = mix( roughnessFactor, 0.34, sdLipMask * 0.65 );`
+    );
+}
+
+/**
  * Stylized 3-band cel ramp + soft Fresnel studio rim light injected at
  * lights_fragment_end. Normalizing by albedo luminance keeps dark skin tones
  * and dark fabrics crisp while smoothing out noisy procedural mesh bumps.
@@ -247,26 +290,25 @@ function upgradeMaterial(src: THREE.MeshStandardMaterial, opts: { strands?: bool
   }
   const m = src.clone();
   if (m.name === "skin") {
-    // Soft studio skin with strong normal-map muscle relief and warm Pixar terminator SSS.
+    // Studio skin with full normal-map relief and warm terminator SSS.
     m.emissive = new THREE.Color("#3a160a");
-    m.emissiveIntensity = 0.038;
-    if (m.normalMap) m.normalScale = m.normalScale.clone().multiplyScalar(0.95);
-    m.roughness = Math.max(m.roughness, 0.52);
+    m.emissiveIntensity = 0.025;
+    m.roughness = Math.max(m.roughness, 0.48);
     m.onBeforeCompile = (shader) => {
       applySkinSSS(shader);
-      applyStylizedCel(shader, { blend: 0.12, specDamp: 0.72, rim: 0.18 });
+      applyStylizedCel(shader, { blend: 0.08, specDamp: 0.85, rim: 0.14 });
     };
-    m.customProgramCacheKey = () => "skinSSS_pixar_v3";
+    m.customProgramCacheKey = () => "skinSSS_pixar_v4";
   }
   if (m.name === "hair") {
     if (opts.strands && (m as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial) {
-      // The hair's TANGENT runs along the strands: a crisp stylized highlight band across them.
-      (m as THREE.MeshPhysicalMaterial).anisotropy = 0.62;
+      // Silky anisotropic sheen along the hair flow.
+      (m as THREE.MeshPhysicalMaterial).anisotropy = 0.4;
     }
-    stylizeMaterial(m, { blend: 0.72, specDamp: 0.5, rim: 0.24, normalMult: 0.55, key: "celHair" });
+    stylizeMaterial(m, { blend: 0.14, specDamp: 0.68, rim: 0.14, normalMult: 0.65, minRoughness: 0.46, key: "celHair_v3" });
   }
   if (m.name === "beard" || m.name === "brow") {
-    stylizeMaterial(m, { blend: 0.72, specDamp: 0.25, rim: 0.14, normalMult: 0.5, key: "celBeard" });
+    stylizeMaterial(m, { blend: 0.28, specDamp: 0.55, rim: 0.12, normalMult: 0.7, key: "celBeard_v2" });
   }
   if (m.name === "beard") {
     // A thin shell over the skin at its edges.
@@ -415,18 +457,19 @@ export class AvatarRig {
     }
   }
 
-  /** Skin: warm subsurface scattering, soft Pixar-style studio wrap, plus the tattoo pass with this material's own uniforms. */
+  /** Skin: warm subsurface scattering, soft Pixar-style studio wrap, natural lip tint, plus the tattoo pass with this material's own uniforms. */
   private skinShader(m: THREE.MeshStandardMaterial, extra?: (shader: THREE.WebGLProgramParametersWithUniforms) => void, key = "skinSSS") {
     const u = makeTattooUniforms();
     if (this.appearance) setTattooUniforms(u, this.appearance.tattoos);
     this.tattooU.set(m, u);
     m.onBeforeCompile = (shader) => {
       applySkinSSS(shader);
-      applyStylizedCel(shader, { blend: 0.12, specDamp: 0.72, rim: 0.18 });
+      applyStylizedCel(shader, { blend: 0.08, specDamp: 0.85, rim: 0.14 });
       applyTattoos(shader, u);
+      applyLipTint(shader);
       extra?.(shader);
     };
-    m.customProgramCacheKey = () => `${key}_pixar_v3_tat`;
+    m.customProgramCacheKey = () => `${key}_pixar_v5_lips_tat`;
     m.needsUpdate = true;
   }
 
@@ -674,15 +717,15 @@ export class AvatarRig {
         if (pattern && dark !== undefined) {
           patterned.set(c, applyPattern(c, pattern, pc1.clone().multiplyScalar(dark), pc2.clone().multiplyScalar(dark)));
         }
-        // Apply stylized cel shading + soft rim to cloth/rubber/plastic garments while keeping metal & lenses glossy.
+        // Apply light stylized rim + subtle cel wrap to cloth/rubber/plastic garments while preserving Blender PBR color vibrancy.
         if (srcMat.name !== "metal" && srcMat.name !== "lens") {
           stylizeMaterial(c as THREE.MeshStandardMaterial, {
-            blend: 0.42,
-            specDamp: 0.52,
-            rim: 0.24,
-            normalMult: 0.38,
-            minRoughness: 0.60,
-            key: "softCloth",
+            blend: 0.14,
+            specDamp: 0.8,
+            rim: 0.16,
+            normalMult: 0.68,
+            minRoughness: 0.48,
+            key: "softCloth_v2",
           });
         }
         if (skinned) {
@@ -880,11 +923,15 @@ export class AvatarRig {
     this.mixer.setTime(t);
   }
 
-  /** One-shot celebration with a big grin, then back to idle. */
+  /** One-shot celebration with a natural IK cheer and big open-mouth grin, then back to idle. */
   cheer() {
-    const clip = this.clips.find((c) => c.name === "cheer");
+    if (this.reactionClips === undefined) {
+      const { rest, parents } = this.restSkeleton();
+      this.reactionClips = buildReactionClips(rest, parents);
+    }
+    const clip = this.reactionClips?.cheer ?? this.clips.find((c) => c.name === "cheer");
     if (!clip) return;
-    this.startOneShot(this.mixer.clipAction(clip), 0.15);
+    this.startOneShot(this.mixer.clipAction(clip), 0.18);
     this.reaction = { t: 0, dur: clip.duration, kind: "cheer" };
   }
 
@@ -1052,7 +1099,11 @@ export class AvatarRig {
 
   /** Poses at a fixed time of a clip (for still portraits), with the face to match. */
   pose(name: string, t: number) {
-    const clip = this.clips.find((c) => c.name === name);
+    if (name === "cheer" && this.reactionClips === undefined) {
+      const { rest, parents } = this.restSkeleton();
+      this.reactionClips = buildReactionClips(rest, parents);
+    }
+    const clip = (name === "cheer" ? this.reactionClips?.cheer : undefined) ?? this.clips.find((c) => c.name === name);
     this.restPose();
     if (clip) {
       this.mixer.clipAction(clip).play();
@@ -1096,18 +1147,21 @@ export class AvatarRig {
       const env = r.loop ? Math.min(1, r.t / 0.3) : ease(u, 0.03, 0.2) * (1 - ease(u, 0.8, 1));
       if (r.kind === "loss") {
         sad = env;
-        jaw = env * (0.12 + 0.1 * Math.max(0, Math.sin(r.t * Math.PI * 2 * 2.2)));
+        jaw = env * (0.26 + 0.14 * Math.max(0, Math.sin(r.t * Math.PI * 2 * 2.2)));
       } else if (r.kind === "dance" && r.face === "cold") {
         // Teeth chattering, brows pinched.
         sad = env * 0.45;
-        jaw = env * (0.05 + 0.05 * Math.max(0, Math.sin(r.t * Math.PI * 2 * 7)));
+        jaw = env * (0.16 + 0.14 * Math.max(0, Math.sin(r.t * Math.PI * 2 * 7)));
       } else if (r.kind === "dance") {
-        // Grin: open, laughing; smile: closed-mouth; cool: a smirk, mouth shut.
-        grin = env * (r.face === "grin" ? 0.9 : r.face === "smile" ? 0.6 : 0.3);
-        jaw = r.face === "grin" ? env * (0.28 + 0.08 * Math.sin(r.t * 9)) : 0;
+        // Grin: wide open-mouth laugh; smile: upbeat parted-lip smile; cool: deadpan smirk, mouth shut.
+        grin = env * (r.face === "grin" ? 0.95 : r.face === "smile" ? 0.72 : 0.25);
+        jaw =
+          r.face === "grin" ? env * (0.5 + 0.12 * Math.sin(r.t * 8))
+          : r.face === "smile" ? env * (0.26 + 0.06 * Math.sin(r.t * 7))
+          : 0;
       } else {
-        grin = env;
-        jaw = env * (0.55 + 0.1 * Math.sin(r.t * 14));
+        grin = env * 0.95;
+        jaw = env * (0.6 + 0.1 * Math.sin(r.t * 12));
       }
       this.updateTears(r.kind === "loss" ? r.t : -1, env);
       if (u >= 1) {
@@ -1176,15 +1230,15 @@ export class AvatarRig {
     const L = this.life;
     if (!L.applied) return;
     for (const [b, q] of L.base) b.quaternion.copy(q);
-    this.bones.get("Hips")?.position.copy(L.hips);
     L.applied = false;
   }
 
   /**
    * Small, continuous movement layered over the idle clip so a standing
    * character never reads as frozen: breathing through the chest and
-   * shoulders, a slow shift of weight from foot to foot, a loose arm sway and
-   * the occasional glance around. Damped right down while a reaction plays.
+   * shoulders, subtle upper-body posture drift, loose arm sway, and the
+   * occasional glance around — keeping Hips and legs planted so the feet
+   * stay grounded on the floor. Damped right down while a reaction plays.
    */
   private applyLife(dt: number) {
     const L = this.life;
@@ -1207,26 +1261,24 @@ export class AvatarRig {
     const t = L.t;
     const TAU = Math.PI * 2;
     const breath = Math.sin((t * TAU) / 4.4);
-    const weight = Math.sin((t * TAU) / 9.5);
+    const drift = Math.sin((t * TAU) / 9.5);
     const sway = Math.sin((t * TAU) / 6.1);
     const sway2 = Math.sin((t * TAU) / 5.3 + 1.7);
 
     const touched: Array<[string, number, number, number]> = [
       // bone, x (pitch), y (yaw), z (roll) in radians; rest axes are world axes.
-      ["Hips", 0, 0.03 * weight, 0.022 * weight],
-      ["Spine", 0.008 * breath, 0, -0.018 * weight],
-      ["Spine1", -0.014 * breath, 0, -0.008 * weight],
-      ["Spine2", -0.018 * breath, 0.02 * sway, 0],
-      ["Neck", 0.4 * look.pitch, 0.4 * look.yaw, 0.012 * weight],
+      // Upper body only — Hips and legs remain planted so the feet never float or slide.
+      ["Spine", 0.008 * breath, 0.014 * drift, 0.012 * drift],
+      ["Spine1", -0.014 * breath, 0.01 * drift, -0.006 * drift],
+      ["Spine2", -0.018 * breath, 0.02 * sway, -0.006 * drift],
+      ["Neck", 0.4 * look.pitch, 0.4 * look.yaw, 0.01 * drift],
       ["Head", 0.6 * look.pitch - 0.01 * breath, 0.6 * look.yaw, 0.02 * sway2],
       ["LeftShoulder", 0, 0, 0.022 * breath],
       ["RightShoulder", 0, 0, -0.022 * breath],
-      ["LeftArm", 0.05 * sway, 0, 0.03 * (0.5 + 0.5 * sway2)],
-      ["RightArm", -0.05 * sway2, 0, -0.03 * (0.5 + 0.5 * sway)],
-      ["LeftForeArm", -0.06 * (0.5 + 0.5 * sway), 0, 0],
-      ["RightForeArm", -0.06 * (0.5 + 0.5 * sway2), 0, 0],
-      ["LeftUpLeg", 0, 0, -0.022 * weight],
-      ["RightUpLeg", 0, 0, -0.022 * weight],
+      ["LeftArm", 0.045 * sway, 0, 0.026 * (0.5 + 0.5 * sway2)],
+      ["RightArm", -0.045 * sway2, 0, -0.026 * (0.5 + 0.5 * sway)],
+      ["LeftForeArm", -0.055 * (0.5 + 0.5 * sway), 0, 0],
+      ["RightForeArm", -0.055 * (0.5 + 0.5 * sway2), 0, 0],
     ];
     // Clips set absolute rotations, so the feminine arms' turn-out (already in the rest pose) goes back on while one plays.
     const animating = !!(this.idle?.isRunning() || this.current?.isRunning());
@@ -1240,13 +1292,6 @@ export class AvatarRig {
       b.quaternion.multiply(_lifeQuat.setFromEuler(_lifeEuler));
       const turn = animating ? this.splay.get(b) : undefined;
       if (turn) b.quaternion.multiply(turn);
-    }
-    const hips = this.bones.get("Hips");
-    if (hips) {
-      L.hips.copy(hips.position);
-      // Weight onto one foot: the pelvis drifts over it and drops a touch with each breath out.
-      hips.position.x += 0.009 * weight * a;
-      hips.position.y += 0.002 * breath * a;
     }
     L.applied = true;
   }
@@ -1352,13 +1397,14 @@ function studioEnvironment(gl: THREE.WebGLRenderer | undefined): THREE.Texture |
  */
 export function addStudioLights(scene: THREE.Scene | THREE.Object3D, gl?: THREE.WebGLRenderer, { shadows = false } = {}) {
   if (gl) {
-    gl.toneMapping = THREE.ACESFilmicToneMapping;
-    gl.toneMappingExposure = 1.05;
+    // Khronos PBR Neutral preserves vibrant Blender/glTF albedos without ACES hue desaturation.
+    gl.toneMapping = THREE.NeutralToneMapping;
+    gl.toneMappingExposure = 1.08;
   }
   const g = new THREE.Group();
-  // Friendly, even Pixar studio lighting: lower key angle prevents harsh "evil" brow shadows while sculpted muscle geometry drives body definition.
-  g.add(new THREE.HemisphereLight("#f8fbff", "#7a706a", 1.15));
-  const key = new THREE.DirectionalLight("#fff7f0", 1.80);
+  // Crisp studio lighting with richer key-to-fill contrast so colors and sculpted forms pop like Blender.
+  g.add(new THREE.HemisphereLight("#f8fbff", "#4a4448", 0.65));
+  const key = new THREE.DirectionalLight("#fff8f2", 2.25);
   key.position.set(1.9, 2.25, 4.1);
   if (shadows) {
     key.castShadow = true;
@@ -1376,11 +1422,11 @@ export function addStudioLights(scene: THREE.Scene | THREE.Object3D, gl?: THREE.
     key.target.position.set(0, 0.9, 0);
     g.add(key.target);
   }
-  const fill = new THREE.DirectionalLight("#e6eeff", 1.05);
+  const fill = new THREE.DirectionalLight("#dbe8ff", 0.70);
   fill.position.set(-2.5, 1.55, 3.8);
-  const rim = new THREE.DirectionalLight("#ffd28a", 1.20);
+  const rim = new THREE.DirectionalLight("#ffd28a", 1.15);
   rim.position.set(-2.8, 2.3, -2.8);
-  const rim2 = new THREE.DirectionalLight("#b8dcff", 1.00);
+  const rim2 = new THREE.DirectionalLight("#b8dcff", 0.95);
   rim2.position.set(2.8, 1.9, -3.0);
   g.add(key, fill, rim, rim2);
   scene.add(g);
@@ -1388,7 +1434,7 @@ export function addStudioLights(scene: THREE.Scene | THREE.Object3D, gl?: THREE.
   const s = scene as THREE.Scene;
   if (env && s.isScene) {
     s.environment = env;
-    s.environmentIntensity = 0.50;
+    s.environmentIntensity = 0.38;
   }
   return g;
 }

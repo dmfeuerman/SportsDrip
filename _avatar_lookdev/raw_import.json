@@ -1,0 +1,288 @@
+{
+  "Body_hands.002": {
+    "parent": "Avatar.002",
+    "z": [
+      0.708,
+      0.979
+    ],
+    "x": [
+      -0.295,
+      0.297
+    ]
+  },
+  "Body_neck.002": {
+    "parent": "Avatar.002",
+    "z": [
+      1.343,
+      1.501
+    ],
+    "x": [
+      -0.142,
+      0.143
+    ]
+  },
+  "Brows_soft.002": {
+    "parent": "Avatar.002",
+    "z": [
+      1.655,
+      1.668
+    ],
+    "x": [
+      -0.052,
+      0.073
+    ]
+  },
+  "Eyes.002": {
+    "parent": "Avatar.002",
+    "z": [
+      1.615,
+      1.654
+    ],
+    "x": [
+      -0.048,
+      0.066
+    ]
+  },
+  "Head_oval.002": {
+    "parent": "Avatar.002",
+    "z": [
+      1.475,
+      1.774
+    ],
+    "x": [
+      -0.111,
+      0.109
+    ]
+  },
+  "Iris.002": {
+    "parent": "Avatar.002",
+    "z": [
+      1.62,
+      1.648
+    ],
+    "x": [
+      -0.041,
+      0.061
+    ]
+  },
+  "Lashes_almond.002": {
+    "parent": "Avatar.002",
+    "z": [
+      1.636,
+      1.646
+    ],
+    "x": [
+      -0.051,
+      0.069
+    ]
+  },
+  "Lids_almond.002": {
+    "parent": "Avatar.002",
+    "z": [
+      1.613,
+      1.656
+    ],
+    "x": [
+      -0.05,
+      0.068
+    ]
+  },
+  "Pupils.002": {
+    "parent": "Avatar.002",
+    "z": [
+      1.627,
+      1.64
+    ],
+    "x": [
+      -0.034,
+      0.055
+    ]
+  },
+  "outerwear_varsity_0_primary": {
+    "parent": "Avatar.003",
+    "z": [
+      0.93,
+      1.479
+    ],
+    "x": [
+      -0.271,
+      0.27
+    ]
+  },
+  "outerwear_varsity_1_secondary": {
+    "parent": "Avatar.003",
+    "z": [
+      0.915,
+      1.471
+    ],
+    "x": [
+      -0.393,
+      0.393
+    ]
+  },
+  "outerwear_varsity_2_primary_dark": {
+    "parent": "Avatar.003",
+    "z": [
+      0.908,
+      0.955
+    ],
+    "x": [
+      -0.186,
+      0.186
+    ]
+  },
+  "outerwear_varsity_3_primary_dark": {
+    "parent": "Avatar.003",
+    "z": [
+      0.904,
+      0.967
+    ],
+    "x": [
+      -0.395,
+      0.395
+    ]
+  },
+  "outerwear_varsity_4_primary_dark": {
+    "parent": "Avatar.003",
+    "z": [
+      1.403,
+      1.48
+    ],
+    "x": [
+      -0.098,
+      0.098
+    ]
+  },
+  "outerwear_varsity_5_metal": {
+    "parent": "Avatar.003",
+    "z": [
+      0.997,
+      1.375
+    ],
+    "x": [
+      -0.007,
+      0.007
+    ]
+  },
+  "outerwear_varsity_6_secondary": {
+    "parent": "Avatar.003",
+    "z": [
+      1.236,
+      1.304
+    ],
+    "x": [
+      0.045,
+      0.105
+    ]
+  },
+  "bottom_pants_0_primary": {
+    "parent": "Avatar.004",
+    "z": [
+      0.118,
+      0.985
+    ],
+    "x": [
+      -0.178,
+      0.177
+    ]
+  },
+  "bottom_pants_1_secondary_dark": {
+    "parent": "Avatar.004",
+    "z": [
+      0.975,
+      1.005
+    ],
+    "x": [
+      -0.166,
+      0.165
+    ]
+  },
+  "bottom_pants_2_metal": {
+    "parent": "Avatar.004",
+    "z": [
+      0.973,
+      1.007
+    ],
+    "x": [
+      -0.022,
+      0.022
+    ]
+  },
+  "bottom_pants_3_secondary": {
+    "parent": "Avatar.004",
+    "z": [
+      0.6,
+      0.733
+    ],
+    "x": [
+      -0.181,
+      0.182
+    ]
+  },
+  "shoes_sneaker_0_primary": {
+    "parent": "Avatar.005",
+    "z": [
+      0.021,
+      0.104
+    ],
+    "x": [
+      -0.171,
+      0.171
+    ]
+  },
+  "shoes_sneaker_1_sole": {
+    "parent": "Avatar.005",
+    "z": [
+      0.0,
+      0.03
+    ],
+    "x": [
+      -0.176,
+      0.177
+    ]
+  },
+  "shoes_sneaker_2_secondary": {
+    "parent": "Avatar.005",
+    "z": [
+      0.022,
+      0.109
+    ],
+    "x": [
+      -0.169,
+      0.169
+    ]
+  },
+  "shoes_sneaker_3_laces": {
+    "parent": "Avatar.005",
+    "z": [
+      0.056,
+      0.08
+    ],
+    "x": [
+      -0.133,
+      0.133
+    ]
+  },
+  "Hair": {
+    "parent": "Head",
+    "z": [
+      1.552,
+      1.803
+    ],
+    "x": [
+      -0.106,
+      0.106
+    ]
+  },
+  "Beard_oval": {
+    "parent": "Head.001",
+    "z": [
+      1.494,
+      1.632
+    ],
+    "x": [
+      -0.1,
+      0.1
+    ]
+  }
+}

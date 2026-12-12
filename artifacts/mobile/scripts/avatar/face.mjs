@@ -139,9 +139,9 @@ export function lashes(b, shape) {
 
 /** Brow strokes in face space: x along the brow (inner → outer), arch, thickness and taper. */
 export const BROW_STYLE = {
-  soft: { x0: 0.011, x1: 0.062, y: 1.6592, arch: 0.0038, th: 0.0134, tail: 0.36, slope: 0.0012 },
-  arched: { x0: 0.012, x1: 0.062, y: 1.6602, arch: 0.0062, th: 0.0124, tail: 0.34, slope: 0.0018 },
-  bold: { x0: 0.010, x1: 0.064, y: 1.6588, arch: 0.0030, th: 0.0152, tail: 0.42, slope: 0.0005 },
+  soft: { x0: 0.011, x1: 0.062, y: 1.6640, arch: 0.0038, th: 0.0134, tail: 0.36, slope: 0.0012 },
+  arched: { x0: 0.012, x1: 0.062, y: 1.6650, arch: 0.0062, th: 0.0124, tail: 0.34, slope: 0.0018 },
+  bold: { x0: 0.010, x1: 0.064, y: 1.6636, arch: 0.0030, th: 0.0152, tail: 0.42, slope: 0.0005 },
 };
 
 /** Brow as a field: organically rounded, tapered 3D brow seated flush against the brow ridge. */

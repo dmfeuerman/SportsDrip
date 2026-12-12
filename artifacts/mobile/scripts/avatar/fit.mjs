@@ -66,26 +66,26 @@ export const HAT_FIT = {
   // brim attaches), over the tops of the ears, low at the back.
   capped: {
     edge: { front: 1.12, side: 1.3, back: 1.52 },
-    hatGap: (v) => 0.003 + 0.0085 * (1 - v * v),
-    flare: 0.45,
+    hatGap: (v) => 0.0044 + 0.0072 * (1 - v * v),
+    flare: 0.78,
   },
   // Beanie / bucket: lower all round, down to the nape at the back, just above the ears.
   covered: {
     edge: { front: 1.06, side: 1.4, back: 1.86 },
-    hatGap: (v) => 0.0032 + 0.0058 * (1 - v * v),
-    flare: 0.45,
+    hatGap: (v) => 0.0044 + 0.0052 * (1 - v * v),
+    flare: 0.78,
   },
   // Hard shell with ear guards (batting helmet): padding keeps it a little further off.
   helmet: {
     edge: { front: 1.06, side: 1.82, back: 1.92 },
     hatGap: (v) => 0.008 + 0.004 * (1 - v * v),
-    flare: 0.45,
+    flare: 0.72,
   },
   // A headband strap over the crown from ear to ear (headphones).
   banded: {
-    band: { halfWidth: 0.022, maxTheta: 1.3 },
-    hatGap: () => 0.0045,
-    flare: 0.6,
+    band: { halfWidth: 0.0155, maxTheta: 1.3 },
+    hatGap: () => 0.0052,
+    flare: 0.9,
   },
 };
 /**
@@ -118,10 +118,10 @@ export function coverage(mode, x, y, z) {
     const across = Math.abs(z - (CZ - 0.004)) - fit.band.halfWidth;
     const below = (theta - fit.band.maxTheta) * R_MEAN * Math.abs(Math.sin(phi));
     let u = -Math.max(across, below);
-    // The cups: inside a cup's disc (plus a little), on its side of the head.
+    // The cups: press strictly behind the earcup center so no bald halo shows around the cup.
     if (Math.abs(x) > 0.05) {
       const c = cupCentre(Math.sign(x));
-      u = Math.max(u, CUP.r + 0.003 - Math.hypot(y - c[1], z - c[2]));
+      u = Math.max(u, CUP.r - 0.011 - Math.hypot(y - c[1], z - c[2]));
     }
     return { u, v: clamp(theta / fit.band.maxTheta, 0, 1) };
   }

@@ -1,0 +1,20 @@
+{
+  "version": "pixar_hero_v7",
+  "welded_shoulder_verts": 127,
+  "rebuilt_heads": [
+    "Head_oval.002",
+    "Head_oval_straight.002",
+    "Head_oval_broad.002",
+    "Head_round.002",
+    "Head_round_straight.002",
+    "Head_round_broad.002",
+    "Head_square.002",
+    "Head_square_straight.002",
+    "Head_square_broad.002",
+    "Head_heart.002",
+    "Head_heart_straight.002",
+    "Head_heart_broad.002"
+  ],
+  "head_oval_verts": 11649,
+  "head_oval_polys": 11648
+}

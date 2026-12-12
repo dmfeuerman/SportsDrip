@@ -1,0 +1,13 @@
+{
+  "version": "pixar_hero_sculpt_v12",
+  "collection": "PIXAR_HERO",
+  "bust_verts": 33806,
+  "bust_polys": 33940,
+  "eyes_verts": 3940,
+  "caruncles_verts": 256,
+  "lashes_verts": 328,
+  "brows_verts": 840,
+  "ears_verts": 6484,
+  "render_hero": "/Users/dylanfeuerman/Documents/School/new folder/sportdrip/_avatar_lookdev/snapshots/pixar_sculpt_v12_hero_pair.png",
+  "render_8panel": null
+}

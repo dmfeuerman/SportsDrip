@@ -1,0 +1,27 @@
+{
+  "head_verts": 59486,
+  "head_shape_keys": [
+    "Basis",
+    "buildSlim",
+    "buildBroad",
+    "frameFem",
+    "lipsFull",
+    "mouthWide",
+    "mouthSmileLeft",
+    "mouthSmileRight",
+    "jawOpen"
+  ],
+  "head_sym_err": {
+    "median_mm": 0.0,
+    "p95_mm": 0.008,
+    "max_mm": 0.401
+  },
+  "neck_sym_err": {
+    "median_mm": 0.059,
+    "p95_mm": 0.995,
+    "max_mm": 10.061
+  },
+  "head_midline_bad_nx_verts": 35,
+  "after_skin": "/Users/dylanfeuerman/Documents/School/new folder/sportdrip/_avatar_lookdev/snapshots/turnaround_final_match_skin.png",
+  "after_clay": "/Users/dylanfeuerman/Documents/School/new folder/sportdrip/_avatar_lookdev/snapshots/turnaround_final_match_clay.png"
+}

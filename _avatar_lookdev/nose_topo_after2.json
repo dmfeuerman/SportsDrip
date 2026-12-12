@@ -1,0 +1,18 @@
+{
+  "verts": 58022,
+  "shape_keys": [
+    "Basis",
+    "buildSlim",
+    "buildBroad",
+    "frameFem",
+    "lipsFull",
+    "mouthWide",
+    "mouthSmileLeft",
+    "mouthSmileRight",
+    "jawOpen"
+  ],
+  "nose_bridge_tip_faces": 806,
+  "bad_nx_gt_0.88": 0,
+  "flipped_ny_gt_0.2": 553,
+  "nonman_edges_bridge_tip": 278
+}

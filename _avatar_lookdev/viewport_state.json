@@ -1,0 +1,15 @@
+{
+  "scene": "Lookdev",
+  "active_camera": "LD_Cam",
+  "visible_collections": [
+    "ITERATION",
+    "LOOKDEV"
+  ],
+  "viewports": [
+    {
+      "shading": "RENDERED",
+      "perspective": "CAMERA",
+      "camera": "LD_Cam"
+    }
+  ]
+}

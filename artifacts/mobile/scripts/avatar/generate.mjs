@@ -353,7 +353,13 @@ function onBody(x, y, z) {
   }
   return p;
 }
-const clothWeights = (x, y, z) => regionWeights(...onBody(x, y, z));
+const clothWeights = (x, y, z) => {
+  const p = onBody(x, y, z);
+  // Softer torso-to-arm weight blend around the upper shoulder/deltoid while keeping the lower
+  // armpit (y < 1.24) tightly matched to the body skin weights so sleeves never lag behind raised arms.
+  const shoulderBand = sstep(1.24, 1.32, p[1]) * sstep(1.50, 1.44, p[1]) * sstep(0.08, 0.13, Math.abs(p[0]));
+  return regionWeights(p[0], p[1], p[2], 0.008 + 0.010 * shoulderBand);
+};
 
 /** Head-skin weights: the neck's blend at the bottom, the Head bone above the jaw. */
 function headWeights(x, y, z) {
@@ -681,9 +687,9 @@ function sampled(duration, fps, f) {
 }
 
 /**
- * Relaxed idle (8 s loop): arms down by the sides with soft elbows, breathing
- * through the ribs, a slow weight shift from one leg to the other with the
- * free knee easing, and the head looking around a little.
+ * Relaxed grounded idle (8 s loop): feet and hips stay planted with zero
+ * sliding or sway; natural breathing, subtle torso movement, soft relaxed
+ * arms/hands, and gentle head glances animate exclusively above the hips.
  */
 function idleClip() {
   const TAU = Math.PI * 2;
@@ -693,30 +699,28 @@ function idleClip() {
     const [t, v] = sampled(dur, 12, f);
     tracks.push(qTrack(bone, t, v));
   };
-  const breathe = (u) => Math.sin(u * TAU * 2); // two breaths per loop
-  const shift = (u) => Math.sin(u * TAU); // one weight shift per loop: + = onto the left leg
-  const tilt = (u) => 0.028 * shift(u);
-  const [ht, hv] = sampled(dur, 12, (u) => [0.012 * shift(u), REST.Hips[1] - 0.006 * Math.abs(shift(u)) - 0.001 * (1 + breathe(u)), 0.003 * Math.sin(u * TAU * 2 + 1)]);
+  const breathe = (u) => Math.sin(u * TAU * 2); // two relaxed breaths per loop
+  const sway = (u) => Math.sin(u * TAU); // slow, subtle upper-body drift
+  const [ht, hv] = sampled(dur, 12, () => [0, REST.Hips[1], 0]);
   tracks.push(new THREE.VectorKeyframeTrack("Hips.position", ht, hv.flat()));
-  add("Hips", (u) => [0.01, 0.03 * Math.sin(u * TAU + 0.6), tilt(u)]);
-  add("Spine", (u) => [-0.006 * breathe(u), -0.012 * Math.sin(u * TAU + 0.6), -tilt(u) * 0.45]);
-  add("Spine1", (u) => [-0.01 * breathe(u), 0, -tilt(u) * 0.3]);
-  add("Spine2", (u) => [-0.016 * breathe(u), -0.01 * Math.sin(u * TAU + 0.6), -tilt(u) * 0.25]);
-  add("Neck", (u) => [0.012 * breathe(u), 0, 0]);
-  add("Head", (u) => [0.03 + 0.012 * Math.sin(u * TAU * 1.5 + 2), 0.09 * Math.sin(u * TAU + 1.4), 0.025 * Math.sin(u * TAU * 0.5 + 0.3) - tilt(u) * 0.2]);
+  add("Hips", () => [0, 0, 0]);
+  add("Spine", (u) => [-0.008 * breathe(u), 0.012 * Math.sin(u * TAU + 0.6), 0.012 * sway(u)]);
+  add("Spine1", (u) => [-0.014 * breathe(u), 0.008 * Math.sin(u * TAU + 0.6), 0.008 * sway(u)]);
+  add("Spine2", (u) => [-0.020 * breathe(u), -0.010 * Math.sin(u * TAU + 0.6), -0.006 * sway(u)]);
+  add("Neck", (u) => [0.014 * breathe(u), 0.015 * Math.sin(u * TAU + 1.1), -0.006 * sway(u)]);
+  add("Head", (u) => [0.025 + 0.014 * Math.sin(u * TAU * 1.5 + 2), 0.075 * Math.sin(u * TAU + 1.4), 0.022 * Math.sin(u * TAU * 0.5 + 0.3) - 0.008 * sway(u)]);
   for (const s of ["L", "R"]) {
     const g = s === "L" ? 1 : -1;
-    const standing = (u) => Math.max(0, g * shift(u)); // 1 when this leg carries the weight
-    add(sideBone("Shoulder", s), (u) => [0, 0, g * 0.012 * breathe(u)]);
-    add(sideBone("Arm", s), (u) => [0.05 + 0.02 * Math.sin(u * TAU + g), 0.04 * g, -g * (0.2 + 0.015 * breathe(u))]);
-    add(sideBone("ForeArm", s), (u) => [-0.22 - 0.03 * Math.sin(u * TAU + 0.5 * g), 0, g * 0.04]);
-    add(sideBone("Hand", s), (u) => [0, -g * 0.15, g * (0.06 + 0.02 * breathe(u))]);
-    add(sideBone("HandIndex1", s), (u) => [0, 0, -g * (0.06 + 0.04 * breathe(u))]);
-    add(sideBone("HandRing1", s), (u) => [0, 0, -g * (0.1 + 0.05 * breathe(u))]);
-    // Counter the hip tilt at the thigh; the free leg bends a little at the knee.
-    add(sideBone("UpLeg", s), (u) => [-0.05 * (1 - standing(u)), 0, -tilt(u) - g * 0.012 * shift(u)]);
-    add(sideBone("Leg", s), (u) => [0.1 * (1 - standing(u)) + 0.02, 0, 0]);
-    add(sideBone("Foot", s), (u) => [-0.05 * (1 - standing(u)) - 0.02, 0, tilt(u) * 0.5]);
+    add(sideBone("Shoulder", s), (u) => [0, 0, g * 0.016 * breathe(u)]);
+    add(sideBone("Arm", s), (u) => [0.045 + 0.018 * Math.sin(u * TAU + g), 0.035 * g, -g * (0.20 + 0.018 * breathe(u))]);
+    add(sideBone("ForeArm", s), (u) => [-0.20 - 0.028 * Math.sin(u * TAU + 0.5 * g), 0, g * 0.04]);
+    add(sideBone("Hand", s), (u) => [0, -g * 0.14, g * (0.055 + 0.018 * breathe(u))]);
+    add(sideBone("HandIndex1", s), (u) => [0, 0, -g * (0.06 + 0.035 * breathe(u))]);
+    add(sideBone("HandRing1", s), (u) => [0, 0, -g * (0.10 + 0.045 * breathe(u))]);
+    // Lower body stays completely planted so feet never sway or float.
+    add(sideBone("UpLeg", s), () => [0, 0, 0]);
+    add(sideBone("Leg", s), () => [0, 0, 0]);
+    add(sideBone("Foot", s), () => [0, 0, 0]);
   }
   return new THREE.AnimationClip("idle", dur, tracks);
 }
@@ -1116,13 +1120,15 @@ async function buildHead(face, nose = "button") {
   const t0 = Date.now();
   const f = seamField(atFace({ nose }, headSkin(face)));
   let m = await fieldMesh(f, [[-0.15, 1.472, -0.15], [0.15, 1.81, 0.165]], 0.00095, {
-    targetTris: TRIS.head - 140,
+    targetTris: TRIS.head - 320,
     keep: (x, y, z) => y > 1.476,
     error: 0.0025,
   });
-  // Watertight local edge-split refinement in the mouth & corner-cheek zone so long QEM cheek
-  // triangles never span across the lip corners (eliminating diagonal corner-triangle facets).
-  const inRefineZone = (x, y, z) => Math.abs(x) < 0.044 && y > 1.542 && y < 1.580 && z > 0.078;
+  // Watertight local edge-split refinement in the mouth & nose-tip zones so long QEM triangles
+  // never span across lip corners or pinch around the nostrils.
+  const inRefineZone = (x, y, z) =>
+    (Math.abs(x) < 0.044 && y > 1.542 && y < 1.580 && z > 0.078) ||
+    (Math.abs(x) < 0.028 && y > 1.584 && y < 1.618 && z > 0.112);
   for (let pass = 0; pass < 1; pass++) {
     const pos = Array.from(m.positions);
     const nrm = Array.from(m.normals);
@@ -1179,7 +1185,9 @@ async function buildHead(face, nose = "button") {
       nbrSets[c].add(a); nbrSets[c].add(b);
     }
     const nbrs = nbrSets.map((s) => [...s]);
-    const inMouthZone = (x, y, z) => Math.abs(x) < 0.058 && y > 1.528 && y < 1.598 && z > 0.060;
+    const inMouthZone = (x, y, z) =>
+      (Math.abs(x) < 0.058 && y > 1.528 && y < 1.598 && z > 0.060) ||
+      (Math.abs(x) < 0.032 && y > 1.584 && y < 1.635 && z > 0.104);
     for (let iter = 0; iter < 5; iter++) {
       const copy = new Float32Array(P);
       for (let v = 0; v < n; v++) {
@@ -1393,7 +1401,7 @@ async function hairAsset(style) {
     // slivers where a big style (afro, curls) grazes it below the brim.
     // Headphones (banded) only press a strap's width: the free shape stays.
     const under = (mode !== "banded" && H.HAIR_UNDER_HAT[style]) || f;
-    const g = !mode ? f : style === "ponytail" ? (x, y, z) => H.ponytailPressedD(mode, x, y, z) : (x, y, z) => smax(under(x, y, z), hairAllowance(mode, x, y, z), 0.004);
+    const g = !mode ? f : style === "ponytail" ? (x, y, z) => H.ponytailPressedD(mode, x, y, z) : (x, y, z) => smax(under(x, y, z), hairAllowance(mode, x, y, z), 0.0022);
     const t0 = Date.now();
     const m = await fieldMesh(g, box, 0.0013, { targetTris: mode ? TRIS.hairPressed : TRIS.hair, keep, error: 0.004, minPiece: 30 });
     if (!m) continue;
@@ -1455,7 +1463,7 @@ async function stubbleMesh(face, style = "stubble", { grow = 0, fade = 0.009, al
   // shell read as a lighter, flat patch over the cheeks instead of a shadow.
   const shade = sm.colors;
   for (let v = 0; v < n; v++) {
-    for (let k = 0; k < 3; k++) sm.positions[v * 3 + k] += sm.normals[v * 3 + k] * 0.0012;
+    for (let k = 0; k < 3; k++) sm.positions[v * 3 + k] += sm.normals[v * 3 + k] * 0.0016;
     const r = H.beardRegion(style, sm.positions[v * 3], sm.positions[v * 3 + 1], sm.positions[v * 3 + 2]) - grow;
     const rgb = shade ? [shade[v * 4], shade[v * 4 + 1], shade[v * 4 + 2]] : [255, 255, 255];
     colors.set([...rgb, Math.round(255 * alpha * sstep(0, -fade, r) * sstep(NECK_CUT - 0.004, NECK_CUT + 0.006, sm.positions[v * 3 + 1]))], v * 4);
@@ -1484,7 +1492,7 @@ async function beardAsset(style) {
       targetTris: TRIS.beard,
       // Only the outer surface: the shell's inner side lies just under the skin.
       keep: (x, y, z) => Math.min(C.headD(face, x, y, z), y < 1.53 ? C.bodyD(x, y, z) : 1) > 0.00005,
-      error: 0.0022, // clumps live in the normal map; the shell keeps the silhouette and the taper
+      error: 0.0008, // keep shell clearance over the chin, cheeks, and mustache without dipping into skin
       minPiece: 40,
     });
     if (!m) continue;
@@ -1632,7 +1640,34 @@ async function garment(key, t) {
     }
     if (p.kind === "skinned") {
       const P = m.positions;
-      md.weights = Array.from({ length: P.length / 3 }, (_, v) => clothWeights(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]));
+      const nv = P.length / 3;
+      md.weights = Array.from({ length: nv }, (_, v) => clothWeights(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]));
+      // Smooth skin weights across mesh neighbors in the shoulder/armpit zone so raised arms
+      // never pull jagged armpit spikes or tear sleeve seams on tops and jackets.
+      if (t.slot === "top" || t.slot === "outerwear") {
+        const nbrSets = Array.from({ length: nv }, () => new Set());
+        for (let k = 0; k < m.indices.length; k += 3) {
+          const a = m.indices[k], b = m.indices[k + 1], c = m.indices[k + 2];
+          nbrSets[a].add(b); nbrSets[a].add(c);
+          nbrSets[b].add(a); nbrSets[b].add(c);
+          nbrSets[c].add(a); nbrSets[c].add(b);
+        }
+        const nbrs = nbrSets.map((s) => [...s]);
+        for (let iter = 0; iter < 4; iter++) {
+          const next = md.weights.slice();
+          for (let v = 0; v < nv; v++) {
+            const y = P[v * 3 + 1], ax = Math.abs(P[v * 3]);
+            if (y < 1.20 || y > 1.50 || ax < 0.075 || !nbrs[v].length) continue;
+            const acc = {};
+            const add = (w, c) => { for (const [bn, val] of Object.entries(w)) acc[bn] = (acc[bn] ?? 0) + val * c; };
+            add(md.weights[v], 0.55);
+            const nk = 0.45 / nbrs[v].length;
+            for (const u of nbrs[v]) add(md.weights[u], nk);
+            next[v] = acc;
+          }
+          md.weights = next;
+        }
+      }
       addBuildMorphs(md, { transfer: true, isoOffset: true });
       // Cloth only grows or shrinks with the build, so its shading barely turns: positions alone (a third of the file).
       for (const k of BUILD_MORPHS) md.morphs[k].dnrm = null;

@@ -1,0 +1,17 @@
+{
+  "verts": 48980,
+  "faces": 81587,
+  "nonman_nose_philtrum": 12,
+  "flipped_nose_philtrum": 15,
+  "shape_keys": [
+    "Basis",
+    "buildSlim",
+    "buildBroad",
+    "frameFem",
+    "lipsFull",
+    "mouthWide",
+    "mouthSmileLeft",
+    "mouthSmileRight",
+    "jawOpen"
+  ]
+}

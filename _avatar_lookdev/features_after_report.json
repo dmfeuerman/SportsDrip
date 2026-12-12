@@ -1,0 +1,13 @@
+{
+  "boundary_drift_mm": 0.0,
+  "sym_err": {
+    "median_mm": 0.001,
+    "p95_mm": 0.008,
+    "max_mm": 0.202
+  },
+  "lid_verts": 2496,
+  "lash_verts": 276,
+  "brow_verts": 672,
+  "after_skin": "/Users/dylanfeuerman/Documents/School/new folder/sportdrip/_avatar_lookdev/snapshots/features_after_skin.png",
+  "after_clay": "/Users/dylanfeuerman/Documents/School/new folder/sportdrip/_avatar_lookdev/snapshots/features_after_clay.png"
+}

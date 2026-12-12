@@ -69,12 +69,12 @@ export function mouthSmile(side, p) {
 /* ── blink ───────────────────────────────────────────────────────────────── */
 
 const upper = (e, u) => e.top * Math.pow(Math.max(0, 1 - (u / e.w) ** 2), e.p) + e.tilt * u;
-const R_LID = EYE.r + 0.0019;
+const R_LID = EYE.r + 0.0012;
 
 /** Angle the upper lid rolls through to meet the lower one, for an eye shape. */
 export const blinkAngle = (shape) => {
   const e = EYE_SHAPE[shape];
-  return (Math.atan2(e.top, R_LID) + Math.atan2(e.bot, R_LID)) * 0.97;
+  return (Math.atan2(e.top, R_LID) + Math.atan2(e.bot, R_LID)) * 1.15;
 };
 
 /** Upper-lid roll for one eye: full at the lid margin, fading to nothing up under the brow. */
@@ -86,12 +86,18 @@ export function eyeBlink(shape, side, p, { lashes = false } = {}) {
   const e = EYE_SHAPE[shape];
   const u = (x - cx) * s, v = y - EYE.y;
   if (!lashes && v < e.tilt * u - 0.0005) return ZERO; // lower lid stays
-  const w = lashes ? 1 : sstep(upper(e, u) + 0.013, upper(e, u) + 0.0035, v);
+  const w = lashes ? 1 : sstep(upper(e, u) + 0.016, upper(e, u) + 0.0055, v);
   if (w <= 0) return ZERO;
   const a = blinkAngle(shape) * w;
   const o = [cx, EYE.y, EYE.z];
   const q = rotX([x - o[0], y - o[1], z - o[2]], a);
-  return { d: [q[0] + o[0] - x, q[1] + o[1] - y, q[2] + o[2] - z], r: ["x", a] };
+  // Subtle outward radial push compensates for linear morph-target chord shrinkage so the eyeball never pokes through.
+  const ql = Math.hypot(q[0], q[1], q[2]) || 1;
+  const lift = (lashes ? 0.0018 : 0.0016) * Math.sin(Math.min(Math.PI, a * 0.85));
+  return {
+    d: [q[0] + (q[0] / ql) * lift + o[0] - x, q[1] + (q[1] / ql) * lift + o[1] - y, q[2] + (q[2] / ql) * lift + o[2] - z],
+    r: ["x", a],
+  };
 }
 
 export const EXPRESSION_FNS = {

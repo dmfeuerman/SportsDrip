@@ -8,7 +8,8 @@ import { Pressable } from "@/components/fx/Tap";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AvatarDisplay from "@/components/AvatarDisplay";
 import type { StageInsets } from "@/components/avatar/AvatarStage";
-import { useBackdropCam, ZoomingBackdrop } from "@/components/avatar/AvatarBackdrop";
+import { backdropAlignForFeet, useBackdropCam, ZoomingBackdrop } from "@/components/avatar/AvatarBackdrop";
+import { avatarFeetY } from "@/lib/avatar3d/spec";
 import CartButton from "@/components/CartButton";
 import FavoriteTeamsSheet from "@/components/FavoriteTeamsSheet";
 import PlayerProfileSheet from "@/components/PlayerProfileSheet";
@@ -46,12 +47,13 @@ export default function LockerScreen() {
   const focused = useIsFocused();
   // Stage: the backdrop zooms with the camera; tapping the character cycles through the loadout.
   const cam = useBackdropCam();
+  const LOCKER_STAGE_H = 380;
   const stageW = Math.max(200, winW - 32);
-  const svgScale = Math.max(stageW / 100, 400 / 140);
-  const podiumY = 98.5 * svgScale - (140 * svgScale - 400) / 2;
-  const stageInsets = useRef<StageInsets>({ top: 8, bottom: 65 });
-  stageInsets.current.top = 8;
-  stageInsets.current.bottom = Math.max(0, 400 - 8 - (podiumY - 8) / 0.901);
+  const stageInsets = useRef<StageInsets>({ top: 10, bottom: 26 });
+  stageInsets.current.top = 10;
+  stageInsets.current.bottom = 26;
+  const lockerFeetY = avatarFeetY("full", LOCKER_STAGE_H, stageInsets.current);
+  const backdropAlign = backdropAlignForFeet(stageW, LOCKER_STAGE_H, lockerFeetY);
   const [stageMove, setStageMove] = useState<{ id: string; n: number } | null>(null);
   const nextMove = useRef(0);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -192,7 +194,7 @@ export default function LockerScreen() {
         <LiquidGlass variant="hero" radius={26} contentStyle={styles.stage}>
           <View style={[styles.floor, { backgroundColor: c.alpha(c.secondary, 0.5) }]} />
           <View style={styles.stageInner}>
-            <ZoomingBackdrop id={background} cam={cam} />
+            <ZoomingBackdrop id={background} cam={cam} offsetY={backdropAlign.offsetY} baseScale={backdropAlign.baseScale} />
             <AvatarDisplay
               avatar={profile?.avatar}
               equipped={equipped}

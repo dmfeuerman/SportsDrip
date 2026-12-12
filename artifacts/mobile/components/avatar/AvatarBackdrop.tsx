@@ -23,6 +23,34 @@ export interface BackdropCam {
 }
 export const useBackdropCam = () => useSharedValue<BackdropCam>({ s: 1, x: 0, y: 0 });
 
+/** Ground anchor Y in the 100×140 backdrop SVG viewBox where every scene's standing spot sits. */
+export const BACKDROP_GROUND_Y = 100;
+
+/**
+ * Computes `{ offsetY, baseScale }` for `AvatarBackdrop` / `ZoomingBackdrop` (`align="mid"`)
+ * so `BACKDROP_GROUND_Y` sits directly at `feetY` without exposing an empty top/bottom edge.
+ */
+export function backdropAlignForFeet(
+  width: number,
+  height: number,
+  feetY: number
+): { offsetY: number; baseScale: number } {
+  if (width <= 0 || height <= 0) return { offsetY: 0, baseScale: 1 };
+  const halfH = height / 2;
+  const svgScale = Math.max(width / 100, height / 140);
+  const natural = (BACKDROP_GROUND_Y - 70) * svgScale;
+  let baseScale = 1;
+  const sTop = feetY / (halfH + natural);
+  if (sTop > baseScale) baseScale = sTop;
+  if (halfH > natural) {
+    const sBot = (height - feetY) / (halfH - natural);
+    if (sBot > baseScale) baseScale = sBot;
+  }
+  if (baseScale > 1) baseScale += 0.02;
+  const offsetY = feetY - halfH - natural * baseScale;
+  return { offsetY, baseScale };
+}
+
 /** A backdrop that zooms and pans with the stage's camera (pass the same `cam` to the stage). */
 export function ZoomingBackdrop({
   id,
@@ -51,13 +79,29 @@ export function ZoomingBackdrop({
   );
 }
 
-function AvatarBackdrop({ id, style, align = "mid" }: { id: string | null | undefined; style?: StyleProp<ViewStyle>; align?: "mid" | "top" }) {
+function AvatarBackdrop({
+  id,
+  style,
+  align = "mid",
+  offsetY = 0,
+  baseScale = 1,
+}: {
+  id: string | null | undefined;
+  style?: StyleProp<ViewStyle>;
+  align?: "mid" | "top";
+  offsetY?: number;
+  baseScale?: number;
+}) {
   const c = useColors();
   const scene = backgroundOf(id);
   // Gradient ids are document-global on web; a suffix keeps two backdrops on one screen apart.
   const suffix = useRef(`_${++instances}`).current;
+  const xform =
+    offsetY !== 0 || baseScale !== 1
+      ? { transform: [{ translateY: offsetY }, { scale: baseScale }] }
+      : undefined;
   return (
-    <View style={[StyleSheet.absoluteFill, style]} pointerEvents="none">
+    <View style={[StyleSheet.absoluteFill, style, xform]} pointerEvents="none">
       <IdSuffix.Provider value={suffix}>
       <Svg width="100%" height="100%" viewBox="0 0 100 140" preserveAspectRatio={align === "top" ? "xMidYMin slice" : "xMidYMid slice"}>
         {scene === "locker_room" ? <LockerRoom c={c} /> : null}
@@ -259,7 +303,7 @@ function LiquidGlass() {
       <Rect x="0" y="0" width="100" height="140" fill={`url(#lgTeal${u})`} />
 
       {/* Soft studio light shaft from top */}
-      <Polygon points="24,0 76,0 92,102 8,102" fill="#BAE6FD" opacity="0.035" />
+      <Polygon points="24,0 76,0 92,88 8,88" fill="#BAE6FD" opacity="0.035" />
 
       {/* Floating Liquid Glass orbs */}
       {orbs.map((b, i) => (
@@ -277,12 +321,12 @@ function LiquidGlass() {
       ))}
 
       {/* Reflective obsidian glass floor */}
-      <Rect x="0" y="98" width="100" height="42" fill={`url(#lgFloor${u})`} />
-      <Rect x="0" y="97.6" width="100" height="0.7" fill={`url(#lgHorizon${u})`} />
+      <Rect x="0" y="84" width="100" height="56" fill={`url(#lgFloor${u})`} />
+      <Rect x="0" y="83.6" width="100" height="0.7" fill={`url(#lgHorizon${u})`} />
 
-      {/* Specular floor reflection beneath avatar's feet */}
-      <Ellipse cx="50" cy="119" rx="38" ry="10.5" fill={`url(#lgPool${u})`} />
-      <Ellipse cx="50" cy="119" rx="22" ry="4.6" fill="none" stroke="#E0F2FE" strokeOpacity="0.22" strokeWidth="0.35" />
+      {/* Specular floor reflection beneath avatar's feet (aligned to BACKDROP_GROUND_Y = 100) */}
+      <Ellipse cx="50" cy="100" rx="38" ry="10.5" fill={`url(#lgPool${u})`} />
+      <Ellipse cx="50" cy="100" rx="22" ry="4.6" fill="none" stroke="#E0F2FE" strokeOpacity="0.22" strokeWidth="0.35" />
       <Spot color="#93C5FD" opacity={0.14} cy={50} />
     </>
   );
@@ -327,7 +371,7 @@ function NightStadium() {
         <Rect key={i} x="0" y={70 + i * 8} width="100" height="4" fill="#FFFFFF" opacity="0.035" />
       ))}
       <Line x1="0" y1="82" x2="100" y2="82" stroke="#FFFFFF" strokeWidth="0.45" opacity="0.4" />
-      <Ellipse cx="50" cy="96" rx="28" ry="6.5" fill="none" stroke="#FFFFFF" strokeWidth="0.45" opacity="0.38" />
+      <Ellipse cx="50" cy="100" rx="28" ry="6.5" fill="none" stroke="#FFFFFF" strokeWidth="0.45" opacity="0.38" />
       <Spot color="#FFF6D5" opacity={0.16} />
     </>
   );
@@ -369,7 +413,7 @@ function Hardwood() {
       <Line x1="0" y1="70" x2="100" y2="70" stroke="#FFFFFF" strokeWidth="0.7" opacity="0.85" />
       <Polygon points="37,70 63,70 73,140 27,140" fill="none" stroke="#FFFFFF" strokeWidth="0.6" opacity="0.8" />
       <Ellipse cx="50" cy="85" rx="12" ry="3.6" fill="none" stroke="#FFFFFF" strokeWidth="0.6" opacity="0.8" />
-      <Ellipse cx="50" cy="96" rx="34" ry="12" fill={`url(#hwShine${u})`} />
+      <Ellipse cx="50" cy="100" rx="34" ry="12" fill={`url(#hwShine${u})`} />
       <Spot color="#FFE0B2" opacity={0.14} />
     </>
   );
@@ -525,8 +569,8 @@ function IceRink() {
       <Line x1="0" y1="79" x2="100" y2="79" stroke="#1E88E5" strokeWidth="1.1" opacity="0.55" />
       <Line x1="0" y1="91" x2="100" y2="91" stroke="#E53935" strokeWidth="1.1" opacity="0.6" />
       <Line x1="0" y1="108" x2="100" y2="108" stroke="#1E88E5" strokeWidth="1.1" opacity="0.55" />
-      <Ellipse cx="50" cy="96" rx="20" ry="5.2" fill="none" stroke="#E53935" strokeWidth="0.5" opacity="0.6" />
-      <Circle cx="50" cy="96" r="0.9" fill="#1E88E5" opacity="0.7" />
+      <Ellipse cx="50" cy="100" rx="20" ry="5.2" fill="none" stroke="#E53935" strokeWidth="0.5" opacity="0.6" />
+      <Circle cx="50" cy="100" r="0.9" fill="#1E88E5" opacity="0.7" />
       {Array.from({ length: 9 }, (_, i) => (
         <Line key={i} x1={8 + i * 10} y1={74 + (i % 3) * 14} x2={18 + i * 10} y2={76 + (i % 3) * 14} stroke="#FFFFFF" strokeWidth="0.3" opacity="0.8" />
       ))}
@@ -633,15 +677,15 @@ function Podium() {
       {confetti.map((p, i) => (
         <Rect key={i} x={p.x} y={p.y} width={p.w} height={p.h} fill={p.c} opacity="0.85" transform={`rotate(${p.a} ${p.x} ${p.y})`} />
       ))}
-      <Rect x="12" y="104" width="25" height="36" fill="#B8C4CC" />
-      <Rect x="12" y="104" width="25" height="1.2" fill="#E3EAEE" />
-      <Rect x="63" y="107" width="25" height="33" fill="#B87333" />
-      <Rect x="63" y="107" width="25" height="1.2" fill="#D9955A" />
-      <Polygon points="38,96.5 62,96.5 64,99.5 36,99.5" fill="#FFE58F" />
-      <Rect x="36" y="99.5" width="28" height="40.5" fill={`url(#pdGold${u})`} />
-      <Rect x="36" y="99.5" width="28" height="1.2" fill="#FFF3C4" />
-      <Circle cx="50" cy="107" r="3.6" fill="none" stroke="#8A5E0A" strokeWidth="0.6" />
-      <Path d="M49.3 105.4 L50.4 104.6 L50.4 109.4" stroke="#8A5E0A" strokeWidth="0.7" fill="none" />
+      <Rect x="12" y="106" width="25" height="34" fill="#B8C4CC" />
+      <Rect x="12" y="106" width="25" height="1.2" fill="#E3EAEE" />
+      <Rect x="63" y="109" width="25" height="31" fill="#B87333" />
+      <Rect x="63" y="109" width="25" height="1.2" fill="#D9955A" />
+      <Polygon points="38,98 62,98 64,101.5 36,101.5" fill="#FFE58F" />
+      <Rect x="36" y="101.5" width="28" height="38.5" fill={`url(#pdGold${u})`} />
+      <Rect x="36" y="101.5" width="28" height="1.2" fill="#FFF3C4" />
+      <Circle cx="50" cy="109.5" r="3.6" fill="none" stroke="#8A5E0A" strokeWidth="0.6" />
+      <Path d="M49.3 107.9 L50.4 107.1 L50.4 111.9" stroke="#8A5E0A" strokeWidth="0.7" fill="none" />
       <Spot color="#FFF3C4" opacity={0.2} />
     </>
   );

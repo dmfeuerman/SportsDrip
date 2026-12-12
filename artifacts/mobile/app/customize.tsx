@@ -17,7 +17,7 @@ import { Pressable } from "@/components/fx/Tap";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AvatarDisplay from "@/components/AvatarDisplay";
 import type { StageInsets } from "@/components/avatar/AvatarStage";
-import AvatarBackdrop from "@/components/avatar/AvatarBackdrop";
+import AvatarBackdrop, { backdropAlignForFeet } from "@/components/avatar/AvatarBackdrop";
 import MoveCard from "@/components/MoveCard";
 import BackgroundCard from "@/components/BackgroundCard";
 import StarterKitCard from "@/components/StarterKitCard";
@@ -57,7 +57,7 @@ import { useColors } from "@/hooks/useColors";
 import { applyEquip, cleanTattoos, TATTOO_INKS, TATTOO_LIMB_SPOTS, TATTOO_PRICES, TATTOO_WRAP_DESIGNS, tattooDesignsOf, type Tattoo, type Tattoos } from "@/lib/avatar3d/avatarRules";
 import { TATTOO_DESIGNS, TATTOO_SPOTS } from "@/lib/avatar3d/tattoos";
 import { prefetchItems } from "@/lib/avatar3d/prewarm";
-import type { Focus } from "@/lib/avatar3d/spec";
+import { avatarFeetY, type Focus } from "@/lib/avatar3d/spec";
 import type { AvatarConfig, Equipped, Slot } from "@/types/avatar";
 import { RARITY_COLORS, SLOT_LABELS, type CatalogItem } from "@/types/catalog";
 
@@ -488,18 +488,18 @@ export default function CustomizeScreen() {
     })),
   ];
   const setTattoo = (t: Tattoo | null) => edit({ tattoos: cleanTattoos({ ...(avatar.tattoos ?? {}), [tatSpot]: t ?? undefined }) });
-  const stageH = Math.max(280, Math.min(winH * 0.46, 520));
+  const stageH = Math.max(300, Math.min(winH * 0.5, 540));
   const cols = winW >= 700 ? 5 : winW >= 420 ? 4 : 3;
-  const svgScale = Math.max(winW / 100, stageH / 140);
-  const podiumY = 98.5 * svgScale - (140 * svgScale - stageH) / 2;
   const stageInsets = useRef<StageInsets>({ top: 0, bottom: 0 });
   if (cat === "scenes") {
-    stageInsets.current.top = 8;
-    stageInsets.current.bottom = Math.max(0, stageH - 8 - (podiumY - 8) / 0.901);
+    stageInsets.current.top = 10;
+    stageInsets.current.bottom = 22;
   } else {
-    stageInsets.current.top = 0;
-    stageInsets.current.bottom = 0;
+    stageInsets.current.top = 4;
+    stageInsets.current.bottom = 6;
   }
+  const sceneFeetY = avatarFeetY("full", stageH, { top: 10, bottom: 22 });
+  const sceneAlign = backdropAlignForFeet(winW, stageH, sceneFeetY);
 
   if (!profile) {
     return (
@@ -557,7 +557,12 @@ export default function CustomizeScreen() {
       {/* stage */}
       <View style={[styles.stage, { height: stageH, backgroundColor: c.card, borderBottomColor: c.border }]}>
         {cat === "scenes" ? (
-          <AvatarBackdrop id={demoBg ?? background} style={StyleSheet.absoluteFill} />
+          <AvatarBackdrop
+            id={demoBg ?? background}
+            style={StyleSheet.absoluteFill}
+            offsetY={sceneAlign.offsetY}
+            baseScale={sceneAlign.baseScale}
+          />
         ) : (
           <View style={[styles.floor, { backgroundColor: c.secondary }]} />
         )}

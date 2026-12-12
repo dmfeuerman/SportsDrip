@@ -1,0 +1,14 @@
+{
+  "min_z_feet": -0.83222,
+  "head_bone_world": [
+    -2e-05,
+    0.02885,
+    0.69818
+  ],
+  "lip_world_blender": [
+    0.0,
+    -0.111,
+    0.7295
+  ],
+  "lip_relative_to_feet_z": 1.56172
+}

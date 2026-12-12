@@ -3,13 +3,14 @@ import { LinearGradient } from "expo-linear-gradient";
 import { haptic as buzz } from "@/lib/motion";
 import { reportChallengeAction } from "@/lib/api";
 import React, { useCallback, useMemo, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
 import { Pressable } from "@/components/fx/Tap";
 import Animated, { FadeIn, FadeOut, ZoomIn } from "react-native-reanimated";
 import AvatarDisplay from "@/components/AvatarDisplay";
 import { markHomeHeroReady } from "@/lib/avatar3d/stageHold";
 import type { StageInsets } from "@/components/avatar/AvatarStage";
-import { useBackdropCam, ZoomingBackdrop } from "@/components/avatar/AvatarBackdrop";
+import { backdropAlignForFeet, useBackdropCam, ZoomingBackdrop } from "@/components/avatar/AvatarBackdrop";
+import { avatarFeetY } from "@/lib/avatar3d/spec";
 import { Pill } from "@/components/ui";
 import { loadoutOf, MOVES_BY_ID } from "@/constants/moves";
 import { useColors } from "@/hooks/useColors";
@@ -115,13 +116,19 @@ export default function AvatarHero({
     [equipped, catalog]
   );
 
-  const heroH = bleed && hideFooter ? 404 + topPad : bleed ? AVATAR_HERO_HEIGHT + topPad : AVATAR_HERO_HEIGHT;
+  const { width: winW } = useWindowDimensions();
+  const [stageW, setStageW] = useState(bleed ? winW : Math.max(200, winW - 40));
+  const isHomeBleed = bleed && hideFooter;
+  const heroH = isHomeBleed ? 462 + topPad : bleed ? AVATAR_HERO_HEIGHT + topPad : AVATAR_HERO_HEIGHT;
   const footOffset = hideFooter ? 14 : footer ? (footerHeight ?? 70) : 52;
-  const topInset = bleed ? topPad + 48 : 76;
-  const autoBottom = bleed && hideFooter ? 16 : Math.max(footOffset, 110);
+  const topInset = isHomeBleed ? topPad + 64 : bleed ? topPad + 48 : 66;
+  const autoBottom = isHomeBleed ? 26 : !bleed && cropBottom > 0 ? cropBottom + footOffset - 10 : Math.max(footOffset, 80);
   const stageInsets = useRef<StageInsets>({ top: topInset, bottom: autoBottom });
   stageInsets.current.top = topInset;
   stageInsets.current.bottom = autoBottom;
+  const heroFocus = isHomeBleed ? "homeHero" : "hero";
+  const feetY = avatarFeetY(heroFocus, heroH, { top: topInset, bottom: autoBottom });
+  const backdropAlign = backdropAlignForFeet(stageW, heroH, feetY);
   const fadeBase = c.background;
 
   return (
@@ -141,27 +148,31 @@ export default function AvatarHero({
           ? styles.heroBleed
           : { backgroundColor: c.elevated, borderColor: c.isDark ? "rgba(125, 175, 235, 0.28)" : c.alpha(c.primary, 0.28) },
       ]}
+      onLayout={(e) => {
+        const w = e.nativeEvent.layout.width;
+        if (w > 0 && Math.abs(w - stageW) > 1) setStageW(w);
+      }}
     >
       <View style={[StyleSheet.absoluteFill, !bleed && cropBottom > 0 && { bottom: -cropBottom }]} pointerEvents="box-none">
       <ZoomingBackdrop
         id={background}
         cam={cam}
-        align={bleed && hideFooter ? "top" : "mid"}
-        offsetY={bleed && hideFooter ? 12 : 0}
-        baseScale={bleed && hideFooter ? 1.06 : 1}
+        align="mid"
+        offsetY={backdropAlign.offsetY}
+        baseScale={backdropAlign.baseScale}
       />
       {bleed ? (
         <>
           <LinearGradient
             colors={[c.background, c.alpha(c.background, 0.38), "transparent"]}
             locations={[0, 0.45, 1]}
-            style={[styles.topFade, { height: topPad + 56 }]}
+            style={[styles.topFade, { height: topPad + 64 }]}
             pointerEvents="none"
           />
           <LinearGradient
             colors={["transparent", c.alpha(fadeBase, 0.55), fadeBase]}
             locations={[0, 0.58, 1]}
-            style={[styles.bottomFade, { height: hideFooter ? 92 : Math.max(150, footOffset + 22) }]}
+            style={[styles.bottomFade, { height: hideFooter ? 48 : Math.max(150, footOffset + 22) }]}
             pointerEvents="none"
           />
         </>
@@ -175,7 +186,7 @@ export default function AvatarHero({
           size="lg"
           controls={false}
           onGesture={onGesture}
-          focus="hero"
+          focus={isHomeBleed ? "homeHero" : "hero"}
           move={move}
           active={active}
           backdropCam={cam}

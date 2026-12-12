@@ -1,0 +1,285 @@
+{
+  "filepath": "/Users/dylanfeuerman/Documents/School/new folder/sportdrip/_avatar_lookdev/sd_base_v3.blend",
+  "verts": 60143,
+  "boundary_verts": 440,
+  "boundary_z_range": [
+    0.655,
+    0.6561
+  ],
+  "bbox_min": [
+    -0.0961,
+    -0.1272,
+    0.655
+  ],
+  "bbox_max": [
+    0.0961,
+    0.1424,
+    0.9372
+  ],
+  "sym_error": {
+    "median_mm": 0.0,
+    "p95_mm": 0.008,
+    "max_mm": 0.146
+  },
+  "shape_keys": [
+    "Basis",
+    "buildSlim",
+    "buildBroad",
+    "frameFem",
+    "lipsFull",
+    "mouthWide",
+    "mouthSmileLeft",
+    "mouthSmileRight",
+    "jawOpen"
+  ],
+  "nose_tip": [
+    0.0,
+    -0.1272,
+    0.7673
+  ],
+  "chin_tip": [
+    -0.0007,
+    -0.11,
+    0.6978
+  ],
+  "chin_low": [
+    -0.0017,
+    -0.0238,
+    0.675
+  ],
+  "malar_peak": [
+    0.0906,
+    -0.0402,
+    0.7782
+  ],
+  "ear_bbox": {
+    "min": [
+      -0.1078,
+      -0.0076,
+      0.7501
+    ],
+    "max": [
+      0.1078,
+      0.0376,
+      0.8216
+    ]
+  },
+  "slices": [
+    {
+      "z": 0.655,
+      "max_ax": 0.0608,
+      "front_max_ax": null,
+      "cheek_max_ax": 0.0533,
+      "min_y": -0.0199,
+      "max_y": 0.0958
+    },
+    {
+      "z": 0.663,
+      "max_ax": 0.061,
+      "front_max_ax": 0.0083,
+      "cheek_max_ax": 0.054,
+      "min_y": -0.0206,
+      "max_y": 0.0958
+    },
+    {
+      "z": 0.671,
+      "max_ax": 0.0611,
+      "front_max_ax": 0.016,
+      "cheek_max_ax": 0.0544,
+      "min_y": -0.0239,
+      "max_y": 0.0959
+    },
+    {
+      "z": 0.679,
+      "max_ax": 0.0613,
+      "front_max_ax": 0.0294,
+      "cheek_max_ax": 0.055,
+      "min_y": -0.0464,
+      "max_y": 0.0959
+    },
+    {
+      "z": 0.687,
+      "max_ax": 0.0617,
+      "front_max_ax": 0.049,
+      "cheek_max_ax": 0.0552,
+      "min_y": -0.1043,
+      "max_y": 0.096
+    },
+    {
+      "z": 0.695,
+      "max_ax": 0.0643,
+      "front_max_ax": 0.0623,
+      "cheek_max_ax": 0.0643,
+      "min_y": -0.11,
+      "max_y": 0.0962
+    },
+    {
+      "z": 0.703,
+      "max_ax": 0.0695,
+      "front_max_ax": 0.067,
+      "cheek_max_ax": 0.0695,
+      "min_y": -0.11,
+      "max_y": 0.0967
+    },
+    {
+      "z": 0.711,
+      "max_ax": 0.0732,
+      "front_max_ax": 0.0712,
+      "cheek_max_ax": 0.0732,
+      "min_y": -0.1053,
+      "max_y": 0.0988
+    },
+    {
+      "z": 0.719,
+      "max_ax": 0.0748,
+      "front_max_ax": 0.0743,
+      "cheek_max_ax": 0.0748,
+      "min_y": -0.1171,
+      "max_y": 0.1047
+    },
+    {
+      "z": 0.727,
+      "max_ax": 0.0783,
+      "front_max_ax": 0.0783,
+      "cheek_max_ax": 0.0783,
+      "min_y": -0.1178,
+      "max_y": 0.1111
+    },
+    {
+      "z": 0.735,
+      "max_ax": 0.0829,
+      "front_max_ax": 0.0829,
+      "cheek_max_ax": 0.0829,
+      "min_y": -0.1173,
+      "max_y": 0.118
+    },
+    {
+      "z": 0.743,
+      "max_ax": 0.0861,
+      "front_max_ax": 0.0861,
+      "cheek_max_ax": 0.0861,
+      "min_y": -0.1121,
+      "max_y": 0.125
+    },
+    {
+      "z": 0.751,
+      "max_ax": 0.0884,
+      "front_max_ax": 0.0884,
+      "cheek_max_ax": 0.0884,
+      "min_y": -0.1126,
+      "max_y": 0.1304
+    },
+    {
+      "z": 0.759,
+      "max_ax": 0.0902,
+      "front_max_ax": 0.0902,
+      "cheek_max_ax": 0.0902,
+      "min_y": -0.1257,
+      "max_y": 0.1342
+    },
+    {
+      "z": 0.767,
+      "max_ax": 0.0918,
+      "front_max_ax": 0.0918,
+      "cheek_max_ax": 0.0918,
+      "min_y": -0.1272,
+      "max_y": 0.1374
+    },
+    {
+      "z": 0.775,
+      "max_ax": 0.0929,
+      "front_max_ax": 0.0928,
+      "cheek_max_ax": 0.0929,
+      "min_y": -0.1258,
+      "max_y": 0.1395
+    },
+    {
+      "z": 0.783,
+      "max_ax": 0.094,
+      "front_max_ax": 0.0935,
+      "cheek_max_ax": 0.094,
+      "min_y": -0.1216,
+      "max_y": 0.1411
+    },
+    {
+      "z": 0.791,
+      "max_ax": 0.0946,
+      "front_max_ax": 0.0939,
+      "cheek_max_ax": 0.0946,
+      "min_y": -0.1177,
+      "max_y": 0.142
+    },
+    {
+      "z": 0.799,
+      "max_ax": 0.0953,
+      "front_max_ax": 0.0941,
+      "cheek_max_ax": 0.0953,
+      "min_y": -0.1137,
+      "max_y": 0.1422
+    },
+    {
+      "z": 0.807,
+      "max_ax": 0.0957,
+      "front_max_ax": 0.094,
+      "cheek_max_ax": 0.0956,
+      "min_y": -0.1118,
+      "max_y": 0.1424
+    },
+    {
+      "z": 0.815,
+      "max_ax": 0.096,
+      "front_max_ax": 0.0933,
+      "cheek_max_ax": 0.0959,
+      "min_y": -0.1142,
+      "max_y": 0.1419
+    },
+    {
+      "z": 0.823,
+      "max_ax": 0.0961,
+      "front_max_ax": 0.0932,
+      "cheek_max_ax": 0.096,
+      "min_y": -0.1147,
+      "max_y": 0.1403
+    },
+    {
+      "z": 0.831,
+      "max_ax": 0.096,
+      "front_max_ax": 0.0927,
+      "cheek_max_ax": 0.0959,
+      "min_y": -0.1142,
+      "max_y": 0.1387
+    },
+    {
+      "z": 0.839,
+      "max_ax": 0.0957,
+      "front_max_ax": 0.0919,
+      "cheek_max_ax": 0.0957,
+      "min_y": -0.114,
+      "max_y": 0.137
+    },
+    {
+      "z": 0.847,
+      "max_ax": 0.0951,
+      "front_max_ax": 0.0911,
+      "cheek_max_ax": 0.095,
+      "min_y": -0.1131,
+      "max_y": 0.1334
+    },
+    {
+      "z": 0.855,
+      "max_ax": 0.0942,
+      "front_max_ax": 0.0905,
+      "cheek_max_ax": 0.0942,
+      "min_y": -0.112,
+      "max_y": 0.1312
+    },
+    {
+      "z": 0.863,
+      "max_ax": 0.0931,
+      "front_max_ax": 0.0889,
+      "cheek_max_ax": 0.0929,
+      "min_y": -0.1103,
+      "max_y": 0.1283
+    }
+  ]
+}

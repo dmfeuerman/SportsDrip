@@ -1,0 +1,94 @@
+{
+  "head_mats": [
+    {
+      "name": "skin.041",
+      "nodes": [
+        "BSDF_PRINCIPLED:Principled BSDF",
+        "OUTPUT_MATERIAL:Material Output",
+        "MIX:Mix",
+        "ATTRIBUTE:Attribute",
+        "NORMAL_MAP:Normal Map",
+        "TEX_IMAGE:Image Texture"
+      ]
+    }
+  ],
+  "ears_mats": [
+    {
+      "name": "skin.041",
+      "nodes": [
+        "BSDF_PRINCIPLED:Principled BSDF",
+        "OUTPUT_MATERIAL:Material Output",
+        "MIX:Mix",
+        "ATTRIBUTE:Attribute",
+        "NORMAL_MAP:Normal Map",
+        "TEX_IMAGE:Image Texture"
+      ]
+    }
+  ],
+  "head_bbox": {
+    "x": [
+      -0.1082,
+      0.1069
+    ],
+    "y": [
+      -0.1541,
+      0.118
+    ],
+    "z": [
+      1.4754,
+      1.7758
+    ],
+    "verts": 42941
+  },
+  "ears_bbox": {
+    "x": [
+      -0.1162,
+      0.1162
+    ],
+    "y": [
+      -0.0098,
+      0.0272
+    ],
+    "z": [
+      1.5836,
+      1.6409
+    ],
+    "verts": 2916
+  },
+  "brows_bbox": {
+    "x": [
+      -0.0614,
+      0.0614
+    ],
+    "y": [
+      -0.1366,
+      -0.119
+    ],
+    "z": [
+      1.6546,
+      1.6669
+    ],
+    "verts": 924
+  },
+  "left_ear_bbox": {
+    "x": [
+      0.0949,
+      0.1162
+    ],
+    "y": [
+      -0.0098,
+      0.0272
+    ],
+    "z": [
+      1.5836,
+      1.6409
+    ]
+  },
+  "head_side_y_slices": {
+    "-0.04": 0.0968,
+    "-0.02": 0.0988,
+    "0.0": 0.106,
+    "0.02": 0.106,
+    "0.04": 0.0995
+  }
+}

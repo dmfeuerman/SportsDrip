@@ -1,0 +1,42 @@
+{
+  "Head_oval.002": {
+    "median_mm": 2.111,
+    "p95_mm": 10.855,
+    "max_mm": 17.239
+  },
+  "Head_Ears_Sculpted": {
+    "median_mm": 3.967,
+    "p95_mm": 8.66,
+    "max_mm": 9.616
+  },
+  "Brows_Sculpted": {
+    "median_mm": 0.814,
+    "p95_mm": 9.573,
+    "max_mm": 26.419
+  },
+  "Eyes.002": {
+    "median_mm": 0.308,
+    "p95_mm": 1.363,
+    "max_mm": 1.729
+  },
+  "Iris.002": {
+    "median_mm": 0.26,
+    "p95_mm": 0.837,
+    "max_mm": 1.012
+  },
+  "Pupils.002": {
+    "median_mm": 0.301,
+    "p95_mm": 0.612,
+    "max_mm": 0.782
+  },
+  "Lids_almond.002": {
+    "median_mm": 0.998,
+    "p95_mm": 1.736,
+    "max_mm": 2.41
+  },
+  "Lashes_almond.002": {
+    "median_mm": 0.162,
+    "p95_mm": 0.689,
+    "max_mm": 1.018
+  }
+}

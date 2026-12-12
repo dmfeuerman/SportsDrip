@@ -1,0 +1,25 @@
+{
+  "head_sym_err": {
+    "median_mm": 0.0,
+    "p95_mm": 0.008,
+    "max_mm": 0.203
+  },
+  "neck_sym_err": {
+    "median_mm": 0.058,
+    "p95_mm": 0.675,
+    "max_mm": 13.204
+  },
+  "ear_sym_err": {
+    "median_mm": 0.0,
+    "p95_mm": 0.0,
+    "max_mm": 0.0
+  },
+  "ear_z_range": [
+    0.7515,
+    0.8245
+  ],
+  "ear_x_max": 0.114,
+  "ear_scale": 1.0059,
+  "after_skin": "/Users/dylanfeuerman/Documents/School/new folder/sportdrip/_avatar_lookdev/snapshots/profile_ears_neck_after_skin.png",
+  "after_clay": "/Users/dylanfeuerman/Documents/School/new folder/sportdrip/_avatar_lookdev/snapshots/profile_ears_neck_after_clay.png"
+}

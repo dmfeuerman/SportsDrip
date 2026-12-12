@@ -1,0 +1,673 @@
+{
+  "objects": {
+    "Head_oval.002": {
+      "verts": 11649,
+      "x": [
+        -0.0949,
+        0.0949
+      ],
+      "y": [
+        -0.1195,
+        0.125
+      ],
+      "z": [
+        0.6607,
+        0.928
+      ],
+      "pos_center": [
+        0.0486,
+        0.0138,
+        0.7826
+      ],
+      "mats": [
+        "skin.041"
+      ],
+      "sks": [
+        "Basis",
+        "buildSlim",
+        "buildBroad",
+        "frameFem",
+        "lipsFull",
+        "mouthWide",
+        "mouthSmileLeft",
+        "mouthSmileRight",
+        "jawOpen"
+      ],
+      "parent_type": "OBJECT",
+      "parent_bone": null,
+      "vcols": []
+    },
+    "Head_Ears_Sculpted": {
+      "verts": 6484,
+      "x": [
+        -0.1119,
+        0.1119
+      ],
+      "y": [
+        0.0037,
+        0.0433
+      ],
+      "z": [
+        0.7614,
+        0.828
+      ],
+      "pos_center": [
+        0.0996,
+        0.022,
+        0.7944
+      ],
+      "mats": [
+        "skin.041"
+      ],
+      "sks": [],
+      "parent_type": "OBJECT",
+      "parent_bone": null,
+      "vcols": [
+        "Color"
+      ]
+    },
+    "Body_neck.002": {
+      "verts": 2238,
+      "x": [
+        -0.1413,
+        0.1376
+      ],
+      "y": [
+        -0.0895,
+        0.117
+      ],
+      "z": [
+        0.5063,
+        0.666
+      ],
+      "pos_center": [
+        0.055,
+        0.0211,
+        0.6214
+      ],
+      "mats": [
+        "skin.041"
+      ],
+      "sks": [
+        "Basis",
+        "buildSlim",
+        "buildBroad",
+        "frameFem"
+      ],
+      "parent_type": "OBJECT",
+      "parent_bone": null,
+      "vcols": [
+        "Color"
+      ]
+    },
+    "Body_shoulders.002": {
+      "verts": 1733,
+      "x": [
+        -0.2091,
+        0.2073
+      ],
+      "y": [
+        -0.0924,
+        0.1175
+      ],
+      "z": [
+        0.2971,
+        0.6152
+      ],
+      "pos_center": [
+        0.1277,
+        0.0083,
+        0.4825
+      ],
+      "mats": [
+        "skin.041"
+      ],
+      "sks": [
+        "Basis",
+        "buildSlim",
+        "buildBroad",
+        "frameFem"
+      ],
+      "parent_type": "OBJECT",
+      "parent_bone": null,
+      "vcols": [
+        "Color"
+      ]
+    },
+    "Eyes.002": {
+      "verts": 1664,
+      "x": [
+        -0.0581,
+        0.0581
+      ],
+      "y": [
+        -0.0997,
+        -0.0701
+      ],
+      "z": [
+        -0.8169,
+        -0.7748
+      ],
+      "pos_center": [
+        0.0371,
+        -0.0869,
+        -0.7958
+      ],
+      "mats": [
+        "eye_white.008"
+      ],
+      "sks": [
+        "Basis",
+        "frameFem"
+      ],
+      "parent_type": "BONE",
+      "parent_bone": "Head",
+      "vcols": [
+        "Color"
+      ]
+    },
+    "Iris.002": {
+      "verts": 1096,
+      "x": [
+        -0.0496,
+        0.0496
+      ],
+      "y": [
+        -0.1,
+        -0.095
+      ],
+      "z": [
+        -0.8084,
+        -0.7833
+      ],
+      "pos_center": [
+        0.0371,
+        -0.098,
+        -0.7958
+      ],
+      "mats": [
+        "iris.008"
+      ],
+      "sks": [
+        "Basis",
+        "frameFem"
+      ],
+      "parent_type": "BONE",
+      "parent_bone": "Head",
+      "vcols": [
+        "Color",
+        "IrisRadial"
+      ]
+    },
+    "Pupils.002": {
+      "verts": 344,
+      "x": [
+        -0.0428,
+        0.0427
+      ],
+      "y": [
+        -0.1002,
+        -0.0994
+      ],
+      "z": [
+        -0.8015,
+        -0.7902
+      ],
+      "pos_center": [
+        0.0371,
+        -0.0998,
+        -0.7958
+      ],
+      "mats": [
+        "pupil.008"
+      ],
+      "sks": [
+        "Basis",
+        "frameFem"
+      ],
+      "parent_type": "BONE",
+      "parent_bone": "Head",
+      "vcols": []
+    },
+    "Lids_almond.002": {
+      "verts": 924,
+      "x": [
+        -0.0511,
+        0.0511
+      ],
+      "y": [
+        -0.1072,
+        -0.0978
+      ],
+      "z": [
+        -0.8103,
+        -0.7789
+      ],
+      "pos_center": [
+        0.0377,
+        -0.1042,
+        -0.7953
+      ],
+      "mats": [
+        "skin.041",
+        "caruncle"
+      ],
+      "sks": [
+        "Basis",
+        "eyeBlinkLeft",
+        "eyeBlinkRight",
+        "frameFem"
+      ],
+      "parent_type": "BONE",
+      "parent_bone": "Head",
+      "vcols": []
+    },
+    "Lids_round.002": {
+      "verts": 924,
+      "x": [
+        -0.0512,
+        0.0512
+      ],
+      "y": [
+        -0.1064,
+        -0.0978
+      ],
+      "z": [
+        -0.8103,
+        -0.7789
+      ],
+      "pos_center": [
+        0.0377,
+        -0.1039,
+        -0.7952
+      ],
+      "mats": [
+        "skin.041",
+        "caruncle"
+      ],
+      "sks": [
+        "Basis",
+        "eyeBlinkLeft",
+        "eyeBlinkRight",
+        "frameFem"
+      ],
+      "parent_type": "BONE",
+      "parent_bone": "Head",
+      "vcols": []
+    },
+    "Lids_sleepy.002": {
+      "verts": 924,
+      "x": [
+        -0.0512,
+        0.0512
+      ],
+      "y": [
+        -0.108,
+        -0.0978
+      ],
+      "z": [
+        -0.8103,
+        -0.7789
+      ],
+      "pos_center": [
+        0.0377,
+        -0.1044,
+        -0.7956
+      ],
+      "mats": [
+        "skin.041",
+        "caruncle"
+      ],
+      "sks": [
+        "Basis",
+        "eyeBlinkLeft",
+        "eyeBlinkRight",
+        "frameFem"
+      ],
+      "parent_type": "BONE",
+      "parent_bone": "Head",
+      "vcols": []
+    },
+    "Lashes_almond.002": {
+      "verts": 174,
+      "x": [
+        -0.0511,
+        0.0511
+      ],
+      "y": [
+        -0.109,
+        -0.1036
+      ],
+      "z": [
+        -0.7966,
+        -0.7865
+      ],
+      "pos_center": [
+        0.0381,
+        -0.107,
+        -0.7903
+      ],
+      "mats": [
+        "lash.008"
+      ],
+      "sks": [
+        "Basis",
+        "eyeBlinkLeft",
+        "eyeBlinkRight",
+        "frameFem"
+      ],
+      "parent_type": "BONE",
+      "parent_bone": "Head",
+      "vcols": []
+    },
+    "Lashes_round.002": {
+      "verts": 174,
+      "x": [
+        -0.0511,
+        0.0511
+      ],
+      "y": [
+        -0.1079,
+        -0.1036
+      ],
+      "z": [
+        -0.7961,
+        -0.7844
+      ],
+      "pos_center": [
+        0.0381,
+        -0.1065,
+        -0.7888
+      ],
+      "mats": [
+        "lash.008"
+      ],
+      "sks": [
+        "Basis",
+        "eyeBlinkLeft",
+        "eyeBlinkRight",
+        "frameFem"
+      ],
+      "parent_type": "BONE",
+      "parent_bone": "Head",
+      "vcols": []
+    },
+    "Lashes_sleepy.002": {
+      "verts": 174,
+      "x": [
+        -0.0511,
+        0.0511
+      ],
+      "y": [
+        -0.1098,
+        -0.1036
+      ],
+      "z": [
+        -0.7962,
+        -0.7892
+      ],
+      "pos_center": [
+        0.0381,
+        -0.1075,
+        -0.792
+      ],
+      "mats": [
+        "lash.008"
+      ],
+      "sks": [
+        "Basis",
+        "eyeBlinkLeft",
+        "eyeBlinkRight",
+        "frameFem"
+      ],
+      "parent_type": "BONE",
+      "parent_bone": "Head",
+      "vcols": []
+    },
+    "Brows_soft.002": {
+      "verts": 304,
+      "x": [
+        -0.0635,
+        0.0635
+      ],
+      "y": [
+        -0.1222,
+        -0.092
+      ],
+      "z": [
+        -0.7847,
+        -0.7718
+      ],
+      "pos_center": [
+        0.0377,
+        -0.1097,
+        -0.7791
+      ],
+      "mats": [
+        "brow_sculpted"
+      ],
+      "sks": [],
+      "parent_type": "BONE",
+      "parent_bone": "Head",
+      "vcols": []
+    },
+    "Brows_arched.002": {
+      "verts": 304,
+      "x": [
+        -0.0635,
+        0.0635
+      ],
+      "y": [
+        -0.1226,
+        -0.0921
+      ],
+      "z": [
+        -0.7846,
+        -0.7693
+      ],
+      "pos_center": [
+        0.0377,
+        -0.111,
+        -0.777
+      ],
+      "mats": [
+        "brow_sculpted"
+      ],
+      "sks": [],
+      "parent_type": "BONE",
+      "parent_bone": "Head",
+      "vcols": []
+    },
+    "Brows_bold.002": {
+      "verts": 304,
+      "x": [
+        -0.0636,
+        0.0636
+      ],
+      "y": [
+        -0.1226,
+        -0.0917
+      ],
+      "z": [
+        -0.7853,
+        -0.7703
+      ],
+      "pos_center": [
+        0.0377,
+        -0.1098,
+        -0.7789
+      ],
+      "mats": [
+        "brow_sculpted"
+      ],
+      "sks": [],
+      "parent_type": "BONE",
+      "parent_bone": "Head",
+      "vcols": []
+    }
+  },
+  "materials": {
+    "skin.041": {
+      "nodes": [
+        "BSDF_PRINCIPLED",
+        "OUTPUT_MATERIAL",
+        "MIX",
+        "ATTRIBUTE",
+        "NORMAL_MAP",
+        "TEX_IMAGE"
+      ],
+      "base_color": [
+        0.85,
+        0.59,
+        0.44,
+        1.0
+      ],
+      "bc_linked": false,
+      "roughness": 0.46
+    },
+    "brow_sculpted": {
+      "nodes": [
+        "BSDF_PRINCIPLED",
+        "OUTPUT_MATERIAL"
+      ],
+      "base_color": [
+        0.085,
+        0.052,
+        0.032,
+        1.0
+      ],
+      "bc_linked": false,
+      "roughness": 0.62
+    },
+    "iris.008": {
+      "nodes": [
+        "OUTPUT_MATERIAL",
+        "BSDF_PRINCIPLED",
+        "ATTRIBUTE"
+      ],
+      "base_color": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "bc_linked": true,
+      "roughness": 0.06
+    },
+    "eye_white.008": {
+      "nodes": [
+        "BSDF_PRINCIPLED",
+        "OUTPUT_MATERIAL",
+        "MIX",
+        "ATTRIBUTE"
+      ],
+      "base_color": [
+        0.86,
+        0.85,
+        0.84,
+        1.0
+      ],
+      "bc_linked": true,
+      "roughness": 0.05
+    },
+    "lash.008": {
+      "nodes": [
+        "BSDF_PRINCIPLED",
+        "OUTPUT_MATERIAL"
+      ],
+      "base_color": [
+        0.0103,
+        0.0052,
+        0.0033,
+        1.0
+      ],
+      "bc_linked": false,
+      "roughness": 0.62
+    },
+    "pupil.008": {
+      "nodes": [
+        "BSDF_PRINCIPLED",
+        "OUTPUT_MATERIAL"
+      ],
+      "base_color": [
+        0.0021,
+        0.0021,
+        0.0027,
+        1.0
+      ],
+      "bc_linked": false,
+      "roughness": 0.05
+    },
+    "caruncle": {
+      "nodes": [
+        "BSDF_PRINCIPLED",
+        "OUTPUT_MATERIAL"
+      ],
+      "base_color": [
+        0.86,
+        0.52,
+        0.52,
+        1.0
+      ],
+      "bc_linked": false,
+      "roughness": 0.5
+    }
+  },
+  "collections": {
+    "AFTER": {
+      "hide_viewport": true,
+      "hide_render": true,
+      "count": 48
+    },
+    "BEFORE": {
+      "hide_viewport": true,
+      "hide_render": true,
+      "count": 48
+    },
+    "Collection": {
+      "hide_viewport": true,
+      "hide_render": true,
+      "count": 0
+    },
+    "Dog": {
+      "hide_viewport": true,
+      "hide_render": true,
+      "count": 0
+    },
+    "glTF_not_exported": {
+      "hide_viewport": true,
+      "hide_render": true,
+      "count": 1
+    },
+    "ITERATION": {
+      "hide_viewport": true,
+      "hide_render": true,
+      "count": 50
+    },
+    "LOOKDEV": {
+      "hide_viewport": true,
+      "hide_render": true,
+      "count": 6
+    },
+    "Lookdev": {
+      "hide_viewport": true,
+      "hide_render": true,
+      "count": 0
+    },
+    "PIXAR_HERO": {
+      "hide_viewport": false,
+      "hide_render": false,
+      "count": 6
+    },
+    "PIXAR_STUDIO": {
+      "hide_viewport": false,
+      "hide_render": false,
+      "count": 5
+    },
+    "Scene": {
+      "hide_viewport": true,
+      "hide_render": true,
+      "count": 0
+    }
+  }
+}

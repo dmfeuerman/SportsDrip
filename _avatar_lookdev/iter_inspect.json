@@ -1,0 +1,1210 @@
+{
+  "objects": [
+    {
+      "name": "Body_hands.002",
+      "verts": 951,
+      "tris": 1232,
+      "mats": [
+        {
+          "name": "skin.011",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.58,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [
+        "Hips",
+        "Spine",
+        "Spine1",
+        "Spine2",
+        "Neck"
+      ],
+      "z": [
+        0.708,
+        0.979
+      ],
+      "x": [
+        -0.295,
+        0.297
+      ],
+      "y": [
+        -0.133,
+        0.019
+      ]
+    },
+    {
+      "name": "Body_neck.002",
+      "verts": 533,
+      "tris": 644,
+      "mats": [
+        {
+          "name": "skin.011",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.58,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [
+        "Hips",
+        "Spine",
+        "Spine1",
+        "Spine2",
+        "Neck"
+      ],
+      "z": [
+        1.343,
+        1.501
+      ],
+      "x": [
+        -0.142,
+        0.143
+      ],
+      "y": [
+        -0.11,
+        0.097
+      ]
+    },
+    {
+      "name": "Brows_soft.002",
+      "verts": 74,
+      "tris": 140,
+      "mats": [
+        {
+          "name": "brow.002",
+          "color": [
+            0.091,
+            0.037,
+            0.015
+          ],
+          "roughness": 0.74,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [],
+      "z": [
+        1.654,
+        1.669
+      ],
+      "x": [
+        -0.052,
+        0.074
+      ],
+      "y": [
+        -0.138,
+        -0.109
+      ]
+    },
+    {
+      "name": "Eyes.002",
+      "verts": 336,
+      "tris": 576,
+      "mats": [
+        {
+          "name": "eye_white.002",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.06,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [],
+      "z": [
+        1.614,
+        1.654
+      ],
+      "x": [
+        -0.049,
+        0.068
+      ],
+      "y": [
+        -0.121,
+        -0.083
+      ]
+    },
+    {
+      "name": "Head_oval.002",
+      "verts": 2400,
+      "tris": 3486,
+      "mats": [
+        {
+          "name": "skin.012",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.58,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [
+        "Hips",
+        "Spine",
+        "Spine1",
+        "Spine2",
+        "Neck"
+      ],
+      "z": [
+        1.475,
+        1.774
+      ],
+      "x": [
+        -0.111,
+        0.109
+      ],
+      "y": [
+        -0.15,
+        0.119
+      ]
+    },
+    {
+      "name": "Iris.002",
+      "verts": 240,
+      "tris": 384,
+      "mats": [
+        {
+          "name": "iris.002",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.06,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [],
+      "z": [
+        1.619,
+        1.648
+      ],
+      "x": [
+        -0.041,
+        0.062
+      ],
+      "y": [
+        -0.121,
+        -0.105
+      ]
+    },
+    {
+      "name": "Lashes_almond.002",
+      "verts": 200,
+      "tris": 384,
+      "mats": [
+        {
+          "name": "lash.002",
+          "color": [
+            0.01,
+            0.005,
+            0.003
+          ],
+          "roughness": 0.62,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [],
+      "z": [
+        1.635,
+        1.647
+      ],
+      "x": [
+        -0.051,
+        0.07
+      ],
+      "y": [
+        -0.122,
+        -0.093
+      ]
+    },
+    {
+      "name": "Lids_almond.002",
+      "verts": 258,
+      "tris": 500,
+      "mats": [
+        {
+          "name": "skin.010",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.58,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [],
+      "z": [
+        1.612,
+        1.656
+      ],
+      "x": [
+        -0.05,
+        0.069
+      ],
+      "y": [
+        -0.121,
+        -0.085
+      ]
+    },
+    {
+      "name": "Pupils.002",
+      "verts": 96,
+      "tris": 128,
+      "mats": [
+        {
+          "name": "pupil.002",
+          "color": [
+            0.002,
+            0.002,
+            0.003
+          ],
+          "roughness": 0.05,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [],
+      "z": [
+        1.627,
+        1.64
+      ],
+      "x": [
+        -0.034,
+        0.055
+      ],
+      "y": [
+        -0.12,
+        -0.111
+      ]
+    },
+    {
+      "name": "Icosphere.002",
+      "verts": 42,
+      "tris": 80,
+      "mats": [],
+      "vgs": [],
+      "z": [
+        -1.0,
+        1.0
+      ],
+      "x": [
+        -0.951,
+        0.951
+      ],
+      "y": [
+        -1.0,
+        1.0
+      ]
+    },
+    {
+      "name": "outerwear_varsity_0_primary",
+      "verts": 783,
+      "tris": 932,
+      "mats": [
+        {
+          "name": "primary",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.92,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [
+        "Hips",
+        "Spine",
+        "Spine1",
+        "Spine2",
+        "Neck"
+      ],
+      "z": [
+        1.125,
+        1.675
+      ],
+      "x": [
+        -0.297,
+        0.295
+      ],
+      "y": [
+        -0.157,
+        0.113
+      ]
+    },
+    {
+      "name": "outerwear_varsity_1_secondary",
+      "verts": 702,
+      "tris": 915,
+      "mats": [
+        {
+          "name": "secondary",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.52,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [
+        "Hips",
+        "Spine",
+        "Spine1",
+        "Spine2",
+        "Neck"
+      ],
+      "z": [
+        1.097,
+        1.667
+      ],
+      "x": [
+        -0.34,
+        0.34
+      ],
+      "y": [
+        -0.094,
+        0.098
+      ]
+    },
+    {
+      "name": "outerwear_varsity_2_primary_dark",
+      "verts": 287,
+      "tris": 322,
+      "mats": [
+        {
+          "name": "primary_dark",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.92,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [
+        "Hips",
+        "Spine",
+        "Spine1",
+        "Spine2",
+        "Neck"
+      ],
+      "z": [
+        1.103,
+        1.15
+      ],
+      "x": [
+        -0.186,
+        0.186
+      ],
+      "y": [
+        -0.156,
+        0.116
+      ]
+    },
+    {
+      "name": "outerwear_varsity_3_primary_dark",
+      "verts": 183,
+      "tris": 176,
+      "mats": [
+        {
+          "name": "primary_dark",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.92,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [
+        "Hips",
+        "Spine",
+        "Spine1",
+        "Spine2",
+        "Neck"
+      ],
+      "z": [
+        1.085,
+        1.148
+      ],
+      "x": [
+        -0.339,
+        0.339
+      ],
+      "y": [
+        -0.066,
+        0.043
+      ]
+    },
+    {
+      "name": "outerwear_varsity_4_primary_dark",
+      "verts": 219,
+      "tris": 194,
+      "mats": [
+        {
+          "name": "primary_dark",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.92,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [
+        "Hips",
+        "Spine",
+        "Spine1",
+        "Spine2",
+        "Neck"
+      ],
+      "z": [
+        1.598,
+        1.675
+      ],
+      "x": [
+        -0.1,
+        0.1
+      ],
+      "y": [
+        -0.118,
+        0.094
+      ]
+    },
+    {
+      "name": "outerwear_varsity_5_metal",
+      "verts": 360,
+      "tris": 600,
+      "mats": [
+        {
+          "name": "metal",
+          "color": [
+            0.687,
+            0.687,
+            0.716
+          ],
+          "roughness": 0.18,
+          "metallic": 1.0
+        }
+      ],
+      "vgs": [
+        "Hips",
+        "Spine",
+        "Spine1",
+        "Spine2",
+        "Neck"
+      ],
+      "z": [
+        1.192,
+        1.57
+      ],
+      "x": [
+        -0.006,
+        0.008
+      ],
+      "y": [
+        -0.159,
+        -0.141
+      ]
+    },
+    {
+      "name": "outerwear_varsity_6_secondary",
+      "verts": 66,
+      "tris": 60,
+      "mats": [
+        {
+          "name": "secondary.001",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.92,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [
+        "Hips",
+        "Spine",
+        "Spine1",
+        "Spine2",
+        "Neck"
+      ],
+      "z": [
+        1.431,
+        1.499
+      ],
+      "x": [
+        0.046,
+        0.105
+      ],
+      "y": [
+        -0.154,
+        -0.095
+      ]
+    },
+    {
+      "name": "bottom_pants_0_primary",
+      "verts": 1410,
+      "tris": 2007,
+      "mats": [
+        {
+          "name": "primary.001",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.82,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [
+        "Hips",
+        "Spine",
+        "Spine1",
+        "Spine2",
+        "Neck"
+      ],
+      "z": [
+        0.885,
+        1.752
+      ],
+      "x": [
+        -0.178,
+        0.177
+      ],
+      "y": [
+        -0.14,
+        0.099
+      ]
+    },
+    {
+      "name": "bottom_pants_1_secondary_dark",
+      "verts": 559,
+      "tris": 576,
+      "mats": [
+        {
+          "name": "secondary_dark",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.82,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [
+        "Hips",
+        "Spine",
+        "Spine1",
+        "Spine2",
+        "Neck"
+      ],
+      "z": [
+        1.742,
+        1.772
+      ],
+      "x": [
+        -0.166,
+        0.164
+      ],
+      "y": [
+        -0.142,
+        0.095
+      ]
+    },
+    {
+      "name": "bottom_pants_2_metal",
+      "verts": 72,
+      "tris": 60,
+      "mats": [
+        {
+          "name": "metal.001",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.18,
+          "metallic": 1.0
+        }
+      ],
+      "vgs": [
+        "Hips",
+        "Spine",
+        "Spine1",
+        "Spine2",
+        "Neck"
+      ],
+      "z": [
+        1.74,
+        1.774
+      ],
+      "x": [
+        -0.022,
+        0.022
+      ],
+      "y": [
+        -0.144,
+        -0.12
+      ]
+    },
+    {
+      "name": "bottom_pants_3_secondary",
+      "verts": 176,
+      "tris": 157,
+      "mats": [
+        {
+          "name": "secondary.002",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.82,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [
+        "Hips",
+        "Spine",
+        "Spine1",
+        "Spine2",
+        "Neck"
+      ],
+      "z": [
+        1.367,
+        1.5
+      ],
+      "x": [
+        -0.182,
+        0.181
+      ],
+      "y": [
+        -0.072,
+        -0.009
+      ]
+    },
+    {
+      "name": "Icosphere.003",
+      "verts": 42,
+      "tris": 80,
+      "mats": [],
+      "vgs": [],
+      "z": [
+        -1.0,
+        1.0
+      ],
+      "x": [
+        -0.951,
+        0.951
+      ],
+      "y": [
+        -1.0,
+        1.0
+      ]
+    },
+    {
+      "name": "Icosphere.004",
+      "verts": 42,
+      "tris": 80,
+      "mats": [],
+      "vgs": [],
+      "z": [
+        -1.0,
+        1.0
+      ],
+      "x": [
+        -0.951,
+        0.951
+      ],
+      "y": [
+        -1.0,
+        1.0
+      ]
+    },
+    {
+      "name": "shoes_sneaker_0_primary",
+      "verts": 718,
+      "tris": 890,
+      "mats": [
+        {
+          "name": "primary.002",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.52,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [
+        "Hips",
+        "Spine",
+        "Spine1",
+        "Spine2",
+        "Neck"
+      ],
+      "z": [
+        4.951,
+        5.035
+      ],
+      "x": [
+        -0.171,
+        0.171
+      ],
+      "y": [
+        0.14,
+        0.374
+      ]
+    },
+    {
+      "name": "shoes_sneaker_1_sole",
+      "verts": 842,
+      "tris": 909,
+      "mats": [
+        {
+          "name": "sole",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.65,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [
+        "Hips",
+        "Spine",
+        "Spine1",
+        "Spine2",
+        "Neck"
+      ],
+      "z": [
+        4.931,
+        4.961
+      ],
+      "x": [
+        -0.177,
+        0.176
+      ],
+      "y": [
+        0.135,
+        0.379
+      ]
+    },
+    {
+      "name": "shoes_sneaker_2_secondary",
+      "verts": 534,
+      "tris": 430,
+      "mats": [
+        {
+          "name": "secondary.003",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.52,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [
+        "Hips",
+        "Spine",
+        "Spine1",
+        "Spine2",
+        "Neck"
+      ],
+      "z": [
+        4.953,
+        5.04
+      ],
+      "x": [
+        -0.169,
+        0.169
+      ],
+      "y": [
+        0.243,
+        0.373
+      ]
+    },
+    {
+      "name": "shoes_sneaker_3_laces",
+      "verts": 226,
+      "tris": 170,
+      "mats": [
+        {
+          "name": "laces",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.76,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [
+        "Hips",
+        "Spine",
+        "Spine1",
+        "Spine2",
+        "Neck"
+      ],
+      "z": [
+        4.986,
+        5.011
+      ],
+      "x": [
+        -0.133,
+        0.133
+      ],
+      "y": [
+        0.199,
+        0.268
+      ]
+    },
+    {
+      "name": "Hair",
+      "verts": 2733,
+      "tris": 3599,
+      "mats": [
+        {
+          "name": "hair",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.44,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [
+        "Head"
+      ],
+      "z": [
+        2.388,
+        2.638
+      ],
+      "x": [
+        -0.108,
+        0.103
+      ],
+      "y": [
+        -0.159,
+        0.069
+      ]
+    },
+    {
+      "name": "Hair_banded",
+      "verts": 2141,
+      "tris": 2599,
+      "mats": [
+        {
+          "name": "hair",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.44,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [
+        "Head"
+      ],
+      "z": [
+        2.388,
+        2.633
+      ],
+      "x": [
+        -0.108,
+        0.103
+      ],
+      "y": [
+        -0.159,
+        0.069
+      ]
+    },
+    {
+      "name": "Hair_capped",
+      "verts": 2031,
+      "tris": 2599,
+      "mats": [
+        {
+          "name": "hair",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.44,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [
+        "Head"
+      ],
+      "z": [
+        2.388,
+        2.62
+      ],
+      "x": [
+        -0.108,
+        0.103
+      ],
+      "y": [
+        -0.159,
+        0.07
+      ]
+    },
+    {
+      "name": "Hair_covered",
+      "verts": 2034,
+      "tris": 2599,
+      "mats": [
+        {
+          "name": "hair",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.44,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [
+        "Head"
+      ],
+      "z": [
+        2.388,
+        2.618
+      ],
+      "x": [
+        -0.108,
+        0.103
+      ],
+      "y": [
+        -0.159,
+        0.069
+      ]
+    },
+    {
+      "name": "Hair_helmet",
+      "verts": 2014,
+      "tris": 2599,
+      "mats": [
+        {
+          "name": "hair",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.44,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [
+        "Head"
+      ],
+      "z": [
+        2.388,
+        2.621
+      ],
+      "x": [
+        -0.108,
+        0.103
+      ],
+      "y": [
+        -0.159,
+        0.07
+      ]
+    },
+    {
+      "name": "Beard_heart",
+      "verts": 2272,
+      "tris": 2014,
+      "mats": [
+        {
+          "name": "beard",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.62,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [
+        "Head"
+      ],
+      "z": [
+        2.328,
+        2.467
+      ],
+      "x": [
+        -0.102,
+        0.098
+      ],
+      "y": [
+        -0.177,
+        -0.02
+      ]
+    },
+    {
+      "name": "Beard_oval",
+      "verts": 2261,
+      "tris": 2019,
+      "mats": [
+        {
+          "name": "beard",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.62,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [
+        "Head"
+      ],
+      "z": [
+        2.328,
+        2.467
+      ],
+      "x": [
+        -0.102,
+        0.098
+      ],
+      "y": [
+        -0.177,
+        -0.02
+      ]
+    },
+    {
+      "name": "Beard_round",
+      "verts": 2331,
+      "tris": 2005,
+      "mats": [
+        {
+          "name": "beard",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.62,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [
+        "Head"
+      ],
+      "z": [
+        2.328,
+        2.467
+      ],
+      "x": [
+        -0.102,
+        0.098
+      ],
+      "y": [
+        -0.177,
+        -0.02
+      ]
+    },
+    {
+      "name": "Beard_square",
+      "verts": 2362,
+      "tris": 1984,
+      "mats": [
+        {
+          "name": "beard",
+          "color": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "roughness": 0.62,
+          "metallic": 0.0
+        }
+      ],
+      "vgs": [
+        "Head"
+      ],
+      "z": [
+        2.328,
+        2.467
+      ],
+      "x": [
+        -0.102,
+        0.098
+      ],
+      "y": [
+        -0.177,
+        -0.02
+      ]
+    }
+  ],
+  "bones": [
+    "Hips",
+    "Spine",
+    "Spine1",
+    "Spine2",
+    "Neck",
+    "Head",
+    "LeftShoulder",
+    "LeftArm",
+    "LeftForeArm",
+    "LeftHand",
+    "LeftHandThumb1",
+    "LeftHandIndex1",
+    "LeftHandRing1",
+    "LeftForeArmRoll",
+    "RightShoulder",
+    "RightArm",
+    "RightForeArm",
+    "RightHand",
+    "RightHandThumb1",
+    "RightHandIndex1",
+    "RightHandRing1",
+    "RightForeArmRoll",
+    "LeftUpLeg",
+    "LeftLeg",
+    "LeftFoot",
+    "LeftToeBase",
+    "RightUpLeg",
+    "RightLeg",
+    "RightFoot",
+    "RightToeBase"
+  ],
+  "armature": "Avatar.002"
+}

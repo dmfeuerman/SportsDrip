@@ -1,0 +1,6 @@
+{
+  "verts": 58147,
+  "bad_nx_gt_0.88": 49,
+  "flipped_ny_gt_0.2": 158,
+  "nonman_edges_bridge_tip": 205
+}

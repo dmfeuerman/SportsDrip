@@ -284,11 +284,12 @@ const HYPE_CLAP: MoveSpec = {
     // 0 = hands meeting (on the beat), 1 = apart (on the "and"). Quick close, softer open.
     const ph = ((b % 1) + 1) % 1;
     const apart = ph < 0.5 ? smooth(ph, 0.04, 0.45) : 1 - smooth(ph, 0.55, 0.98);
-    for (const { s } of SIDE) {
+    for (const { s, g } of SIDE) {
+      k.rot(p, `${s}Shoulder`, -0.04 * high * on, 0, g * 0.32 * high * on);
       const lowMeet = V(-0.11, -0.21, 0.4);
       const lowOpen = V(0.06, -0.17, 0.33);
-      const hiMeet = V(-0.12, 0.42, 0.2);
-      const hiOpen = V(0.0, 0.4, 0.17);
+      const hiMeet = V(-0.12, 0.36, 0.2);
+      const hiOpen = V(0.0, 0.34, 0.17);
       const meet = swing(lowMeet, hiMeet, high);
       const open = swing(lowOpen, hiOpen, high);
       const pole = V(0.9, -0.6, -0.2).lerp(V(1, -0.3, -0.3), high);
@@ -358,8 +359,9 @@ const RAISE_THE_ROOF: MoveSpec = {
     k.spineChain(p, () => [-0.05 * push * on, 0.05 * side * on, 0.1 * side * on]);
     k.rot(p, "Head", (-0.12 * push + 0.06 * dip(b - 0.2)) * on, 0, -0.05 * side * on);
     for (const { s, g } of SIDE) {
+      k.rot(p, `${s}Shoulder`, -0.04 * push * on, 0, g * (0.14 + 0.22 * push) * on);
       const low = V(0.13, 0.08, 0.14);
-      const high = V(0.12, 0.43, 0.1);
+      const high = V(0.12, 0.37, 0.12);
       k.hand(p, s, swing(low, high, push), V(1, -0.4, -0.2), on, V(0, 0, 1));
       // Wrists flex back on the push, heels of the hands leading.
       k.rot(p, `${s}Hand`, 0, 0, g * 0.6 * push * on);
@@ -479,8 +481,9 @@ const DISCO_POINT: MoveSpec = {
     // Head follows the finger up, glances down with it.
     k.rot(p, "Head", (-0.2 * upK + 0.12 * (1 - upK)) * on, -0.2 * on, 0);
     k.rot(p, "Neck", (-0.1 * upK + 0.05 * (1 - upK)) * on, -0.08 * on, 0);
-    // Pointing arm (right): high up and out / low across to the left hip.
-    k.hand(p, "Right", swing(V(0.2, 0.45, 0.18), V(-0.27, -0.42, 0.25), 1 - upK), V(0.4, -1, -0.5).lerp(V(1, 0.1, -0.4), 1 - upK), on);
+    // Pointing arm (right): natural shoulder lift when pointing high so deltoid never stretches.
+    k.rot(p, "RightShoulder", -0.04 * upK * on, 0, -0.32 * upK * on);
+    k.hand(p, "Right", swing(V(0.19, 0.38, 0.18), V(-0.27, -0.42, 0.25), 1 - upK), V(0.4, -1, -0.5).lerp(V(1, 0.1, -0.4), 1 - upK), on);
     k.fingers(p, "Right", "point", on);
     // Left fist on the hip, elbow out.
     k.hand(p, "Left", V(0.0, -0.37, -0.02), V(1, 0, -0.4), on);
@@ -632,7 +635,8 @@ const CHAMPION_SPIN: MoveSpec = {
       let off = swing(swing(relaxed, back, wind), chest, tucked);
       let pole = V(0.4, -1, -0.6);
       if (s === "Right") {
-        off = swing(off, V(0.12, 0.5, 0.12), pose);
+        k.rot(p, "RightShoulder", -0.04 * pose * on, 0, -0.34 * pose * on);
+        off = swing(off, V(0.13, 0.4, 0.14), pose);
         pole = pole.lerp(V(1, -0.3, -0.4), pose);
         k.fingers(p, s, pose > 0.3 ? "point" : "fist", on);
       } else {

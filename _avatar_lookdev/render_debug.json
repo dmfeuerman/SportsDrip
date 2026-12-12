@@ -1,0 +1,18 @@
+{
+  "head_eval_z": [
+    0.6607,
+    0.928
+  ],
+  "head_eval_y": [
+    -0.1195,
+    0.125
+  ],
+  "head_hide_render": true,
+  "head_hide_viewport": true,
+  "head_visible_get": false,
+  "after_col_hide_render": false,
+  "scene_use_nodes": true,
+  "view_transform": "ACES 1.3",
+  "exposure": 0.0,
+  "engine": "BLENDER_EEVEE"
+}

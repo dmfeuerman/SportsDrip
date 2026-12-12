@@ -11,7 +11,7 @@
  */
 import * as THREE from "three";
 
-export type ReactionKind = "win" | "loss";
+export type ReactionKind = "win" | "loss" | "cheer";
 
 export type Rest = Map<string, THREE.Vector3>; // bone → local rest position
 export type Parents = Map<string, string | null>;
@@ -253,48 +253,113 @@ export function buildReactionClips(rest: Rest, parents: Parents): Record<Reactio
   const sk = new Skeleton(rest, parents);
   const hips0 = rest.get("Hips")!.clone();
 
+  const curlFingers = (pose: Pose, s: "Left" | "Right", g: number, style: "fist" | "open" | "relaxed", w: number) => {
+    if (w <= 0 || !sk.has(`${s}HandIndex1`)) return;
+    const [idx, rng, thm] =
+      style === "fist" ? [0.85, 0.95, 0.45]
+      : style === "open" ? [-0.24, -0.28, -0.18]
+      : [0.1, 0.16, 0.08];
+    pose.local.set(`${s}HandIndex1`, qe(0, 0, -g * idx * w));
+    pose.local.set(`${s}HandRing1`, qe(0, 0, -g * rng * w));
+    pose.local.set(`${s}HandThumb1`, qe(-0.18 * thm * w, 0, -g * thm * 0.75 * w));
+  };
+
+  /* ── cheer: natural athletic celebration — light bounce, raised bent arms,
+   *    natural shoulder elevation, enthusiastic double fist pump (no stretch) */
+  const CHEER = 2.4;
+  const ankleL = sk.restWorld.get("LeftFoot")?.clone();
+  const ankleR = sk.restWorld.get("RightFoot")?.clone();
+  const cheer = sample(sk, "react_cheer", CHEER, 30, (t) => {
+    const pose: Pose = { local: new Map(), hips: hips0.clone(), hands: {}, feet: {} };
+    const on = env(t, 0.04, 0.24, 2.02, 2.36);
+    const b1 = env(t, 0.04, 0.18, 0.22, 0.36);
+    const hop = Math.max(0, Math.sin(Math.PI * THREE.MathUtils.clamp((t - 0.26) / 0.34, 0, 1)));
+    const land = env(t, 0.56, 0.68, 0.72, 0.88);
+    const groove = Math.max(0, Math.sin(Math.PI * 2 * THREE.MathUtils.clamp((t - 0.85) / 1.15, 0, 1) * 2)) * env(t, 0.82, 0.96, 1.9, 2.12);
+    pose.hips.y += 0.055 * hop - 0.032 * b1 - 0.026 * land - 0.016 * groove;
+    if (ankleL && ankleR && sk.has("LeftUpLeg") && sk.has("RightUpLeg")) {
+      for (const { s, g } of SIDES) {
+        const baseA = s === "Left" ? ankleL : ankleR;
+        const target = baseA.clone().add(V(0.028 * g * on, 0.045 * hop, 0));
+        pose.feet![s] = { target, pole: V(0.16 * g, 0, 1), rot: qe(0.18 * hop, 0.1 * g * on, 0) };
+      }
+    }
+    const pumpWave = Math.sin(Math.PI * 2 * THREE.MathUtils.clamp((t - 0.75) / 1.2, 0, 1) * 2);
+    const pumping = env(t, 0.72, 0.92, 1.92, 2.2);
+    const raise = env(t, 0.1, 0.32, 1.95, 2.32);
+
+    pose.local.set("Spine", qe(-0.03 * on, 0.04 * pumpWave * pumping, 0));
+    pose.local.set("Spine1", qe(-0.035 * on + 0.03 * groove, 0.05 * pumpWave * pumping, 0));
+    pose.local.set("Spine2", qe(-0.03 * on + 0.035 * groove, 0.05 * pumpWave * pumping, 0));
+    pose.local.set("Neck", qe(-0.05 * on));
+    pose.local.set("Head", qe(-0.1 * on + 0.06 * groove, 0.05 * pumpWave * pumping, 0.04 * pumpWave * pumping));
+
+    for (const { s, g } of SIDES) {
+      // Natural shoulder elevation (scapulohumeral rhythm) so shoulders lift high and naturally with raised arms.
+      const shLift = raise * (0.38 + 0.06 * pumpWave * g * pumping);
+      pose.local.set(`${s}Shoulder`, qe(-0.06 * raise, 0, g * shLift));
+
+      const sh = sk.world(`${s}Arm`, pose.local, pose.hips).p;
+      const relaxed = restHand(sk, s, pose);
+      const cheerUp = sh.clone().add(V(0.18 * g, 0.37, 0.16));
+      const pumpOff = V(0.02 * g, 0.08 * (0.5 + 0.5 * pumpWave * g) - 0.05, 0.04);
+      const target = relaxed.clone().lerp(cheerUp.clone().add(pumpOff.multiplyScalar(pumping)), raise);
+      const pole = RELAXED_POLE.clone().lerp(V(g * 0.9, -0.3, -0.45), raise);
+      pose.hands[s] = { target, pole, palm: V(-0.6 * g, -0.2, 0.7), palmW: raise };
+      curlFingers(pose, s, g, "fist", raise);
+    }
+    return pose;
+  });
+
   /* ── win: hop + V, then fist pumps ─────────────────────────────────────── */
   const WIN = 2.7;
   const win = sample(sk, "react_win", WIN, 30, (t) => {
-    const pose: Pose = { local: new Map(), hips: hips0.clone(), hands: {} };
+    const pose: Pose = { local: new Map(), hips: hips0.clone(), hands: {}, feet: {} };
     const on = env(t, 0.05, 0.25, 2.3, 2.65);
     const crouch = env(t, 0.0, 0.12, 0.14, 0.28) * 0.6 + env(t, 0.55, 0.65, 0.65, 0.8) * 0.5;
     const hop = Math.max(0, Math.sin(Math.PI * THREE.MathUtils.clamp((t - 0.22) / 0.36, 0, 1)));
-    pose.hips.y += 0.075 * hop - 0.035 * crouch;
-    for (const { s } of SIDES) {
-      pose.local.set(`${s}UpLeg`, qe(-0.35 * crouch));
-      pose.local.set(`${s}Leg`, qe(0.7 * crouch));
-      pose.local.set(`${s}Foot`, qe(-0.35 * crouch + 0.25 * hop));
+    pose.hips.y += 0.068 * hop - 0.032 * crouch;
+    if (ankleL && ankleR && sk.has("LeftUpLeg") && sk.has("RightUpLeg")) {
+      for (const { s, g } of SIDES) {
+        const baseA = s === "Left" ? ankleL : ankleR;
+        pose.feet![s] = { target: baseA.clone().add(V(0.02 * g * on, 0.055 * hop, 0)), pole: V(0.16 * g, 0, 1), rot: qe(0.2 * hop, 0.08 * g * on, 0) };
+      }
+    } else {
+      for (const { s } of SIDES) {
+        pose.local.set(`${s}UpLeg`, qe(-0.35 * crouch));
+        pose.local.set(`${s}Leg`, qe(0.7 * crouch));
+        pose.local.set(`${s}Foot`, qe(-0.35 * crouch + 0.25 * hop));
+      }
     }
     const pumpPhase = THREE.MathUtils.clamp((t - 0.9) / 1.35, 0, 1);
     const pump = 0.5 - 0.5 * Math.cos(pumpPhase * Math.PI * 2 * 3);
-    pose.local.set("Spine", qe(-0.05 * on));
-    pose.local.set("Spine1", qe(-0.05 * on, 0.1 * env(t, 0.8, 1.0, 2.1, 2.4)));
-    pose.local.set("Spine2", qe(-0.04 * on + 0.05 * pump * env(t, 0.9, 1.0, 2.1, 2.3)));
-    pose.local.set("Neck", qe(-0.08 * on));
-    pose.local.set("Head", qe(-0.18 * on + 0.08 * pump * env(t, 0.9, 1.0, 2.1, 2.3), 0, 0.06 * Math.sin(t * 9) * env(t, 0.3, 0.5, 0.7, 0.9)));
-    // Phase A: both arms thrown up in a V. Phase B: right fist pumps, left back to the side.
+    pose.local.set("Spine", qe(-0.04 * on));
+    pose.local.set("Spine1", qe(-0.04 * on, 0.08 * env(t, 0.8, 1.0, 2.1, 2.4)));
+    pose.local.set("Spine2", qe(-0.035 * on + 0.045 * pump * env(t, 0.9, 1.0, 2.1, 2.3)));
+    pose.local.set("Neck", qe(-0.06 * on));
+    pose.local.set("Head", qe(-0.14 * on + 0.07 * pump * env(t, 0.9, 1.0, 2.1, 2.3), 0, 0.05 * Math.sin(t * 9) * env(t, 0.3, 0.5, 0.7, 0.9)));
     const vUp = env(t, 0.1, 0.32, 0.72, 0.95);
     const pumping = env(t, 0.75, 0.95, 2.15, 2.5);
     for (const { s, g } of SIDES) {
+      pose.local.set(`${s}Shoulder`, qe(-0.05 * vUp, 0, g * 0.36 * vUp));
       const sh = sk.world(`${s}Arm`, pose.local, pose.hips).p;
       const relaxed = restHand(sk, s, pose);
-      const vTarget = sh.clone().add(V(0.24 * g, 0.47, 0.06));
+      const vTarget = sh.clone().add(V(0.19 * g, 0.39, 0.12));
       let target = relaxed.clone().lerp(vTarget, vUp);
-      let pole = RELAXED_POLE.clone().lerp(V(g, -0.2, -0.6), vUp);
+      let pole = RELAXED_POLE.clone().lerp(V(g, -0.25, -0.55), vUp);
       if (s === "Right") {
-        // Elbow down and out at chest height, forearm up: "yes!" — pumping down and back up.
-        const high = sh.clone().add(V(-0.25, 0.17, 0.2));
-        const low = sh.clone().add(V(-0.22, -0.07, 0.24));
+        const high = sh.clone().add(V(-0.22, 0.16, 0.2));
+        const low = sh.clone().add(V(-0.2, -0.06, 0.23));
         target = target.lerp(low.clone().lerp(high, 1 - pump), pumping);
         pole = pole.lerp(V(-0.7, -1, 0.1), pumping);
       } else {
-        // Left hand settles on the hip while the right one pumps.
-        const hip = sk.world("Hips", pose.local, pose.hips).p.clone().add(V(0.15, 0.06, 0.04));
+        const hip = sk.world("Hips", pose.local, pose.hips).p.clone().add(V(0.225, 0.065, 0.045));
         target = target.lerp(hip, pumping * 0.85);
-        pole = pole.lerp(V(1, 0, -0.4), pumping * 0.85);
+        pole = pole.lerp(V(1, -0.15, -0.35), pumping * 0.85);
+        pose.local.set("LeftHand", qe(0, 0, 0.35 * pumping));
       }
       pose.hands[s] = { target, pole };
+      curlFingers(pose, s, g, "fist", Math.max(vUp, pumping));
     }
     return pose;
   });
@@ -322,5 +387,5 @@ export function buildReactionClips(rest: Rest, parents: Parents): Record<Reactio
     return pose;
   });
 
-  return { win, loss };
+  return { win, loss, cheer };
 }

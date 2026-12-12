@@ -1,0 +1,22 @@
+{
+  "verts": 12361,
+  "polys": 12360,
+  "shape_keys": [
+    "Basis",
+    "buildSlim",
+    "buildBroad",
+    "frameFem",
+    "lipsFull",
+    "mouthWide",
+    "mouthSmileLeft",
+    "mouthSmileRight",
+    "jawOpen"
+  ],
+  "max_deltas": {
+    "jawOpen": 0.02767,
+    "frameFem": 0.0091,
+    "buildSlim": 0.00302,
+    "buildBroad": 0.00324,
+    "lipsFull": 0.00137
+  }
+}

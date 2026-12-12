@@ -1,0 +1,121 @@
+{
+  "outerwear_varsity_0_primary": {
+    "z": [
+      0.93,
+      1.479
+    ],
+    "vgs": 22
+  },
+  "outerwear_varsity_1_secondary": {
+    "z": [
+      0.915,
+      1.471
+    ],
+    "vgs": 22
+  },
+  "outerwear_varsity_2_primary_dark": {
+    "z": [
+      0.908,
+      0.955
+    ],
+    "vgs": 22
+  },
+  "outerwear_varsity_3_primary_dark": {
+    "z": [
+      0.904,
+      0.967
+    ],
+    "vgs": 22
+  },
+  "outerwear_varsity_4_primary_dark": {
+    "z": [
+      1.403,
+      1.48
+    ],
+    "vgs": 22
+  },
+  "outerwear_varsity_5_metal": {
+    "z": [
+      0.997,
+      1.375
+    ],
+    "vgs": 22
+  },
+  "outerwear_varsity_6_secondary": {
+    "z": [
+      1.236,
+      1.304
+    ],
+    "vgs": 22
+  },
+  "bottom_pants_0_primary": {
+    "z": [
+      0.118,
+      0.985
+    ],
+    "vgs": 22
+  },
+  "bottom_pants_1_secondary_dark": {
+    "z": [
+      0.975,
+      1.005
+    ],
+    "vgs": 22
+  },
+  "bottom_pants_2_metal": {
+    "z": [
+      0.973,
+      1.007
+    ],
+    "vgs": 22
+  },
+  "bottom_pants_3_secondary": {
+    "z": [
+      0.6,
+      0.733
+    ],
+    "vgs": 22
+  },
+  "shoes_sneaker_0_primary": {
+    "z": [
+      0.021,
+      0.104
+    ],
+    "vgs": 22
+  },
+  "shoes_sneaker_1_sole": {
+    "z": [
+      0.0,
+      0.03
+    ],
+    "vgs": 22
+  },
+  "shoes_sneaker_2_secondary": {
+    "z": [
+      0.022,
+      0.109
+    ],
+    "vgs": 22
+  },
+  "shoes_sneaker_3_laces": {
+    "z": [
+      0.056,
+      0.08
+    ],
+    "vgs": 22
+  },
+  "Hair": {
+    "z": [
+      1.552,
+      1.803
+    ],
+    "vgs": 1
+  },
+  "Beard_oval": {
+    "z": [
+      1.494,
+      1.632
+    ],
+    "vgs": 1
+  }
+}

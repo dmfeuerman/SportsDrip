@@ -1,0 +1,64 @@
+{
+  "rig_loc": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "rig_rot": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "rig_pose_pos": "POSE",
+  "rig_action": "idle.008",
+  "head_bone_head": [
+    -2.045547626039479e-05,
+    0.0288519449532032,
+    0.6981773972511292
+  ],
+  "head_bone_tail": [
+    -2.045547626039479e-05,
+    0.0288519486784935,
+    0.7882661819458008
+  ],
+  "head_pbone_mat_t": [
+    -0.00022522265498992056,
+    0.008894665166735649,
+    1.53497314453125
+  ],
+  "eyes_parent": "BaseAvatar_Rig",
+  "eyes_parent_bone": "Head",
+  "eyes_mw_t": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "eyes_local_z_range": [
+    -0.8169,
+    -0.7748
+  ],
+  "head_mw_t": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "head_mods": [
+    "Armature"
+  ],
+  "scene_cam": "Pixar_Cam",
+  "cam_loc": [
+    1.0776891508656089e-16,
+    0.8899999856948853,
+    0.7899999618530273
+  ],
+  "after_in_scene": true,
+  "all_top_colls": [
+    "glTF_not_exported",
+    "LOOKDEV",
+    "BEFORE",
+    "AFTER",
+    "ITERATION",
+    "PIXAR_HERO",
+    "PIXAR_STUDIO"
+  ]
+}

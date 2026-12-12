@@ -1,0 +1,477 @@
+{
+  "Head_oval": {
+    "verts": 2444,
+    "polys": 3500,
+    "collections": [
+      "BEFORE"
+    ],
+    "vgroups": [
+      "Hips",
+      "Spine",
+      "Spine1",
+      "Spine2",
+      "Neck",
+      "Head",
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "LeftHand",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm",
+      "RightHand",
+      "LeftUpLeg",
+      "LeftLeg",
+      "LeftFoot",
+      "LeftToeBase",
+      "RightUpLeg",
+      "RightLeg",
+      "RightFoot",
+      "RightToeBase"
+    ],
+    "shape_keys": [
+      "Basis",
+      "buildSlim",
+      "buildBroad",
+      "frameFem",
+      "lipsFull",
+      "mouthWide",
+      "mouthSmileLeft",
+      "mouthSmileRight",
+      "jawOpen"
+    ]
+  },
+  "Head_oval.001": {
+    "verts": 2400,
+    "polys": 3486,
+    "collections": [
+      "AFTER"
+    ],
+    "vgroups": [
+      "Hips",
+      "Spine",
+      "Spine1",
+      "Spine2",
+      "Neck",
+      "Head",
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "LeftHand",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm",
+      "RightHand",
+      "LeftUpLeg",
+      "LeftLeg",
+      "LeftFoot",
+      "LeftToeBase",
+      "RightUpLeg",
+      "RightLeg",
+      "RightFoot",
+      "RightToeBase",
+      "LeftForeArmRoll",
+      "LeftHandThumb1",
+      "LeftHandIndex1",
+      "LeftHandRing1",
+      "RightForeArmRoll",
+      "RightHandThumb1",
+      "RightHandIndex1",
+      "RightHandRing1"
+    ],
+    "shape_keys": [
+      "Basis",
+      "buildSlim",
+      "buildBroad",
+      "frameFem",
+      "lipsFull",
+      "mouthWide",
+      "mouthSmileLeft",
+      "mouthSmileRight",
+      "jawOpen"
+    ]
+  },
+  "Head_oval.002": {
+    "verts": 19009,
+    "polys": 19008,
+    "collections": [
+      "ITERATION"
+    ],
+    "vgroups": [
+      "Head",
+      "Neck"
+    ],
+    "shape_keys": [
+      "Basis",
+      "buildSlim",
+      "buildBroad",
+      "frameFem",
+      "lipsFull",
+      "mouthWide",
+      "mouthSmileLeft",
+      "mouthSmileRight",
+      "jawOpen"
+    ]
+  },
+  "Body_neck": {
+    "verts": 534,
+    "polys": 630,
+    "collections": [
+      "BEFORE"
+    ],
+    "vgroups": [
+      "Hips",
+      "Spine",
+      "Spine1",
+      "Spine2",
+      "Neck",
+      "Head",
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "LeftHand",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm",
+      "RightHand",
+      "LeftUpLeg",
+      "LeftLeg",
+      "LeftFoot",
+      "LeftToeBase",
+      "RightUpLeg",
+      "RightLeg",
+      "RightFoot",
+      "RightToeBase"
+    ],
+    "shape_keys": [
+      "Basis",
+      "buildSlim",
+      "buildBroad",
+      "frameFem"
+    ]
+  },
+  "Body_neck.001": {
+    "verts": 533,
+    "polys": 644,
+    "collections": [
+      "AFTER"
+    ],
+    "vgroups": [
+      "Hips",
+      "Spine",
+      "Spine1",
+      "Spine2",
+      "Neck",
+      "Head",
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "LeftHand",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm",
+      "RightHand",
+      "LeftUpLeg",
+      "LeftLeg",
+      "LeftFoot",
+      "LeftToeBase",
+      "RightUpLeg",
+      "RightLeg",
+      "RightFoot",
+      "RightToeBase",
+      "LeftForeArmRoll",
+      "LeftHandThumb1",
+      "LeftHandIndex1",
+      "LeftHandRing1",
+      "RightForeArmRoll",
+      "RightHandThumb1",
+      "RightHandIndex1",
+      "RightHandRing1"
+    ],
+    "shape_keys": [
+      "Basis",
+      "buildSlim",
+      "buildBroad",
+      "frameFem"
+    ]
+  },
+  "Body_neck.002": {
+    "verts": 2238,
+    "polys": 1922,
+    "collections": [
+      "ITERATION"
+    ],
+    "vgroups": [
+      "Hips",
+      "Spine",
+      "Spine1",
+      "Spine2",
+      "Neck",
+      "Head",
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "LeftHand",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm",
+      "RightHand",
+      "LeftUpLeg",
+      "LeftLeg",
+      "LeftFoot",
+      "LeftToeBase",
+      "RightUpLeg",
+      "RightLeg",
+      "RightFoot",
+      "RightToeBase",
+      "LeftForeArmRoll",
+      "LeftHandThumb1",
+      "LeftHandIndex1",
+      "LeftHandRing1",
+      "RightForeArmRoll",
+      "RightHandThumb1",
+      "RightHandIndex1",
+      "RightHandRing1"
+    ],
+    "shape_keys": [
+      "Basis",
+      "buildSlim",
+      "buildBroad",
+      "frameFem"
+    ]
+  },
+  "Body_shoulders": {
+    "verts": 327,
+    "polys": 401,
+    "collections": [
+      "BEFORE"
+    ],
+    "vgroups": [
+      "Hips",
+      "Spine",
+      "Spine1",
+      "Spine2",
+      "Neck",
+      "Head",
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "LeftHand",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm",
+      "RightHand",
+      "LeftUpLeg",
+      "LeftLeg",
+      "LeftFoot",
+      "LeftToeBase",
+      "RightUpLeg",
+      "RightLeg",
+      "RightFoot",
+      "RightToeBase"
+    ],
+    "shape_keys": [
+      "Basis",
+      "buildSlim",
+      "buildBroad",
+      "frameFem"
+    ]
+  },
+  "Body_shoulders.001": {
+    "verts": 411,
+    "polys": 515,
+    "collections": [
+      "AFTER"
+    ],
+    "vgroups": [
+      "Hips",
+      "Spine",
+      "Spine1",
+      "Spine2",
+      "Neck",
+      "Head",
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "LeftHand",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm",
+      "RightHand",
+      "LeftUpLeg",
+      "LeftLeg",
+      "LeftFoot",
+      "LeftToeBase",
+      "RightUpLeg",
+      "RightLeg",
+      "RightFoot",
+      "RightToeBase",
+      "LeftForeArmRoll",
+      "LeftHandThumb1",
+      "LeftHandIndex1",
+      "LeftHandRing1",
+      "RightForeArmRoll",
+      "RightHandThumb1",
+      "RightHandIndex1",
+      "RightHandRing1"
+    ],
+    "shape_keys": [
+      "Basis",
+      "buildSlim",
+      "buildBroad",
+      "frameFem"
+    ]
+  },
+  "Body_shoulders.002": {
+    "verts": 1733,
+    "polys": 1542,
+    "collections": [
+      "ITERATION"
+    ],
+    "vgroups": [
+      "Hips",
+      "Spine",
+      "Spine1",
+      "Spine2",
+      "Neck",
+      "Head",
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "LeftHand",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm",
+      "RightHand",
+      "LeftUpLeg",
+      "LeftLeg",
+      "LeftFoot",
+      "LeftToeBase",
+      "RightUpLeg",
+      "RightLeg",
+      "RightFoot",
+      "RightToeBase",
+      "LeftForeArmRoll",
+      "LeftHandThumb1",
+      "LeftHandIndex1",
+      "LeftHandRing1",
+      "RightForeArmRoll",
+      "RightHandThumb1",
+      "RightHandIndex1",
+      "RightHandRing1"
+    ],
+    "shape_keys": [
+      "Basis",
+      "buildSlim",
+      "buildBroad",
+      "frameFem"
+    ]
+  },
+  "Eyes": {
+    "verts": 336,
+    "polys": 576,
+    "collections": [
+      "BEFORE"
+    ],
+    "vgroups": [],
+    "shape_keys": [
+      "Basis",
+      "frameFem"
+    ]
+  },
+  "Eyes.001": {
+    "verts": 336,
+    "polys": 576,
+    "collections": [
+      "AFTER"
+    ],
+    "vgroups": [],
+    "shape_keys": [
+      "Basis",
+      "frameFem"
+    ]
+  },
+  "Eyes.002": {
+    "verts": 1664,
+    "polys": 1608,
+    "collections": [
+      "ITERATION"
+    ],
+    "vgroups": [],
+    "shape_keys": [
+      "Basis",
+      "frameFem"
+    ]
+  },
+  "Lids_almond": {
+    "verts": 250,
+    "polys": 500,
+    "collections": [
+      "BEFORE"
+    ],
+    "vgroups": [],
+    "shape_keys": [
+      "Basis",
+      "eyeBlinkLeft",
+      "eyeBlinkRight",
+      "frameFem"
+    ]
+  },
+  "Lids_almond.001": {
+    "verts": 258,
+    "polys": 500,
+    "collections": [
+      "AFTER"
+    ],
+    "vgroups": [],
+    "shape_keys": [
+      "Basis",
+      "eyeBlinkLeft",
+      "eyeBlinkRight",
+      "frameFem"
+    ]
+  },
+  "Lids_almond.002": {
+    "verts": 2496,
+    "polys": 2344,
+    "collections": [
+      "ITERATION"
+    ],
+    "vgroups": [],
+    "shape_keys": [
+      "Basis",
+      "eyeBlinkLeft",
+      "eyeBlinkRight",
+      "frameFem"
+    ]
+  },
+  "Brows_soft": {
+    "verts": 74,
+    "polys": 140,
+    "collections": [
+      "BEFORE"
+    ],
+    "vgroups": [],
+    "shape_keys": []
+  },
+  "Brows_soft.001": {
+    "verts": 74,
+    "polys": 140,
+    "collections": [
+      "AFTER"
+    ],
+    "vgroups": [],
+    "shape_keys": []
+  },
+  "Brows_soft.002": {
+    "verts": 672,
+    "polys": 564,
+    "collections": [
+      "ITERATION"
+    ],
+    "vgroups": [
+      "Head"
+    ],
+    "shape_keys": []
+  }
+}

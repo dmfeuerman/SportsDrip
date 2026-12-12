@@ -1,0 +1,213 @@
+{
+  "Brows_Sculpted": {
+    "parent": "BaseAvatar_Rig",
+    "parent_type": "OBJECT",
+    "parent_bone": "",
+    "mods": [
+      "ARMATURE"
+    ],
+    "cols": [
+      "ITERATION"
+    ],
+    "min": [
+      -0.0697,
+      -0.1146,
+      0.814
+    ],
+    "max": [
+      0.0697,
+      -0.0782,
+      0.828
+    ]
+  },
+  "Brows_soft.002": {
+    "parent": "BaseAvatar_Rig",
+    "parent_type": "BONE",
+    "parent_bone": "Head",
+    "mods": [],
+    "cols": [
+      "ITERATION"
+    ],
+    "min": [
+      -0.066,
+      -0.1766,
+      3.1328
+    ],
+    "max": [
+      0.0633,
+      -0.135,
+      3.1423
+    ]
+  },
+  "Brows_arched.002": {
+    "parent": "BaseAvatar_Rig",
+    "parent_type": "BONE",
+    "parent_bone": "Head",
+    "mods": [],
+    "cols": [
+      "ITERATION"
+    ],
+    "min": [
+      -0.066,
+      -0.1766,
+      3.1319
+    ],
+    "max": [
+      0.0633,
+      -0.1351,
+      3.1485
+    ]
+  },
+  "Brows_bold.002": {
+    "parent": "BaseAvatar_Rig",
+    "parent_type": "BONE",
+    "parent_bone": "Head",
+    "mods": [],
+    "cols": [
+      "ITERATION"
+    ],
+    "min": [
+      -0.0659,
+      -0.1777,
+      3.129
+    ],
+    "max": [
+      0.0634,
+      -0.1361,
+      3.1487
+    ]
+  },
+  "Lids_almond.002": {
+    "parent": "BaseAvatar_Rig",
+    "parent_type": "BONE",
+    "parent_bone": "Head",
+    "mods": [],
+    "cols": [
+      "ITERATION"
+    ],
+    "min": [
+      -0.064,
+      -0.0973,
+      0.7878
+    ],
+    "max": [
+      0.064,
+      -0.0731,
+      0.8148
+    ]
+  },
+  "Lids_round.002": {
+    "parent": "BaseAvatar_Rig",
+    "parent_type": "BONE",
+    "parent_bone": "Head",
+    "mods": [],
+    "cols": [
+      "ITERATION"
+    ],
+    "min": [
+      -0.0609,
+      -0.1614,
+      3.1053
+    ],
+    "max": [
+      0.0579,
+      -0.1302,
+      3.1359
+    ]
+  },
+  "Lids_sleepy.002": {
+    "parent": "BaseAvatar_Rig",
+    "parent_type": "BONE",
+    "parent_bone": "Head",
+    "mods": [],
+    "cols": [
+      "ITERATION"
+    ],
+    "min": [
+      -0.0609,
+      -0.1635,
+      3.1077
+    ],
+    "max": [
+      0.0579,
+      -0.1307,
+      3.1296
+    ]
+  },
+  "Lashes_almond.002": {
+    "parent": "BaseAvatar_Rig",
+    "parent_type": "BONE",
+    "parent_bone": "Head",
+    "mods": [],
+    "cols": [
+      "ITERATION"
+    ],
+    "min": [
+      -0.0663,
+      -0.0978,
+      0.8009
+    ],
+    "max": [
+      0.0663,
+      -0.0773,
+      0.8103
+    ]
+  },
+  "Lashes_round.002": {
+    "parent": "BaseAvatar_Rig",
+    "parent_type": "BONE",
+    "parent_bone": "Head",
+    "mods": [],
+    "cols": [
+      "ITERATION"
+    ],
+    "min": [
+      -0.0627,
+      -0.1618,
+      3.1203
+    ],
+    "max": [
+      0.0602,
+      -0.134,
+      3.1314
+    ]
+  },
+  "Lashes_sleepy.002": {
+    "parent": "BaseAvatar_Rig",
+    "parent_type": "BONE",
+    "parent_bone": "Head",
+    "mods": [],
+    "cols": [
+      "ITERATION"
+    ],
+    "min": [
+      -0.0626,
+      -0.1639,
+      3.1188
+    ],
+    "max": [
+      0.0602,
+      -0.1343,
+      3.1253
+    ]
+  },
+  "Eyes.002": {
+    "parent": "BaseAvatar_Rig",
+    "parent_type": "BONE",
+    "parent_bone": "Head",
+    "mods": [],
+    "cols": [
+      "ITERATION"
+    ],
+    "min": [
+      -0.0614,
+      -0.0964,
+      0.7808
+    ],
+    "max": [
+      0.0614,
+      -0.0677,
+      0.8216
+    ]
+  }
+}

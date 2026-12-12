@@ -1,0 +1,70 @@
+{
+  "use_relative": true,
+  "show_only_shape_key": false,
+  "active_shape_key_index": 0,
+  "key_blocks": [
+    {
+      "name": "Basis",
+      "value": 0.0,
+      "mute": false,
+      "relative_key": "Basis",
+      "vertex_group": ""
+    },
+    {
+      "name": "buildSlim",
+      "value": 0.0,
+      "mute": false,
+      "relative_key": "Basis",
+      "vertex_group": ""
+    },
+    {
+      "name": "buildBroad",
+      "value": 0.0,
+      "mute": false,
+      "relative_key": "Basis",
+      "vertex_group": ""
+    },
+    {
+      "name": "frameFem",
+      "value": 0.0,
+      "mute": false,
+      "relative_key": "Basis",
+      "vertex_group": ""
+    },
+    {
+      "name": "lipsFull",
+      "value": 0.0,
+      "mute": false,
+      "relative_key": "Basis",
+      "vertex_group": ""
+    },
+    {
+      "name": "mouthWide",
+      "value": 0.0,
+      "mute": false,
+      "relative_key": "Basis",
+      "vertex_group": ""
+    },
+    {
+      "name": "mouthSmileLeft",
+      "value": 0.0,
+      "mute": false,
+      "relative_key": "Basis",
+      "vertex_group": ""
+    },
+    {
+      "name": "mouthSmileRight",
+      "value": 0.0,
+      "mute": false,
+      "relative_key": "Basis",
+      "vertex_group": ""
+    },
+    {
+      "name": "jawOpen",
+      "value": 0.0,
+      "mute": false,
+      "relative_key": "Basis",
+      "vertex_group": ""
+    }
+  ]
+}

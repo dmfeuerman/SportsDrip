@@ -1,0 +1,509 @@
+{
+  "pose_bones": {
+    "Spine": {
+      "mode": "QUATERNION",
+      "quat": [
+        1.0,
+        -0.0003,
+        0.0035,
+        0.0002
+      ],
+      "euler": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "Spine1": {
+      "mode": "QUATERNION",
+      "quat": [
+        1.0,
+        -0.0005,
+        0.0024,
+        0.0001
+      ],
+      "euler": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "loc": [
+        0.0,
+        -0.0,
+        0.0
+      ]
+    },
+    "Spine2": {
+      "mode": "QUATERNION",
+      "quat": [
+        1.0,
+        -0.0007,
+        -0.003,
+        -0.0001
+      ],
+      "euler": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "loc": [
+        0.0,
+        -0.0,
+        0.0
+      ]
+    },
+    "Neck": {
+      "mode": "QUATERNION",
+      "quat": [
+        1.0,
+        0.0005,
+        0.0068,
+        -0.0001
+      ],
+      "euler": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "loc": [
+        0.0,
+        -0.0,
+        0.0
+      ]
+    },
+    "Head": {
+      "mode": "QUATERNION",
+      "quat": [
+        0.9991,
+        0.0188,
+        0.037,
+        0.004
+      ],
+      "euler": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "loc": [
+        0.0,
+        0.0,
+        -0.0
+      ]
+    }
+  },
+  "Head_oval.002": {
+    "verts": 20928,
+    "polys": 31929,
+    "local_min": [
+      -0.0968,
+      -0.1556,
+      1.4914
+    ],
+    "local_max": [
+      0.0981,
+      0.1199,
+      1.7771
+    ],
+    "world_min": [
+      -0.0968,
+      -0.1556,
+      1.4914
+    ],
+    "world_max": [
+      0.0981,
+      0.1199,
+      1.7771
+    ],
+    "materials": [
+      "skin.041"
+    ],
+    "shape_keys": [
+      "Basis",
+      "buildSlim",
+      "buildBroad",
+      "frameFem",
+      "lipsFull",
+      "mouthWide",
+      "mouthSmileLeft",
+      "mouthSmileRight",
+      "jawOpen"
+    ],
+    "parent": "BaseAvatar_Rig",
+    "parent_bone": null,
+    "modifiers": [
+      [
+        "Armature",
+        "ARMATURE"
+      ]
+    ],
+    "has_custom_normals": false
+  },
+  "Head_Ears_Sculpted": {
+    "verts": 2916,
+    "polys": 3024,
+    "local_min": [
+      -0.1188,
+      -0.0314,
+      1.5833
+    ],
+    "local_max": [
+      0.115,
+      0.0372,
+      1.6698
+    ],
+    "world_min": [
+      -0.1188,
+      -0.0314,
+      1.5833
+    ],
+    "world_max": [
+      0.115,
+      0.0372,
+      1.6698
+    ],
+    "materials": [
+      "skin.041"
+    ],
+    "shape_keys": [],
+    "parent": "BaseAvatar_Rig",
+    "parent_bone": null,
+    "modifiers": [
+      [
+        "Armature",
+        "ARMATURE"
+      ]
+    ],
+    "has_custom_normals": false
+  },
+  "Brows_Sculpted": {
+    "verts": 672,
+    "polys": 564,
+    "local_min": [
+      -0.0661,
+      -0.1387,
+      1.651
+    ],
+    "local_max": [
+      0.0831,
+      -0.0885,
+      1.6663
+    ],
+    "world_min": [
+      -0.0661,
+      -0.1387,
+      1.651
+    ],
+    "world_max": [
+      0.0831,
+      -0.0885,
+      1.6663
+    ],
+    "materials": [
+      "skin.041"
+    ],
+    "shape_keys": [],
+    "parent": "BaseAvatar_Rig",
+    "parent_bone": null,
+    "modifiers": [
+      [
+        "Armature",
+        "ARMATURE"
+      ]
+    ],
+    "has_custom_normals": false
+  },
+  "Body_neck.002": {
+    "verts": 2242,
+    "polys": 1923,
+    "local_min": [
+      -0.146,
+      -0.11,
+      1.3429
+    ],
+    "local_max": [
+      0.1465,
+      0.0966,
+      1.5013
+    ],
+    "world_min": [
+      -0.146,
+      -0.11,
+      1.3429
+    ],
+    "world_max": [
+      0.1465,
+      0.0966,
+      1.5013
+    ],
+    "materials": [
+      "skin.041"
+    ],
+    "shape_keys": [
+      "Basis",
+      "buildSlim",
+      "buildBroad",
+      "frameFem"
+    ],
+    "parent": "BaseAvatar_Rig",
+    "parent_bone": null,
+    "modifiers": [
+      [
+        "Armature",
+        "ARMATURE"
+      ]
+    ],
+    "has_custom_normals": false
+  },
+  "Eyes.002": {
+    "verts": 1664,
+    "polys": 1608,
+    "local_min": [
+      -0.066,
+      -0.1137,
+      -0.8178
+    ],
+    "local_max": [
+      0.066,
+      -0.0828,
+      -0.7739
+    ],
+    "world_min": [
+      -0.0523,
+      -0.1233,
+      1.6134
+    ],
+    "world_max": [
+      0.0702,
+      -0.0851,
+      1.6551
+    ],
+    "materials": [
+      "eye_white.008"
+    ],
+    "shape_keys": [
+      "Basis",
+      "frameFem"
+    ],
+    "parent": "BaseAvatar_Rig",
+    "parent_bone": "Head",
+    "modifiers": [],
+    "has_custom_normals": false
+  },
+  "Iris.002": {
+    "verts": 1096,
+    "polys": 1038,
+    "local_min": [
+      -0.0555,
+      -0.114,
+      -0.8073
+    ],
+    "local_max": [
+      0.0555,
+      -0.1108,
+      -0.7844
+    ],
+    "world_min": [
+      -0.0408,
+      -0.1236,
+      1.6225
+    ],
+    "world_max": [
+      0.0621,
+      -0.112,
+      1.6446
+    ],
+    "materials": [
+      "iris.008"
+    ],
+    "shape_keys": [
+      "Basis",
+      "frameFem"
+    ],
+    "parent": "BaseAvatar_Rig",
+    "parent_bone": "Head",
+    "modifiers": [],
+    "has_custom_normals": false
+  },
+  "Pupils.002": {
+    "verts": 344,
+    "polys": 306,
+    "local_min": [
+      -0.0493,
+      -0.1142,
+      -0.801
+    ],
+    "local_max": [
+      0.0492,
+      -0.1136,
+      -0.7907
+    ],
+    "world_min": [
+      -0.0348,
+      -0.1239,
+      1.6283
+    ],
+    "world_max": [
+      0.0565,
+      -0.1151,
+      1.6387
+    ],
+    "materials": [
+      "pupil.008"
+    ],
+    "shape_keys": [
+      "Basis",
+      "frameFem"
+    ],
+    "parent": "BaseAvatar_Rig",
+    "parent_bone": "Head",
+    "modifiers": [],
+    "has_custom_normals": false
+  },
+  "Lids_almond.002": {
+    "verts": 2496,
+    "polys": 2344,
+    "local_min": [
+      -0.0673,
+      -0.1121,
+      -0.8112
+    ],
+    "local_max": [
+      0.0673,
+      -0.0924,
+      -0.7799
+    ],
+    "world_min": [
+      -0.0533,
+      -0.1224,
+      1.619
+    ],
+    "world_max": [
+      0.0715,
+      -0.094,
+      1.6489
+    ],
+    "materials": [
+      "skin.041",
+      "caruncle"
+    ],
+    "shape_keys": [
+      "Basis",
+      "eyeBlinkLeft",
+      "eyeBlinkRight",
+      "frameFem"
+    ],
+    "parent": "BaseAvatar_Rig",
+    "parent_bone": "Head",
+    "modifiers": [],
+    "has_custom_normals": false
+  },
+  "Lashes_almond.002": {
+    "verts": 264,
+    "polys": 262,
+    "local_min": [
+      -0.0673,
+      -0.1126,
+      -0.7945
+    ],
+    "local_max": [
+      0.0673,
+      -0.0972,
+      -0.7838
+    ],
+    "world_min": [
+      -0.0529,
+      -0.1229,
+      1.6349
+    ],
+    "world_max": [
+      0.072,
+      -0.0984,
+      1.6452
+    ],
+    "materials": [
+      "lash.008"
+    ],
+    "shape_keys": [
+      "Basis",
+      "eyeBlinkLeft",
+      "eyeBlinkRight",
+      "frameFem"
+    ],
+    "parent": "BaseAvatar_Rig",
+    "parent_bone": "Head",
+    "modifiers": [],
+    "has_custom_normals": false
+  },
+  "Teeth.002": {
+    "verts": 610,
+    "polys": 546,
+    "local_min": [
+      -0.0322,
+      -0.0812,
+      0.1052
+    ],
+    "local_max": [
+      0.0106,
+      -0.0586,
+      0.1236
+    ],
+    "world_min": [
+      -0.0322,
+      -0.0812,
+      0.1052
+    ],
+    "world_max": [
+      0.0106,
+      -0.0586,
+      0.1236
+    ],
+    "materials": [
+      "teeth.008",
+      "mouth_interior",
+      "mouth_tongue"
+    ],
+    "shape_keys": [],
+    "parent": "BaseAvatar_Rig",
+    "parent_bone": "Head",
+    "modifiers": [],
+    "has_custom_normals": false
+  },
+  "mat_skin.041": {
+    "base_color": [
+      0.8,
+      0.8,
+      0.8,
+      1.0
+    ],
+    "roughness": 0.5,
+    "has_normal_link": true
+  },
+  "mat_brow.008": {
+    "base_color": [
+      0.058,
+      0.032,
+      0.018,
+      1.0
+    ],
+    "roughness": 0.68,
+    "has_normal_link": false
+  },
+  "mat_caruncle": {
+    "base_color": [
+      0.86,
+      0.52,
+      0.52,
+      1.0
+    ],
+    "roughness": 0.5,
+    "has_normal_link": false
+  },
+  "head_boundary_count": 440,
+  "head_boundary_z_min": 0.655,
+  "head_boundary_z_max": 0.6561
+}

@@ -1426,7 +1426,7 @@ const styles = StyleSheet.create({
   dotBadge: { position: "absolute", top: 7, right: 8, width: 9, height: 9, borderRadius: 4.5, borderWidth: 1.5, borderColor: "rgba(0,0,0,0.35)" },
 
   // Bento Grid
-  bentoSection: { gap: 10, marginTop: -24 },
+  bentoSection: { gap: 10, marginTop: -22 },
   kicker: { fontSize: 13, fontFamily: "Inter_700Bold", letterSpacing: 1.1, paddingLeft: 2 },
   spotlightCard: {
     borderRadius: 20,

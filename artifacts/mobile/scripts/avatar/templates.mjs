@@ -68,6 +68,11 @@ function armT(x, y, z) {
   }
   return -1;
 }
+/** Continuous signed distance across the torso/arm seam (negative on arm, positive on torso). */
+function armSeam(x, y, z) {
+  const s = x >= 0 ? "L" : "R";
+  return 0.5 * (PARTS.armD(s, x, y, z) - PARTS.torsoD(x, y, z));
+}
 function legT(x, y, z) {
   for (const s of SIDES) {
     if (sgn(s) * x < -0.02 || y > 1.02) continue;
@@ -135,7 +140,7 @@ function inflate(off, region, { hands = false, feet = false, k = 0.004, detail =
     const p = armpitPinch(x, y, z);
     let b = bodyD(x, y, z, { hands, feet });
     if (drape) b = smin(b, drape(x, y, z) + 0.04 * p, 0.01 * (1 - 0.8 * p));
-    let d = b - o * (1 - 0.55 * p);
+    let d = b - o * (1 - 0.15 * p);
     if (detail) d -= detail(x, y, z);
     return smax(d, r, k);
   };
@@ -195,12 +200,20 @@ const sidePanel = (x, y, z) => Math.abs(z - 0.0) - 0.035 - 0.012 * sstep(1.2, 0.
 /* Hoodie: hood behind the neck, kangaroo pocket, drawstrings, ribbed cuffs and hem. */
 const HOOD_NECK = { r: 0.09, front: 1.42, back: 1.465 };
 function hoodD(x, y, z) {
-  // A sleeker fold of fabric lying naturally around the back and sides of the neck.
-  const c = [0, 1.472, -0.068];
-  let d = Math.abs(sdEllipsoid(x - c[0], y - c[1], z - c[2], 0.114, 0.062, 0.072)) - 0.0058;
-  d = smax(d, z - (0.026 - 0.056 * sstep(0.11, 0.0, Math.abs(x))), 0.01); // open at the front
-  d = smax(d, -(bodyD(x, y, z) - 0.009), 0.006);
-  d = smax(d, -(scalpD(x, y, z) - 0.004), 0.006);
+  // Flat draped resting hood laying naturally down the upper back with a soft collar fold
+  // (replaces the puffy neck-pillow ellipsoid and stays sleek under outerwear).
+  const ax = Math.abs(x);
+  if (y < 1.34 || y > 1.49 || ax > 0.14 || z > 0.04) return 0.05;
+  const base = smin(bodyD(x, y, z), drapeD(x, y, z), 0.012);
+  // Sleek 14.5 mm flat drape over the upper back (clears outerwear) rising softly to a 22 mm fold behind the neck.
+  const thick = 0.0142 + 0.0082 * sstep(1.415, 1.458, y) - 0.0018 * gauss(x, 0, 0.026) * sstep(1.45, 1.38, y);
+  const halfW = 0.106 - 0.024 * sstep(1.445, 1.365, y);
+  const yBot = 1.368 + 0.024 * Math.min(1.2, (ax / Math.max(0.05, halfW)) ** 2);
+  const zFront = 0.006 - 0.050 * sstep(0.098, 0.0, ax) - 0.032 * sstep(1.43, 1.37, y);
+  const reg = Math.max(ax - halfW, y - 1.468, yBot - y, z - zFront);
+  let d = smax(base - thick, reg, 0.008);
+  d = smax(d, -(bodyD(x, y, z) - 0.008), 0.005);
+  d = smax(d, -(scalpD(x, y, z) - 0.004), 0.005);
   return d;
 }
 function pocketRegion(x, y, z) {
@@ -251,8 +264,12 @@ const quilt = (y, pitch = 0.062, depth = 0.0075) => depth * (1 - Math.pow(Math.a
 /* ── bottoms ─────────────────────────────────────────────────────────────── */
 
 const WAIST = 1.005;
-/** Bottoms hang from the hips but don't web across the crotch: drape only above it. */
-const hipDrape = (x, y, z) => (y > 0.93 ? drapeD(x, y, z) : 0.1);
+/** Bottoms hang from the hips without webbing across the crotch: smooth ramp avoids a hard shelf at the fly. */
+const hipDrape = (x, y, z) => {
+  const t = sstep(0.89, 0.975, y);
+  if (t <= 0) return 0.1;
+  return drapeD(x, y, z) + (1 - t) * 0.06;
+};
 function bottomsRegion(legEnd, waist = WAIST) {
   return (x, y, z) => Math.max(y - waist, legPast(legEnd, x, y, z));
 }
@@ -281,18 +298,25 @@ const footLocal = (s, x, y, z) => [(x - REST[B("Foot", s)][0]) * sgn(s), y, z]; 
 const LOW_SHOE_COLLAR = (zz) => 0.098 + 0.03 * sstep(0.02, 0.1, zz) + 0.01 * sstep(-0.02, -0.06, zz);
 const HIGH_SHOE_COLLAR = (zz) => 0.175 - 0.012 * sstep(0.0, 0.06, zz);
 
-function shoeUpper(s, x, y, z, collar) {
+const shoeSpring = (z) => 0.006 * sstep(0.115, 0.185, z) + 0.002 * sstep(-0.025, -0.065, z);
+
+/** Shared sleek athletic shoe last used by both upper and sole so they mate with zero overhang. */
+function shoeLast(s, x, y, z) {
   const [lx] = footLocal(s, x, y, z);
-  let foot = PARTS.footD(s, x, y, z);
+  const foot = PARTS.footD(s, x, y, z);
+  const toe = sdEllipsoid(lx - 0.001, y - 0.027, z - 0.112, 0.041, 0.02, 0.052);
+  return smin(foot, toe, 0.016);
+}
+
+function shoeUpper(s, x, y, z, collar) {
+  let foot = shoeLast(s, x, y, z);
   // The ankle, so the collar wraps it.
   const lg = limbParam("leg", s, x, y, z);
-  if (lg.t > 0.8) foot = smin(foot, lg.d + 0.003, 0.03);
-  // Toe box: a touch fuller and rounder than the foot.
-  foot = smin(foot, sdEllipsoid(lx - 0.002, y - 0.036, z - 0.13, 0.052, 0.034, 0.06), 0.02);
+  if (lg.t > 0.8) foot = smin(foot, lg.d + 0.003, 0.028);
   let d = foot - L.shoes;
-  d = smax(d, y - collar(z), 0.012);
-  // The sole carries the bottom 2.4 cm (more at the toe spring).
-  d = smax(d, 0.022 + 0.01 * sstep(0.12, 0.2, z) - y, 0.004);
+  d = smax(d, y - collar(z), 0.011);
+  // The sole carries the bottom ~2.1 cm (with gentle toe spring matching soleD).
+  d = smax(d, 0.021 + shoeSpring(z) - y, 0.004);
   return d;
 }
 
@@ -301,7 +325,7 @@ const upperTop = new Map();
 function upperY(s, z, collar) {
   const key = `${s}:${z.toFixed(4)}:${collar}`;
   if (upperTop.has(key)) return upperTop.get(key);
-  const x = REST[B("Foot", s)][0] - sgn(s) * 0.002;
+  const x = REST[B("Foot", s)][0] - sgn(s) * 0.001;
   const c = collar === "high" ? HIGH_SHOE_COLLAR : LOW_SHOE_COLLAR;
   let y = 0.22;
   for (let i = 0; i < 400; i++) {
@@ -314,25 +338,22 @@ function upperY(s, z, collar) {
 }
 
 function soleD(s, x, y, z) {
-  const [lx] = footLocal(s, x, y, z);
-  const spring = 0.012 * sstep(0.11, 0.2, z) + 0.004 * sstep(-0.03, -0.09, z);
-  const yy = y - spring;
-  // Footprint: the foot's outline at ankle height, a little wider.
-  const print = PARTS.footD(s, x, 0.03, z) * 0.9 - 0.0155;
-  let d = smax(print, Math.abs(yy - 0.0135) - 0.0135, 0.005);
-  d -= 0.0012 * sstep(0.004, 0.0, Math.abs(yy - 0.02)); // midsole line
-  void lx;
+  const yy = y - shoeSpring(z);
+  // Footprint matches the exact shoe last + 3.6 mm welt so the upper never overhangs the sole.
+  const print = shoeLast(s, x, 0.024, z) - (L.shoes + 0.0036);
+  let d = smax(print, Math.abs(yy - 0.0125) - 0.0125, 0.0042);
+  d -= 0.0011 * sstep(0.0038, 0.0, Math.abs(yy - 0.019)); // crisp midsole foxing line
   return d;
 }
 
 function lacesD(s, x, y, z, from, to, n, collar = "low") {
-  const cx = REST[B("Foot", s)][0] - sgn(s) * 0.002;
+  const cx = REST[B("Foot", s)][0] - sgn(s) * 0.001;
   let d = 1;
   for (let i = 0; i < n; i++) {
     const zz = lerp(from, to, i / (n - 1));
     // Seat laces flush into the upper surface so they never float above the vamp.
-    const yy = upperY(s, zz, collar) - 0.0002;
-    d = Math.min(d, sdRoundBox(x - cx, y - yy - 0.14 * (z - zz), z - zz, 0.018, 0.0026, 0.0042, 0.0022));
+    const yy = upperY(s, zz, collar) - 0.0004;
+    d = Math.min(d, sdRoundBox(x - cx, y - yy - 0.16 * (z - zz), z - zz, 0.02, 0.003, 0.0046, 0.0024));
   }
   return d;
 }
@@ -364,23 +385,20 @@ function hatShell(mode, thick, { extra = 0 } = {}) {
 const CAP = HAT_FIT.capped;
 function capBrimD(x, y, z) {
   if (z < 0.0 || y < 1.6 || y > 1.78) return 0.05;
-  // The brim leaves the front edge of the crown, pitched down ~13°, curved down at the sides.
-  // Its root sits inside the crown's front wall, just above the wall's lower edge, so crown and
-  // brim meet with no forehead showing between them (the root used to sit ~1.5 cm below a
-  // higher crown edge, leaving a window onto the forehead).
-  const e = edgeAngle(CAP.edge, 0);
-  const [cx, cy, cz] = [0, 1.648, 0.004];
-  const edgeY = cy + 0.127 * Math.cos(e) + 0.004;
-  const rootZ = cz + 0.115 * Math.sin(e);
-  const pitch = Math.tan(0.24);
-  const curl = 3.4;
-  const plane = y - (edgeY - pitch * Math.max(0, z - rootZ) - curl * x * x * sstep(0.04, 0.12, z + 0.04));
+  // Anchor the brim directly to the crown's own coverage edge (`u`), so it welds cleanly into
+  // the front wall from center forehead to both temples regardless of forehead fullness.
+  const { u } = coverage("capped", x, y, z);
+  const sd = scalpD(x, y, z);
+  const hOut = Math.max(0, sd - CAP.hatGap(1) - 0.001);
+  const pitch = Math.tan(0.22);
+  const curl = 2.8;
+  const plane = (u - 0.004) + pitch * hOut + curl * x * x * sstep(0.0, 0.045, hOut);
   const thick = Math.abs(plane) - 0.0034;
-  // Outline: a D-shape — the crown's front at the back, an ellipse at the front.
-  const reach = Math.hypot(x / 0.102, (z - 0.088) / 0.118) - 1;
-  const inner = -(scalpD(x, y, z) - CAP.hatGap(1) - 0.002);
-  const outline = Math.max(reach * 0.09, -z + 0.05);
-  return smax(smax(thick, outline, 0.004), inner, 0.003) + 0 * (cx + cz);
+  // Outline: a D-shape — anchored inside the crown's front wall, ellipse at the front.
+  const reach = Math.hypot(x / 0.104, (z - 0.088) / 0.122) - 1;
+  const inner = -(sd - CAP.hatGap(1) + 0.0015);
+  const outline = Math.max(reach * 0.09, -z + 0.045);
+  return smax(smax(thick, outline, 0.004), inner, 0.003);
 }
 
 /* ── fabric textures (normal-map detail, bake.mjs) ───────────────────────── */
@@ -465,7 +483,7 @@ export const TEMPLATES = {
     texture: TEXTURE.fleece,
     parts: [
       cloth("primary", inflate(shirtOff(0.0108), torsoAndSleeves({ hem: 0.913, sleeve: 0.915, neck: HOOD_NECK }), { detail: (x, y, z) => folds(x, y, z, 0.0012, 32) }), TOP_BOX),
-      cloth("primary", hoodD, [[-0.17, 1.38, -0.17], [0.17, 1.58, 0.06]], { h: 0.0022 }),
+      cloth("primary", hoodD, [[-0.16, 1.30, -0.18], [0.16, 1.50, 0.05]], { h: 0.0022 }),
       cloth("primary_dark", inflate(shirtOff(0.0108 + 0.0024), (x, y, z) => Math.max(pocketRegion(x, y, z), 0.913 - y)), [[-0.15, 0.92, 0.0], [0.15, 1.1, 0.18]], { h: 0.002 }),
       cloth("primary_dark", inflate(0.0108 + 0.0024, (x, y, z) => sleeveBand(0.865, 0.92, x, y, z), { detail: (x, y, z) => -rib(x - 0.3 * Math.sign(x), z, 50, 0.0007) }), TOP_BOX, { h: 0.002 }),
       cloth("primary_dark", inflate(overWaist(0.0108 + 0.0018), (x, y, z) => Math.max(y - 0.942, 0.912 - y, neckOpening(HOOD_NECK, x, y, z)), { detail: (x, y, z) => -rib(x, z, 120, 0.0007) }), [[-0.22, 0.87, -0.17], [0.22, 0.98, 0.18]], { h: 0.002 }),
@@ -515,18 +533,22 @@ export const TEMPLATES = {
     hides: ["chest", "abdomen", "elbows"],
     look: "suede",
     parts: [
-      cloth("primary", inflate(jacketOff(JACKET_BASE), torsoAndSleeves({ hem: 0.93, sleeve: 0.08, neck: JACKET_NECK }), { detail: (x, y, z) => folds(x, y, z, 0.0011, 30) }), TOP_BOX, { h: 0.0028 }),
-      cloth("secondary", inflate(jacketOff(JACKET_BASE + 0.0014), (x, y, z) => Math.max(armT(x, y, z) >= 0.005 ? -1 : 0.02, armPast(0.93, x, y, z)), { detail: (x, y, z) => folds(x, y, z, 0.0011, 30) }), TOP_BOX, { h: 0.0028, look: "leather" }),
+      cloth("primary", inflate(jacketOff(JACKET_BASE), torsoAndSleeves({ hem: 0.93, sleeve: null, neck: JACKET_NECK, extra: (x, y, z) => -armSeam(x, y, z) - 0.016 }), { detail: (x, y, z) => folds(x, y, z, 0.0011, 30) }), TOP_BOX, { h: 0.0028 }),
+      cloth("secondary", inflate(jacketOff(JACKET_BASE + 0.0032), (x, y, z) => Math.max(armSeam(x, y, z) - 0.002, armPast(0.93, x, y, z), neckOpening(JACKET_NECK, x, y, z)), { detail: (x, y, z) => folds(x, y, z, 0.0011, 30) }), TOP_BOX, { h: 0.0028, look: "leather" }),
       cloth("primary_dark", inflate(overWaist(JACKET_BASE + 0.0024), (x, y, z) => Math.max(y - 0.955, 0.908 - y), { detail: (x, y, z) => -rib(x, z, 110, 0.0008) - 0.0014 * gauss(y, 0.932, 0.0035) }), [[-0.24, 0.88, -0.19], [0.24, 1.0, 0.2]], { h: 0.0018 }),
-      cloth("primary_dark", inflate(jacketOff(JACKET_BASE + 0.0022), (x, y, z) => sleeveBand(0.885, 0.95, x, y, z), { detail: (x, y, z) => -rib(x - 0.3 * Math.sign(x), z, 50, 0.0007) }), TOP_BOX, { h: 0.0022 }),
+      cloth("primary_dark", inflate(jacketOff(JACKET_BASE + 0.0036), (x, y, z) => sleeveBand(0.885, 0.95, x, y, z), { detail: (x, y, z) => -rib(x - 0.3 * Math.sign(x), z, 50, 0.0007) }), TOP_BOX, { h: 0.0022 }),
       cloth("primary_dark", standCollar(JACKET_BASE, 0.022), [[-0.14, 1.39, -0.13], [0.14, 1.53, 0.13]], { h: 0.0018 }),
-      // Snaps down the front.
-      cloth("metal", inflate(overWaist(JACKET_BASE + 0.0024), (x, y, z) => {
-        if (z < 0.05) return 1;
-        let d = 1;
-        for (let i = 0; i < 5; i++) d = Math.min(d, Math.hypot(x, y - (1.0 + i * 0.09)) - 0.006);
-        return d;
-      }), [[-0.02, 0.97, 0.05], [0.02, 1.4, 0.22]], { h: 0.001 }),
+      // Five uniform, clearly defined metal snap buttons seated cleanly down the front placket.
+      built("metal", (b) => {
+        const jOff = jacketOff(JACKET_BASE);
+        for (let i = 0; i < 5; i++) {
+          const y = 1.005 + i * 0.092;
+          const off = jOff(0, y, 0.13) + 0.0022;
+          const c = onCloth([0, y, 0.14], off);
+          const w = y < 1.12 ? { Spine: 0.65, Spine1: 0.35 } : y < 1.26 ? { Spine1: 0.55, Spine2: 0.45 } : { Spine2: 1 };
+          ellipsoid(b, { c, r: [0.0072, 0.0072, 0.0026], rows: 5, cols: 12, w });
+        }
+      }, { skinned: true }),
       // Felt chest patch.
       cloth("secondary", inflate(JACKET_BASE + 0.0024, (x, y, z) => (z < 0.03 ? 1 : sdRoundBox(x - 0.075, y - 1.27, 0, 0.03, 0.034, 1, 0.011))), [[0.02, 1.2, 0.03], [0.13, 1.34, 0.22]], { h: 0.0015 }),
     ],
@@ -719,7 +741,7 @@ export const TEMPLATES = {
       rigid("secondary", (x, y, z) => {
         const { u, v } = coverage("covered", x, y, z);
         const inner = scalpD(x, y, z) - HAT_FIT.covered.hatGap(v);
-        let d = Math.max(inner - 0.0095, -inner + 0.0025, u - 0.036, -u);
+        let d = Math.max(inner - 0.0095, -inner + 0.0004, u - 0.036, -u);
         d = smax(d, 0, 0) ;
         const { phi } = polar(x, y, z);
         d += 0.0008 * Math.abs(Math.sin(phi * 34));
@@ -749,22 +771,19 @@ export const TEMPLATES = {
         return d;
       }, [[-0.14, 1.58, -0.15], [0.14, 1.82, 0.14]], { h: 0.0012 }),
       rigid("primary", (x, y, z) => {
-        // Brim: a sloping ring from the crown's edge, 5.5 cm wide, pitched down ~28°.
+        // Brim: anchored directly to the covered crown edge (`u`) 360° around the head,
+        // sloping down ~26° for 5.5 cm with zero forehead/temple gap.
         const { u } = coverage("covered", x, y, z);
-        const { phi } = polar(x, y, z);
-        const e = edgeAngle(HAT_FIT.covered.edge, phi);
-        const ring = -u; // distance below the edge
-        const slope = Math.tan(0.5);
-        const edgeY = 1.648 + 0.128 * Math.cos(e);
-        const r0 = Math.hypot(x, z - 0.004);
-        const target = edgeY - slope * Math.max(0, r0 - 0.105) + 0.006;
-        let d = Math.abs(y - target) - 0.0025;
-        d = smax(d, r0 - 0.168, 0.004);
-        d = smax(d, -(scalpD(x, y, z) - 0.006), 0.003);
-        d = smax(d, ring - 0.07, 0.003);
-        d = smax(d, -ring - 0.006, 0.003);
+        const sd = scalpD(x, y, z);
+        const gap = HAT_FIT.covered.hatGap(1);
+        const hOut = Math.max(0, sd - gap - 0.001);
+        const slope = Math.tan(0.46);
+        const plane = (u - 0.005) + slope * hOut;
+        let d = Math.abs(plane) - 0.0028;
+        d = smax(d, hOut - 0.056, 0.004);
+        d = smax(d, -(sd - gap + 0.0015), 0.003);
         return d;
-      }, [[-0.18, 1.54, -0.19], [0.18, 1.72, 0.19]], { h: 0.0013 }),
+      }, [[-0.19, 1.54, -0.20], [0.19, 1.75, 0.20]], { h: 0.0013 }),
     ],
   },
   hat_helmet: {
@@ -1019,7 +1038,7 @@ const onBody = (p, off) => onField(bodyD, p, off);
 const drapedBodyD = (x, y, z) => smin(bodyD(x, y, z), drapeD(x, y, z), 0.01);
 /** Sits cleanly on top of tees/jerseys across the chest while hugging the bare neck above the collar. */
 export const CHAIN_OFF = L.top + 0.0072;
-const chainOffsetAt = (y) => lerp(CHAIN_OFF, 0.0052, sstep(1.415, 1.458, y));
+const chainOffsetAt = (y) => lerp(CHAIN_OFF, 0.0115, sstep(1.40, 1.47, y));
 const onChainSurface = (p, extra = 0) => onField(p[1] < 1.42 ? drapedBodyD : bodyD, p, chainOffsetAt(p[1]) + extra);
 export function chainPath() {
   const half = [
@@ -1044,7 +1063,7 @@ const LINK = { R: 0.0041, Rz: 0.0031, r: 0.00118, step: 0.0058, seg: 6, tubeSeg:
 // Cuban: heavy flat curb links, nested tight, each twisted a little against the last.
 const CUBAN = { R: 0.0056, Rz: 0.004, r: 0.0023, step: 0.0064, seg: 6, tubeSeg: 3, lift: 0.0012, phi: (i) => (i % 2 ? 0.32 : -0.32) };
 // Rope: many small leaning links turning round the chain, so it reads as a twisted cord.
-const ROPE = { R: 0.0037, Rz: 0.0029, r: 0.00145, step: 0.0044, seg: 5, tubeSeg: 3, lift: 0.0008, tilt: 0.5, phi: (i) => i * 0.62 };
+const ROPE = { R: 0.0037, Rz: 0.0029, r: 0.00145, step: 0.0046, seg: 5, tubeSeg: 3, lift: 0.0008, tilt: 0.5, phi: (i) => i * 0.62 };
 
 /** Points every `step` along the chain, with the chain's tangent and the surface normal there. */
 function chainStations(step) {

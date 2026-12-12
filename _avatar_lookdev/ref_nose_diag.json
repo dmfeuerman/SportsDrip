@@ -1,0 +1,20 @@
+{
+  "Head_oval": {
+    "verts": 2444,
+    "nose_faces": 32,
+    "nonman_edges": 12,
+    "flipped_ny_gt_0.2": 0
+  },
+  "Head_oval.001": {
+    "verts": 2400,
+    "nose_faces": 256,
+    "nonman_edges": 90,
+    "flipped_ny_gt_0.2": 3
+  },
+  "Head_oval.002": {
+    "verts": 59512,
+    "nose_faces": 22848,
+    "nonman_edges": 522,
+    "flipped_ny_gt_0.2": 4738
+  }
+}

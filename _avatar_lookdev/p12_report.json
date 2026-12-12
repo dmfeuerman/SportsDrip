@@ -1,0 +1,24 @@
+{
+  "verts": 4753,
+  "faces": 4752,
+  "shape_keys": [
+    "Basis",
+    "buildSlim",
+    "buildBroad",
+    "frameFem",
+    "lipsFull",
+    "mouthWide",
+    "mouthSmileLeft",
+    "mouthSmileRight",
+    "jawOpen"
+  ],
+  "target": [
+    0.0005,
+    -0.0069,
+    1.6228
+  ],
+  "z_range_pose": [
+    1.5014,
+    1.7741
+  ]
+}

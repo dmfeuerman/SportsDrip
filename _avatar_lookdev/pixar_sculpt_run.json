@@ -1,0 +1,17 @@
+{
+  "status": "ok",
+  "applied_replacements": 12,
+  "total_replacements": 12,
+  "build": {
+    "version": "pixar_hero_sculpt_v5",
+    "collection": "PIXAR_HERO",
+    "bust_verts": 30954,
+    "bust_polys": 31084,
+    "eyes_verts": 3940,
+    "lashes_verts": 312,
+    "brows_verts": 540,
+    "ears_verts": 6484,
+    "render_hero": "/Users/dylanfeuerman/Documents/School/new folder/sportdrip/_avatar_lookdev/snapshots/pixar_sculpt_v5_hero_pair.png",
+    "render_8panel": null
+  }
+}

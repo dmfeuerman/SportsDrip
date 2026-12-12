@@ -1,0 +1,69 @@
+{
+  "flipped_faces": 245,
+  "boundary_drift_mm": 0.0,
+  "sym_err": {
+    "median_mm": 0.0,
+    "p95_mm": 0.007,
+    "max_mm": 0.155
+  },
+  "front_sil": [
+    {
+      "z": 0.675,
+      "max_ax": 0.0266
+    },
+    {
+      "z": 0.683,
+      "max_ax": 0.0332
+    },
+    {
+      "z": 0.691,
+      "max_ax": 0.0398
+    },
+    {
+      "z": 0.699,
+      "max_ax": 0.0529
+    },
+    {
+      "z": 0.707,
+      "max_ax": 0.0595
+    },
+    {
+      "z": 0.715,
+      "max_ax": 0.0646
+    },
+    {
+      "z": 0.723,
+      "max_ax": 0.069
+    },
+    {
+      "z": 0.731,
+      "max_ax": 0.0737
+    },
+    {
+      "z": 0.739,
+      "max_ax": 0.081
+    },
+    {
+      "z": 0.747,
+      "max_ax": 0.0854
+    },
+    {
+      "z": 0.755,
+      "max_ax": 0.0886
+    },
+    {
+      "z": 0.763,
+      "max_ax": 0.091
+    },
+    {
+      "z": 0.771,
+      "max_ax": 0.0925
+    },
+    {
+      "z": 0.779,
+      "max_ax": 0.0936
+    }
+  ],
+  "after_skin": "/Users/dylanfeuerman/Documents/School/new folder/sportdrip/_avatar_lookdev/snapshots/jaw_v_after_skin.png",
+  "after_clay": "/Users/dylanfeuerman/Documents/School/new folder/sportdrip/_avatar_lookdev/snapshots/jaw_v_after_clay.png"
+}

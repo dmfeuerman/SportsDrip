@@ -1,0 +1,16 @@
+{
+  "verts": 8545,
+  "faces": 8544,
+  "nonman_above_neck": 0,
+  "shape_keys": [
+    "Basis",
+    "buildSlim",
+    "buildBroad",
+    "frameFem",
+    "lipsFull",
+    "mouthWide",
+    "mouthSmileLeft",
+    "mouthSmileRight",
+    "jawOpen"
+  ]
+}

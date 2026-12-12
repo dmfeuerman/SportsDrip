@@ -1,0 +1,20 @@
+{
+  "status": "ok",
+  "version": "v8.0",
+  "rebuilt_heads": [
+    "Head_oval.002",
+    "Head_oval_straight.002",
+    "Head_oval_broad.002",
+    "Head_round.002",
+    "Head_round_straight.002",
+    "Head_round_broad.002",
+    "Head_square.002",
+    "Head_square_straight.002",
+    "Head_square_broad.002",
+    "Head_heart.002",
+    "Head_heart_straight.002",
+    "Head_heart_broad.002"
+  ],
+  "head_verts": 36801,
+  "render": "/Users/dylanfeuerman/Documents/School/new folder/sportdrip/_avatar_lookdev/snapshots/current_model_8frame.png"
+}

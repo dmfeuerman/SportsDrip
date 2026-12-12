@@ -1,0 +1,113 @@
+{
+  "head_pose_rot": [
+    0.9991,
+    0.0188,
+    0.037,
+    0.004
+  ],
+  "eye_centers_before": {
+    "Eyes.002": {
+      "min_x": -0.0478,
+      "max_x": 0.0653,
+      "mid_x": 0.0087,
+      "parent_type": "BONE",
+      "parent_bone": "Head"
+    },
+    "Iris.002": {
+      "min_x": -0.0412,
+      "max_x": 0.0612,
+      "mid_x": 0.01,
+      "parent_type": "BONE",
+      "parent_bone": "Head"
+    },
+    "Pupils.002": {
+      "min_x": -0.0336,
+      "max_x": 0.0544,
+      "mid_x": 0.0104,
+      "parent_type": "BONE",
+      "parent_bone": "Head"
+    },
+    "Lids_almond.002": {
+      "min_x": -0.0495,
+      "max_x": 0.067,
+      "mid_x": 0.0087,
+      "parent_type": "BONE",
+      "parent_bone": "Head"
+    },
+    "Lashes_almond.002": {
+      "min_x": -0.0506,
+      "max_x": 0.0685,
+      "mid_x": 0.009,
+      "parent_type": "BONE",
+      "parent_bone": "Head"
+    },
+    "Brows_Sculpted": {
+      "min_x": -0.068,
+      "max_x": 0.068,
+      "mid_x": 0.0,
+      "parent_type": "OBJECT",
+      "parent_bone": ""
+    },
+    "Head_Ears_Sculpted": {
+      "min_x": -0.1176,
+      "max_x": 0.1176,
+      "mid_x": -0.0,
+      "parent_type": "OBJECT",
+      "parent_bone": ""
+    }
+  },
+  "head_pose_loc": [
+    0.0,
+    0.0,
+    -0.0
+  ],
+  "neck_pose_rot": [
+    1.0,
+    0.0005,
+    0.0068,
+    -0.0001
+  ],
+  "common_eye_shift_x": -0.0087,
+  "symmetry_after": {
+    "Head_oval.002": {
+      "median_mm": 0.37,
+      "p95_mm": 1.742,
+      "max_mm": 5.336
+    },
+    "Head_Ears_Sculpted": {
+      "median_mm": 0.0,
+      "p95_mm": 0.0,
+      "max_mm": 0.0
+    },
+    "Brows_Sculpted": {
+      "median_mm": 2.163,
+      "p95_mm": 4.414,
+      "max_mm": 5.404
+    },
+    "Eyes.002": {
+      "median_mm": 4.222,
+      "p95_mm": 7.025,
+      "max_mm": 10.514
+    },
+    "Iris.002": {
+      "median_mm": 6.576,
+      "p95_mm": 7.377,
+      "max_mm": 10.007
+    },
+    "Pupils.002": {
+      "median_mm": 7.046,
+      "p95_mm": 8.005,
+      "max_mm": 8.968
+    },
+    "Lids_almond.002": {
+      "median_mm": 2.88,
+      "p95_mm": 7.61,
+      "max_mm": 10.57
+    },
+    "Lashes_almond.002": {
+      "median_mm": 5.237,
+      "p95_mm": 10.699,
+      "max_mm": 11.051
+    }
+  }
+}

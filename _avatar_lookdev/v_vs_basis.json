@@ -1,0 +1,14 @@
+{
+  "max_v_vs_basis_diff": 0.0,
+  "ref_nose_y_min": [
+    0.0001,
+    -0.1285,
+    0.7647
+  ],
+  "ref_nose_z_range": [
+    0.7504,
+    0.8076
+  ],
+  "obj_has_anim": false,
+  "sk_has_anim": false
+}
