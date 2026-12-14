@@ -140,10 +140,11 @@ export type Equipped = Partial<Record<Slot, string>>;
  * written before them must still pass validation) and render as their
  * replacement — see LEGACY_BASE.
  */
-export const BASE_MODELS = ["sd_base_v3", "sd_base_v2", "sd_base_v1"];
-export const DEFAULT_BASE = "sd_base_v3";
-/** sd_base_v1 was the articulated mannequin, v2 the realistic procedural body; v3 replaced both. */
-export const LEGACY_BASE: Record<string, string> = { sd_base_v1: "sd_base_v3", sd_base_v2: "sd_base_v3" };
+export const BASE_MODELS = ["superhero_male", "sd_base_v3", "sd_base_v2", "sd_base_v1"];
+/** Superhero_Male_FullBody on the hero rig (sd_rig_hero) — every bundled wearable is fitted to it. */
+export const DEFAULT_BASE = "superhero_male";
+/** Earlier bases (v1 mannequin, v2 procedural body, v3 stylised body) all render as the current one. */
+export const LEGACY_BASE: Record<string, string> = { sd_base_v1: "superhero_male", sd_base_v2: "superhero_male", sd_base_v3: "superhero_male" };
 
 export const SKIN_TONES = [
   // Human range, spanning the Fitzpatrick scale.
@@ -160,7 +161,7 @@ export const HAIR_STYLE_IDS = ["buzz", "short_crop", "fade", "curls", "afro", "b
 export const FACE_SHAPE_IDS = ["oval", "round", "square", "heart"];
 export const EYE_SHAPE_IDS = ["round", "almond", "sleepy"];
 export const EYEBROW_IDS = ["soft", "arched", "bold", "none"];
-export const FACIAL_HAIR_IDS = ["none", "stubble", "goatee", "beard"];
+export const FACIAL_HAIR_IDS = ["none", "stubble", "goatee", "mustache", "beard", "long"];
 export const NOSE_SHAPE_IDS = ["button", "straight", "broad"];
 export const MOUTH_SHAPE_IDS = ["neutral", "full", "wide"];
 export const FACE_STYLE_IDS: FaceStyle[] = ["mannequin", "features"];
@@ -193,63 +194,69 @@ export interface TemplateInfo {
 
 /**
  * Every bundled garment template. Must match the `sdAvatar` metadata inside
- * assets/avatar/<id>.glb — the asset tests compare them, and fitcheck.mjs
- * proves each garment really covers the regions it hides.
+ * assets/avatar/<id>.glb. `hides` is measured on the hero body by
+ * _avatar_lookdev/hero_rig/export_wardrobe.py (a region is hidden only when
+ * every vertex of it is under cloth, with a 1.5 cm margin to open skin).
  */
 export const TEMPLATE_INFO: Record<string, TemplateInfo> = {
-  hat_cap: { slot: "hat", hairMode: "capped", excludes: [], hides: [] },
   hat_beanie: { slot: "hat", hairMode: "covered", excludes: [], hides: [] },
   hat_bucket: { slot: "hat", hairMode: "covered", excludes: [], hides: [] },
-  hat_helmet: { slot: "hat", hairMode: "helmet", excludes: [], hides: [] },
+  hat_cap: { slot: "hat", hairMode: "capped", excludes: [], hides: [] },
   hat_crown: { slot: "hat", hairMode: null, excludes: [], hides: [] },
   hat_headband: { slot: "hat", hairMode: "banded", excludes: [], hides: [] },
-  eyewear_shades: { slot: "eyewear", hairMode: null, excludes: [], hides: [] },
+  hat_helmet: { slot: "hat", hairMode: "helmet", excludes: [], hides: [] },
   eyewear_aviator: { slot: "eyewear", hairMode: null, excludes: [], hides: [] },
-  eyewear_round: { slot: "eyewear", hairMode: null, excludes: [], hides: [] },
-  eyewear_wayfarer: { slot: "eyewear", hairMode: null, excludes: [], hides: [] },
-  eyewear_shield: { slot: "eyewear", hairMode: null, excludes: [], hides: [] },
   eyewear_cateye: { slot: "eyewear", hairMode: null, excludes: [], hides: [] },
-  top_tee: { slot: "top", hairMode: null, excludes: [], hides: ["shoulders", "chest", "abdomen", "upperArms"] },
-  top_longsleeve: { slot: "top", hairMode: null, excludes: [], hides: ["shoulders", "chest", "abdomen", "upperArms", "elbows"] },
-  top_jersey: { slot: "top", hairMode: null, excludes: [], hides: [] },
-  top_hoodie: { slot: "top", hairMode: null, excludes: [], hides: ["shoulders", "chest", "abdomen", "waist", "upperArms", "elbows"] },
-  outerwear_bomber: { slot: "outerwear", hairMode: null, excludes: [], hides: ["shoulders", "chest", "abdomen", "elbows"] },
-  outerwear_varsity: { slot: "outerwear", hairMode: null, excludes: [], hides: ["shoulders", "chest", "abdomen", "elbows"] },
-  outerwear_puffer: { slot: "outerwear", hairMode: null, excludes: [], hides: ["neck", "shoulders", "chest", "abdomen", "upperArms", "elbows"] },
-  outerwear_bomber_open: { slot: "outerwear", hairMode: null, excludes: [], hides: [] },
-  outerwear_puffer_open: { slot: "outerwear", hairMode: null, excludes: [], hides: ["elbows"] },
+  eyewear_round: { slot: "eyewear", hairMode: null, excludes: [], hides: [] },
+  eyewear_shades: { slot: "eyewear", hairMode: null, excludes: [], hides: [] },
+  eyewear_shield: { slot: "eyewear", hairMode: null, excludes: [], hides: [] },
+  eyewear_wayfarer: { slot: "eyewear", hairMode: null, excludes: [], hides: [] },
+  top_hoodie: { slot: "top", hairMode: null, excludes: [], hides: ["upperArms", "elbows"] },
+  top_jersey: { slot: "top", hairMode: null, excludes: [], hides: ["abdomen", "waist"] },
+  top_longsleeve: { slot: "top", hairMode: null, excludes: [], hides: ["chest", "abdomen", "waist", "upperArms", "elbows"] },
+  top_sweater: { slot: "top", hairMode: null, excludes: [], hides: ["chest", "abdomen", "waist", "upperArms", "elbows"] },
+  top_sweatshirt: { slot: "top", hairMode: null, excludes: [], hides: ["chest", "abdomen", "waist", "upperArms", "elbows"] },
+  top_tee: { slot: "top", hairMode: null, excludes: [], hides: ["chest", "abdomen", "waist"] },
+  outerwear_bomber: { slot: "outerwear", hairMode: null, excludes: [], hides: ["abdomen", "waist", "upperArms", "elbows"] },
+  outerwear_bomber_open: { slot: "outerwear", hairMode: null, excludes: [], hides: ["upperArms", "elbows"] },
+  outerwear_puffer: { slot: "outerwear", hairMode: null, excludes: [], hides: ["abdomen", "waist", "upperArms", "elbows"] },
+  outerwear_puffer_open: { slot: "outerwear", hairMode: null, excludes: [], hides: [] },
+  outerwear_varsity: { slot: "outerwear", hairMode: null, excludes: [], hides: ["abdomen", "waist", "elbows"] },
   outerwear_varsity_open: { slot: "outerwear", hairMode: null, excludes: [], hides: ["elbows"] },
-  bottom_shorts: { slot: "bottom", hairMode: null, excludes: [], hides: ["hips", "thighs"] },
-  bottom_pants: { slot: "bottom", hairMode: null, excludes: [], hides: ["hips", "thighs", "knees"] },
-  bottom_joggers: { slot: "bottom", hairMode: null, excludes: [], hides: ["hips", "thighs", "knees"] },
-  shoes_sneaker: { slot: "shoes", hairMode: null, excludes: [], hides: [] },
+  bottom_joggers: { slot: "bottom", hairMode: null, excludes: [], hides: ["hips", "thighs", "knees", "shins"] },
+  bottom_pants: { slot: "bottom", hairMode: null, excludes: [], hides: ["knees", "shins"] },
+  bottom_shorts: { slot: "bottom", hairMode: null, excludes: [], hides: [] },
+  bottom_sweatpants: { slot: "bottom", hairMode: null, excludes: [], hides: ["thighs", "knees", "shins"] },
+  shoes_boots: { slot: "shoes", hairMode: null, excludes: [], hides: ["feet"] },
   shoes_hightop: { slot: "shoes", hairMode: null, excludes: [], hides: ["feet"] },
+  shoes_slides: { slot: "shoes", hairMode: null, excludes: [], hides: [] },
+  shoes_sneaker: { slot: "shoes", hairMode: null, excludes: [], hides: ["feet"] },
+  acc_bracelet: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
   acc_chain: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
-  acc_chain_star: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
-  acc_chain_bolt: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
-  acc_chain_crown: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
-  acc_chain_heart: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
   acc_chain_ball: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
-  acc_chain_football: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
-  acc_chain_trophy: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
-  acc_chain_number: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
-  acc_chain_diamond: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
-  acc_chain_dogtag: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
-  acc_chain_cuban: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+  acc_chain_bolt: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
   acc_chain_chip: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
-  acc_chain_dice: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
-  acc_chain_horseshoe: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
   acc_chain_clover: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+  acc_chain_crown: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+  acc_chain_cuban: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+  acc_chain_diamond: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+  acc_chain_dice: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+  acc_chain_dogtag: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+  acc_chain_football: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+  acc_chain_heart: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+  acc_chain_horseshoe: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+  acc_chain_number: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
   acc_chain_rope: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+  acc_chain_star: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
   acc_chain_tennis: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+  acc_chain_trophy: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+  acc_headphones: { slot: "accessory", hairMode: "banded", excludes: ["hat"], hides: [] },
   acc_watch: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
+  acc_watch_chrono: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
   acc_watch_digital: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
   acc_watch_diver: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
-  acc_watch_chrono: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
   acc_watch_dress: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
   acc_watch_rugged: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
-  acc_bracelet: { slot: "accessory", hairMode: null, excludes: [], hides: [] },
-  acc_headphones: { slot: "accessory", hairMode: "banded", excludes: ["hat"], hides: [] },
 };
 
 /** The catalog fields these rules read. */
@@ -280,6 +287,8 @@ const INFER: Array<[Slot, RegExp, string]> = [
   ["hat", /bucket/, "hat_bucket"],
   ["hat", /./, "hat_cap"],
   ["top", /hood/, "top_hoodie"],
+  ["top", /sweatshirt|crew/, "top_sweatshirt"],
+  ["top", /sweater|knit/, "top_sweater"],
   ["top", /jersey|tank/, "top_jersey"],
   ["top", /long/, "top_longsleeve"],
   ["top", /./, "top_tee"],
@@ -289,10 +298,13 @@ const INFER: Array<[Slot, RegExp, string]> = [
   ["outerwear", /varsity|letterman/, "outerwear_varsity"],
   ["outerwear", /puffer|parka/, "outerwear_puffer"],
   ["outerwear", /./, "outerwear_bomber"],
+  ["bottom", /sweatpant/, "bottom_sweatpants"],
   ["bottom", /jogger/, "bottom_joggers"],
   ["bottom", /pant|jean|trouser/, "bottom_pants"],
   ["bottom", /./, "bottom_shorts"],
-  ["shoes", /high|boot/, "shoes_hightop"],
+  ["shoes", /boot/, "shoes_boots"],
+  ["shoes", /slide|sandal|flip/, "shoes_slides"],
+  ["shoes", /high/, "shoes_hightop"],
   ["shoes", /./, "shoes_sneaker"],
   ["eyewear", /./, "eyewear_shades"],
   ["accessory", /watch/, "acc_watch"],

@@ -44,7 +44,7 @@ async function renderItem(item: any) {
   if (!piece || !piece.template) return null;
   rig ??= new AvatarRig(await load(DEFAULT_BASE));
   const gltf = await load(piece.template);
-  rig.setAppearance({ height: 0.5, bodyType: 0.5, skinTone: "#d8c3a5", hairStyle: "bald", hairColor: "#000000" } as any, { hair: null, facialHair: null });
+  rig.setAppearance({ height: 0.5, bodyType: 0.5, skinTone: "#d8c3a5", hairStyle: "bald", hairColor: "#000000" } as any, { hair: null, facialHair: null, tattoos: {} });
   rig.setOutfit({ pieces: [piece], hairMode: null, missing: [] } as any, [{ piece, gltf }] as any);
   rig.restPose();
   rig.setBaseVisible(false);

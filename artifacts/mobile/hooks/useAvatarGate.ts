@@ -31,6 +31,7 @@ async function warmAvatarAssets(owned: string[], catalog: Map<string, any>) {
   }
   const parts = [
     ...HAIR_STYLES.map((h) => hairAssetKey(h.id)),
+    "hair_under_hat",
     ...FACIAL_HAIR.map((f) => facialHairAssetKey(f.id)),
   ].filter((k): k is string => !!k && !!assetEntry(k));
   for (const k of [...new Set(parts)]) await loadAsset({ key: k }).catch(() => undefined);
@@ -74,7 +75,7 @@ export function useAvatarGate(
     let alive = true;
     const look = normalizeAvatar(avatar as never);
     const outfit = resolveOutfit(equipped ?? {}, catalog);
-    Promise.all([loadAsset({ key: baseEntry(look.base).key }), loadParts(look), loadGarments(outfit.pieces)])
+    Promise.all([loadAsset({ key: baseEntry(look.base).key }), loadParts(look, outfit.hairMode), loadGarments(outfit.pieces)])
       .catch(() => undefined)
       .finally(() => {
         if (alive) setLoaded(true);

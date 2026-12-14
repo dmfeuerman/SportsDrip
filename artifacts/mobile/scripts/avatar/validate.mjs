@@ -48,7 +48,31 @@ const BUDGET = {
   // One beard per face shape, each with its face and expression blendshapes.
   facialHair: { drawn: 2_500, tris: 12_000, bytes: 750_000 },
 };
-const KINDS = Object.keys(BUDGET);
+/**
+ * sd_rig_hero: the Superhero_Male_FullBody character (superhero_male.glb) and the wardrobe fitted to it
+ * (_avatar_lookdev/hero_rig). Same bone names and hierarchy, but rest joints and sockets are the hero's own;
+ * they ship in the base's metadata (sdAvatar.joints) and every hero asset must match them.
+ */
+export const HERO_RIG_ID = "sd_rig_hero";
+const HERO_BUDGET = {
+  base: { drawn: 18_000, tris: 20_000, bytes: 2_600_000 },
+  garment: { drawn: 9_000, tris: 9_000, bytes: 600_000 },
+  tattoo: { drawn: 4_000, tris: 4_000, bytes: 200_000 },
+  hair: { drawn: 20_000, tris: 60_000, bytes: 1_200_000 },
+  facialHair: { drawn: 9_000, tris: 12_000, bytes: 400_000 },
+};
+let heroRest;
+function heroRestTable() {
+  if (heroRest !== undefined) return heroRest;
+  try {
+    const { json } = readGlb(readFileSync(join(assetDir(), "superhero_male.glb")));
+    heroRest = json.scenes?.[json.scene ?? 0]?.extras?.sdAvatar?.joints ?? null;
+  } catch {
+    heroRest = null;
+  }
+  return heroRest;
+}
+const KINDS = [...Object.keys(BUDGET), "tattoo"];
 /** Blendshapes the runtime drives, per part. */
 const MOUTH_MORPHS = ["lipsFull", "mouthWide"];
 const FACE_MORPHS = ["noseStraight", "noseBroad", ...MOUTH_MORPHS];
@@ -106,7 +130,7 @@ export function validateGlb(file) {
   const meta = scene?.extras?.sdAvatar ?? null;
   if (!meta) errors.push("scene extras.sdAvatar missing (asset metadata)");
   else {
-    if (meta.rig !== RIG_ID) errors.push(`rig is ${meta.rig}, expected ${RIG_ID}`);
+    if (meta.rig !== RIG_ID && meta.rig !== HERO_RIG_ID) errors.push(`rig is ${meta.rig}, expected ${RIG_ID} or ${HERO_RIG_ID}`);
     if (!KINDS.includes(meta.kind)) errors.push(`kind must be ${KINDS.join("|")}, got ${meta.kind}`);
     if (!Number.isInteger(meta.version)) errors.push("version must be an integer");
     if (meta.kind === "garment") {
@@ -121,6 +145,10 @@ export function validateGlb(file) {
     if ((meta.kind === "hair" || meta.kind === "facialHair") && meta.part && meta.part !== basename(file, ".glb")) warnings.push(`part ${meta.part} differs from file name`);
   }
 
+  const hero = meta?.rig === HERO_RIG_ID;
+  const HREST = hero ? heroRestTable() : null;
+  if (hero && !HREST) errors.push("hero asset, but superhero_male.glb has no sdAvatar.joints to check it against");
+  const restOf = (b) => (hero ? HREST?.[b] : REST[b]);
   const nodes = gltf.nodes ?? [];
   const parentOf = new Map();
   nodes.forEach((n, i) => (n.children ?? []).forEach((c) => parentOf.set(c, i)));
@@ -141,15 +169,21 @@ export function validateGlb(file) {
     const p = parentOf.get(i);
     if (parent && nameOf(p) !== parent) errors.push(`bone ${bone} parent is ${nameOf(p)}, expected ${parent}`);
     const t = translation(nodes[i]);
-    const pp = parent ? REST[parent] : [0, 0, 0];
-    const want = REST[bone].map((v, k) => v - pp[k]);
-    if (parent && t.some((v, k) => Math.abs(v - want[k]) > 0.001)) errors.push(`bone ${bone} rest offset differs from rig`);
+    const pp = parent ? restOf(parent) : [0, 0, 0];
+    const want = (restOf(bone) ?? [0, 0, 0]).map((v, k) => v - (pp?.[k] ?? 0));
+    if (parent && (!hero || HREST) && t.some((v, k) => Math.abs(v - want[k]) > 0.001)) errors.push(`bone ${bone} rest offset differs from rig`);
     if (rotated(nodes[i])) errors.push(`bone ${bone} has a rest rotation (rig bones are world-aligned)`);
   }
 
   // Sockets: wherever present they must sit where the rig says. The base must have all of them.
   for (const [name, s] of Object.entries(SOCKETS)) {
     const i = byName.get(`Socket_${name}`);
+    if (hero) {
+      // Hero sockets are fitted to the hero (position + per-axis scale, see hero_rig/fit_rigid.py); only the base must have them all.
+      if (i === undefined && meta?.kind === "base") errors.push(`base is missing socket ${name}`);
+      if (i !== undefined && nameOf(parentOf.get(i)) !== s.bone) errors.push(`socket ${name} must be on ${s.bone}`);
+      continue;
+    }
     if (i === undefined) {
       if (meta?.kind === "base") errors.push(`base is missing socket ${name}`);
       continue;
@@ -201,7 +235,7 @@ export function validateGlb(file) {
       const skin = gltf.skins[n.skin];
       for (const j of skin.joints) if (!PARENT.hasOwnProperty(nameOf(j))) errors.push(`${n.name}: joint ${nameOf(j)} is not a rig bone`);
       // Skinned garments should follow the body build; without the shapes they'd clip on a broad build.
-      if (meta?.kind === "garment" && !BUILD_MORPHS.every((m) => morphsOf[n.name].includes(m))) warnings.push(`${n.name}: no ${BUILD_MORPHS.join("/")} blendshapes; it won't follow the body build`);
+      if (!hero && meta?.kind === "garment" && !BUILD_MORPHS.every((m) => morphsOf[n.name].includes(m))) warnings.push(`${n.name}: no ${BUILD_MORPHS.join("/")} blendshapes; it won't follow the body build`);
     }
   });
   if (meta?.kind === "garment" && rigidOnSocket && !meta.attach) warnings.push("rigid parts on a socket but no attach spec; they'll sit at the socket as authored");
@@ -222,7 +256,17 @@ export function validateGlb(file) {
   const sum = (names) => names.reduce((t, n) => t + (meshTris[n] ?? 0), 0);
   const max = (names) => Math.max(0, ...names.map((n) => meshTris[n] ?? 0));
   let drawn = tris;
-  if (meta?.kind === "base") {
+  if (hero) {
+    // The hero ships one head, eyes and three brow variants; hairstyles' hat variants are optional.
+    if (meta?.kind === "base") {
+      need([...BODY_REGIONS.map((r) => `Body_${r}`), "Head_oval", "Eyes"], "base");
+      needMorphs(BODY_REGIONS.map((r) => `Body_${r}`), BUILD_MORPHS);
+      if (!(gltf.animations ?? []).some((a) => a.name === "idle")) errors.push("base needs an idle animation");
+      drawn = tris - sum(["Brows_arched", "Brows_bold"]);
+    }
+    if (meta?.kind === "hair") drawn = Math.max(...[null, ...HAIR_MODES].map((m) => sum([m ? `Hair_${m}` : "Hair"])));
+    if (meta?.kind === "facialHair") need(["Beard_oval"], "facial hair");
+  } else if (meta?.kind === "base") {
     const body = BODY_REGIONS.map((r) => `Body_${r}`);
     need([...body, "Underwear", "Eyes", "Iris", "Pupils", "Teeth"], "base");
     const heads = FACE_SHAPES.flatMap((f) => NOSE_SHAPES.map((n) => (n === "button" ? `Head_${f}` : `Head_${f}_${n}`)));
@@ -241,17 +285,17 @@ export function validateGlb(file) {
       max(EYE_SHAPES.map((e) => `Lashes_${e}`)) +
       max(EYEBROWS.map((s) => `Brows_${s}`));
   }
-  if (meta?.kind === "hair") {
+  if (!hero && meta?.kind === "hair") {
     need(["Hair", ...HAIR_MODES.map((m) => `Hair_${m}`)], "hairstyle");
     drawn = Math.max(...[null, ...HAIR_MODES].map((m) => sum([m ? `Hair_${m}` : "Hair", m ? `HairTie_${m}` : "HairTie"])));
   }
-  if (meta?.kind === "facialHair") {
+  if (!hero && meta?.kind === "facialHair") {
     need(FACE_SHAPES.map((f) => `Beard_${f}`), "facial hair");
     needMorphs(FACE_SHAPES.map((f) => `Beard_${f}`), [...FACE_MORPHS, ...MOUTH_EXPRESSIONS]);
     drawn = Math.max(...FACE_SHAPES.map((f) => sum([`Beard_${f}`, `BeardShadow_${f}`])));
   }
 
-  const budget = BUDGET[meta?.kind] ?? BUDGET.garment;
+  const budget = (hero ? HERO_BUDGET : BUDGET)[meta?.kind] ?? BUDGET.garment;
   const bytes = statSync(file).size;
   if (drawn > budget.drawn) errors.push(`${drawn} triangles drawn exceeds the ${budget.drawn} budget`);
   if (tris > budget.tris) errors.push(`${tris} triangles in the file exceeds the ${budget.tris} budget`);

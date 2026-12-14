@@ -12,7 +12,7 @@ export const RIG_ID = "sd_rig_v3";
 export interface AvatarAssetEntry {
   module: number;
   /** base character, garment template, or an appearance part (one hairstyle / facial-hair style). */
-  kind: "base" | "garment" | "hair" | "facialHair";
+  kind: "base" | "garment" | "hair" | "facialHair" | "tattoo";
   version: number;
   slot?: Slot;
   hairMode?: HairMode | null;
@@ -20,8 +20,24 @@ export interface AvatarAssetEntry {
   bytes: number;
 }
 
-/** Appearance parts load per look: one hairstyle and one facial-hair style at a time. */
-export const hairAssetKey = (style: string | undefined | null) => (style && style !== "bald" ? `hair_${style}` : null);
+/** Appearance parts load per look: one hairstyle and one facial-hair style at a time.
+ *  Each hairstyle GLB ships its own cropped `Hair_capped` / `Hair_covered` / `Hair_helmet` variants
+ *  so wearing a hat preserves that hairstyle below the rim instead of swapping to a single default. */
+export const hairAssetKey = (style: string | undefined | null, _hairMode?: HairMode | null) =>
+  style && style !== "bald" ? `hair_${style}` : null;
+/**
+ * Tattoo overlays on the hero rig (skinned decals fitted to Superhero_Male): which bundled overlay a
+ * tattoo spot shows. Spots without an overlay of their own share the nearest one.
+ */
+export const TATTOO_OVERLAY: Record<string, string> = {
+  forearmL: "tattoo_sleeve_l",
+  upperArmL: "tattoo_sleeve_l",
+  forearmR: "tattoo_sleeve_r",
+  upperArmR: "tattoo_sleeve_r",
+  chest: "tattoo_chest",
+  neck: "tattoo_neck",
+};
+
 export const facialHairAssetKey = (style: string | undefined | null) => (style && style !== "none" ? `beard_${style}` : null);
 
 /** Camera framings, in the avatar's rest-pose metres (sd_base_v3: 1.78 tall, eyes at 1.64). */

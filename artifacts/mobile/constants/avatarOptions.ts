@@ -19,19 +19,22 @@ export { DEFAULT_AVATAR, EYE_COLORS, HAIR_COLORS, SKIN_TONES };
 export interface HairStyle {
   id: string;
   label: string;
+  hidden?: boolean;
 }
 
 export const HAIR_STYLES: HairStyle[] = [
   { id: "buzz", label: "Buzz" },
   { id: "short_crop", label: "Short crop" },
-  { id: "fade", label: "Fade" },
+  { id: "fade", label: "Fade", hidden: true },
   { id: "curls", label: "Curls" },
   { id: "afro", label: "Afro" },
-  { id: "braids", label: "Braids" },
+  { id: "braids", label: "Dreads" },
   { id: "long", label: "Long" },
-  { id: "ponytail", label: "Ponytail" },
+  { id: "ponytail", label: "Buns" },
   { id: "bald", label: "Bald" },
 ];
+
+export const VISIBLE_HAIR_STYLES: HairStyle[] = HAIR_STYLES.filter((h) => !h.hidden);
 
 export const BODY_FRAMES: Array<{ id: BodyFrame; label: string }> = [
   { id: "masc", label: "Boy" },
@@ -74,7 +77,9 @@ export const FACIAL_HAIR = [
   { id: "none", label: "None" },
   { id: "stubble", label: "Stubble" },
   { id: "goatee", label: "Goatee" },
-  { id: "beard", label: "Beard" },
+  { id: "mustache", label: "Mustache" },
+  { id: "beard", label: "Short" },
+  { id: "long", label: "Long" },
 ];
 
 export const BASE_MODEL = DEFAULT_BASE;
@@ -98,7 +103,7 @@ export function randomAvatar(): AvatarConfig {
     height: Math.random(),
     bodyType: Math.random(),
     skinTone: pick(SKIN_TONES),
-    hairStyle: pick(HAIR_STYLES).id,
+    hairStyle: pick(VISIBLE_HAIR_STYLES).id,
     hairColor: pick(HAIR_COLORS),
     faceShape: pick(FACE_SHAPES).id,
     eyeColor: pick(EYE_COLORS),

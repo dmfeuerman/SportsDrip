@@ -1,0 +1,135 @@
+{
+ "outerwear_varsity": {
+  "hides": [
+   "abdomen",
+   "waist",
+   "elbows"
+  ],
+  "oldHides": [
+   "chest",
+   "abdomen",
+   "elbows"
+  ],
+  "bytes": 467056,
+  "dispMean": 0.016,
+  "dispMax": 0.066,
+  "coverage": {
+   "shoulders": [
+    0.7355,
+    0.311
+   ],
+   "chest": [
+    0.7957,
+    0.2087
+   ],
+   "abdomen": [
+    1.0,
+    0.0
+   ],
+   "waist": [
+    1.0,
+    0.0
+   ],
+   "hips": [
+    0.589,
+    0.4233
+   ],
+   "upperArms": [
+    0.9149,
+    0.0904
+   ],
+   "elbows": [
+    1.0,
+    0.0
+   ],
+   "forearms": [
+    0.7438,
+    0.2562
+   ]
+  }
+ },
+ "outerwear_varsity_open": {
+  "hides": [
+   "elbows"
+  ],
+  "oldHides": [
+   "elbows"
+  ],
+  "bytes": 496648,
+  "dispMean": 0.0181,
+  "dispMax": 0.0768,
+  "coverage": {
+   "shoulders": [
+    0.7093,
+    0.3314
+   ],
+   "chest": [
+    0.7391,
+    0.2739
+   ],
+   "abdomen": [
+    0.9187,
+    0.0813
+   ],
+   "waist": [
+    0.8623,
+    0.1377
+   ],
+   "upperArms": [
+    0.9096,
+    0.0904
+   ],
+   "elbows": [
+    1.0,
+    0.0
+   ],
+   "forearms": [
+    0.7438,
+    0.2562
+   ]
+  }
+ },
+ "outerwear_puffer_open": {
+  "hides": [],
+  "oldHides": [
+   "elbows"
+  ],
+  "bytes": 477216,
+  "dispMean": 0.0164,
+  "dispMax": 0.0711,
+  "coverage": {
+   "neck": [
+    0.5688,
+    0.6376
+   ],
+   "shoulders": [
+    0.75,
+    0.2587
+   ],
+   "chest": [
+    0.6957,
+    0.3261
+   ],
+   "abdomen": [
+    0.9081,
+    0.0919
+   ],
+   "waist": [
+    0.8623,
+    0.1377
+   ],
+   "upperArms": [
+    0.7872,
+    0.2128
+   ],
+   "elbows": [
+    0.9886,
+    0.0114
+   ],
+   "forearms": [
+    0.7438,
+    0.2562
+   ]
+  }
+ }
+}

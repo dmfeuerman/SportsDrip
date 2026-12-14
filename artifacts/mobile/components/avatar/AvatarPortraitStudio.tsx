@@ -80,7 +80,7 @@ function startStudio(gl: THREE.WebGLRenderer, scene: THREE.Scene, shoot: Shoot) 
 
     if (job.kind === "avatar") {
       const rig = await rigFor(job.avatar.base);
-      const [garments, parts] = await Promise.all([loadGarments(job.outfit.pieces), loadParts(job.avatar)]);
+      const [garments, parts] = await Promise.all([loadGarments(job.outfit.pieces), loadParts(job.avatar, job.outfit.hairMode)]);
       // A still is cached (and saved) under the look's key: never keep one missing a piece of the
       // outfit (a shirt that failed to download would stay off that thumbnail for good). Fail the
       // render instead so the queue retries it.
@@ -112,7 +112,7 @@ function startStudio(gl: THREE.WebGLRenderer, scene: THREE.Scene, shoot: Shoot) 
     const rig = await rigFor(undefined);
     const garments = await loadGarments([job.piece]);
     if (!garments.length) throw new Error(`no asset for ${job.piece.itemId}`);
-    rig.setAppearance({ height: 0.5, bodyType: 0.5, skinTone: "#d8c3a5", hairStyle: "bald", hairColor: "#000000" }, { hair: null, facialHair: null });
+    rig.setAppearance({ height: 0.5, bodyType: 0.5, skinTone: "#d8c3a5", hairStyle: "bald", hairColor: "#000000" }, { hair: null, facialHair: null, tattoos: {} });
     rig.setOutfit({ pieces: [job.piece], hairMode: null, missing: [] }, garments);
     rig.restPose();
     rig.setBaseVisible(false);

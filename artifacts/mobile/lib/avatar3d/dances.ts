@@ -32,7 +32,11 @@ export type DanceId =
   | "champion_spin"
   | "shiver"
   /** Not sold: the cold character in the first-run tutorial (shaking only, loops). */
-  | "shiver_loop";
+  | "shiver_loop"
+  /** Not sold: waiting fidgets the idle character drifts into now and then. */
+  | IdleFidgetId;
+
+export type IdleFidgetId = "idle_arms_crossed" | "idle_stretch" | "idle_hands_on_hips" | "idle_check_watch";
 
 /** How the face plays the move: a big open grin, a closed-mouth smile, or deadpan. */
 export type DanceFace = "grin" | "smile" | "cool" | "cold";
@@ -82,15 +86,41 @@ function swing(a: THREE.Vector3, b: THREE.Vector3, k: number, fwd = V(0, 0, 1)):
 }
 
 /** Per-skeleton helpers shared by every move. */
+/**
+ * Proportions the moves' metre offsets were authored on (sd_base_v3). Each
+ * character's own frame is measured against these so the choreography lands
+ * on its body: hands meet at its midline, reach with its arm length, and the
+ * hips travel in proportion to its legs.
+ */
+const fitted = new WeakSet<Pose>();
+const AUTHORED = { halfShoulder: 0.188, arm: 0.542, leg: 0.818 };
+
 class Kit {
   readonly ankle: Record<Side, THREE.Vector3>;
   readonly floorY: number;
+  /** Width (x), arm-length (y, z) and leg-length scale from the authored body to this one. */
+  readonly sx: number;
+  readonly sArm: number;
+  readonly sLeg: number;
   constructor(
     readonly sk: Skeleton,
     readonly hips0: THREE.Vector3
   ) {
     this.ankle = { Left: sk.restWorld.get("LeftFoot")!.clone(), Right: sk.restWorld.get("RightFoot")!.clone() };
     this.floorY = this.ankle.Left.y;
+    const w = (b: string) => sk.restWorld.get(b)!;
+    const d = (a: string, b: string) => w(a).distanceTo(w(b));
+    this.sx = d("LeftArm", "RightArm") / 2 / AUTHORED.halfShoulder;
+    this.sArm = (d("LeftArm", "LeftForeArm") + d("LeftForeArm", "LeftHand")) / AUTHORED.arm;
+    this.sLeg = (d("LeftUpLeg", "LeftLeg") + d("LeftLeg", "LeftFoot")) / AUTHORED.leg;
+  }
+
+  /** Hips displacement authored on the reference body, scaled to this one's legs. */
+  fitHips(p: Pose) {
+    if (fitted.has(p)) return p;
+    fitted.add(p);
+    p.hips.sub(this.hips0).multiplyScalar(this.sLeg).add(this.hips0);
+    return p;
   }
 
   pose(): Pose {
@@ -109,8 +139,8 @@ class Kit {
    */
   foot(p: Pose, s: Side, off = V(), { lift = 0, yaw = 0, pitch = 0 } = {}) {
     const g = s === "Left" ? 1 : -1;
-    const target = this.ankle[s].clone().add(off);
-    target.y += lift;
+    const target = this.ankle[s].clone().add(off.clone().multiplyScalar(this.sLeg));
+    target.y += lift * this.sLeg;
     // Heel up pivots round the ball of the foot: the ankle rises as the toe points.
     target.y += Math.max(0, pitch) * 0.075;
     target.z -= Math.max(0, pitch) * 0.03;
@@ -142,6 +172,26 @@ class Kit {
     this.rot(p, `${s}HandThumb1`, -0.18 * thm * w, 0, -g * thm * 0.75 * w);
   }
 
+  /**
+   * Keeps the hands alive through a move: fingers that a move leaves alone get
+   * a loose relaxed curl, then every finger flexes and settles a little,
+   * index leading, ring/pinky trailing and the thumb lagging further, so the
+   * hand ripples like a real one instead of staying locked in one shape.
+   */
+  fingerLife(p: Pose, t: number) {
+    for (const { s, g } of SIDE) {
+      if (!this.sk.has(`${s}HandIndex1`)) continue;
+      if (!p.local.has(`${s}HandIndex1`)) this.fingers(p, s, "relaxed", 1);
+      const ph = g > 0 ? 0 : 1.9;
+      const wave = (lag: number, f1: number, f2: number) =>
+        0.6 * Math.sin(TAU * f1 * (t - lag) + ph) + 0.4 * Math.sin(TAU * f2 * (t - lag) + ph * 1.7);
+      this.rot(p, `${s}HandIndex1`, 0, 0, -g * (0.07 + 0.09 * wave(0, 0.83, 1.37)));
+      this.rot(p, `${s}HandRing1`, 0, 0, -g * (0.09 + 0.1 * wave(0.09, 0.83, 1.37)));
+      this.rot(p, `${s}HandThumb1`, -0.04 * wave(0.18, 0.61, 1.11), 0, -g * (0.03 + 0.06 * wave(0.18, 0.61, 1.11)));
+    }
+    return p;
+  }
+
   chest(p: Pose) {
     return this.sk.world("Spine2", p.local, p.hips);
   }
@@ -159,7 +209,7 @@ class Kit {
     const g = s === "Left" ? 1 : -1;
     const c = this.chest(p);
     const m = (v: THREE.Vector3) => V(v.x * g, v.y, v.z).applyQuaternion(c.q);
-    const target = this.shoulder(p, s).add(m(off));
+    const target = this.shoulder(p, s).add(m(V(off.x * this.sx, off.y * this.sArm, off.z * this.sArm)));
     this.handAt(p, s, target, m(pole), w, palm && m(palm), via && m(via));
   }
 
@@ -572,15 +622,15 @@ const THE_FLOSS: MoveSpec = {
     k.rot(p, "Spine2", 0.0, -0.03 * hipsX * on, 0.04 * hipsX * on);
     k.rot(p, "Head", 0.03 * on, 0.1 * x * on, -0.06 * hipsX * on);
     // The hands sit at hip height; swap front/back where they are outside the hips.
-    const hip = k.sk.world("Hips", p.local, p.hips).p;
+    const hip = k.sk.world("Hips", p.local, k.fitHips(p).hips).p;
     const edge = 1 - Math.abs(x); // 0 at the sides, 1 crossing the middle
-    const span = 0.45;
+    const span = 0.45 * k.sx;
     for (const { s, g } of SIDE) {
       const isFront = (s === "Left") === frontIsLeft;
       // Clear the hips/torso front and back well before the hands reach the middle,
       // so the forearms pass in front of / behind the body instead of through it.
-      const z = (isFront ? 0.4 : -0.38) * smooth(edge, 0, 0.35);
-      const target = V(hip.x + span * x + 0.1 * g, hip.y - 0.14 + 0.04 * Math.abs(x), hip.z + z);
+      const z = (isFront ? 0.4 : -0.38) * k.sArm * smooth(edge, 0, 0.35);
+      const target = V(hip.x + span * x + 0.1 * g * k.sx, hip.y + (-0.14 + 0.04 * Math.abs(x)) * k.sArm, hip.z + z);
       k.handAt(p, s, target, isFront ? V(g * 0.5, 0.1, 1) : V(g * 0.8, 0.1, -1), on);
       k.fingers(p, s, "fist", on);
     }
@@ -617,7 +667,7 @@ const CHAMPION_SPIN: MoveSpec = {
       if (inAir) {
         // Rest ankle relative to the (airborne) hips, rotated with them, pulled up.
         const rel = rest.clone().sub(k.hips0).applyQuaternion(yaw);
-        const target = p.hips.clone().add(rel).add(V(0, 0.1 * tuck, 0));
+        const target = k.fitHips(p).hips.clone().add(rel).add(V(0, 0.1 * tuck * k.sLeg, 0));
         p.feet![s] = { target, pole: V(0.15 * g, 0, 1).applyQuaternion(yaw), rot: yaw.clone().multiply(qe(0.3 * tuck, 0, 0)) };
       } else {
         k.foot(p, s, V(0.03 * g * on, 0, 0), { yaw: 0.12 * g * on });
@@ -698,6 +748,100 @@ const SHIVER_LOOP: MoveSpec = {
   },
 };
 
+/* ─────────────────────────────────────────────────────────────────────────
+ * Idle fidgets: what people do while waiting. Slow in, a held posture that
+ * keeps breathing and shifting weight, slow out back to the idle stance.
+ * ────────────────────────────────────────────────────────────────────── */
+const settle = (t: number, dur: number) => env(t, 0.0, 0.8, dur - 0.9, dur - 0.05);
+
+/** Shared waiting stance: weight over one leg, chest breathing, head drifting. */
+function waitStance(k: Kit, p: Pose, t: number, on: number, side: 1 | -1) {
+  const breath = Math.sin((TAU * t) / 3.8);
+  k.foot(p, "Left", V(0.02 * on, 0, 0), { yaw: 0.1 * on });
+  k.foot(p, "Right", V(-0.02 * on, 0, 0), { yaw: -0.1 * on });
+  p.hips.x += 0.035 * side * on;
+  p.hips.y -= 0.01 * on;
+  k.rot(p, "Hips", 0, 0.05 * side * on, -0.06 * side * on);
+  k.spineChain(p, (lag) => [-0.02 * breath * on, -0.04 * side * on, 0.07 * side * on + 0.01 * Math.sin(TAU * (t - lag) / 3.8)]);
+  return breath;
+}
+
+const IDLE_ARMS_CROSSED: MoveSpec = {
+  duration: 6.5,
+  face: "cool",
+  build(k, t) {
+    const p = k.pose();
+    const on = settle(t, this.duration);
+    const breath = waitStance(k, p, t, on, 1);
+    k.rot(p, "Head", 0.03 * on, 0.18 * Math.sin((TAU * t) / 6.5) * on, -0.05 * on);
+    // Left forearm under, right over, each hand tucked toward the other elbow.
+    k.hand(p, "Left", V(-0.26, -0.24 + 0.006 * breath, 0.2), V(0.9, -0.6, -0.2), on, V(-0.7, 0.3, -0.4));
+    k.hand(p, "Right", V(-0.24, -0.18 + 0.006 * breath, 0.25), V(0.9, -0.5, -0.2), on, V(-0.6, -0.3, -0.5));
+    for (const { s } of SIDE) k.fingers(p, s, "relaxed", on);
+    return p;
+  },
+};
+
+const IDLE_STRETCH: MoveSpec = {
+  duration: 5.0,
+  face: "smile",
+  build(k, t) {
+    const p = k.pose();
+    const on = settle(t, this.duration);
+    // Reach up, lean to one side, then the other, then let it go.
+    const up = smooth(t, 0.2, 1.3) * (1 - smooth(t, 3.8, 4.8));
+    const lean = Math.sin(Math.PI * clamp01((t - 1.3) / 2.4) * 2) * up;
+    k.foot(p, "Left", V(0.03 * on, 0, 0), { yaw: 0.1 * on });
+    k.foot(p, "Right", V(-0.03 * on, 0, 0), { yaw: -0.1 * on });
+    p.hips.x -= 0.02 * lean;
+    k.spineChain(p, () => [-0.12 * up, 0, 0.22 * lean], [0.3, 0.35, 0.35, 0.2, 0.3]);
+    k.rot(p, "Head", -0.15 * up, 0, 0.05 * lean);
+    for (const { s } of SIDE) {
+      k.rot(p, `${s}Shoulder`, 0, 0, (s === "Left" ? 1 : -1) * -0.1 * up);
+      k.hand(p, s, swing(V(0.02, -0.48, 0.02), V(-0.17, 0.5, 0.04), up), V(1, -0.3, -0.4), on, V(0, 1, 0));
+      k.fingers(p, s, "open", up);
+    }
+    return p;
+  },
+};
+
+const IDLE_HANDS_ON_HIPS: MoveSpec = {
+  duration: 5.5,
+  face: "cool",
+  build(k, t) {
+    const p = k.pose();
+    const on = settle(t, this.duration);
+    waitStance(k, p, t, on, -1);
+    // A look round the room.
+    const look = Math.sin((TAU * t) / 5.5);
+    k.rot(p, "Head", -0.02 * on, 0.3 * look * on, 0.04 * on);
+    for (const { s } of SIDE) {
+      k.hand(p, s, V(0.03, -0.36, -0.02), V(1, 0, -0.4), on, V(-1, 0, 0));
+      k.fingers(p, s, "relaxed", on);
+    }
+    return p;
+  },
+};
+
+const IDLE_CHECK_WATCH: MoveSpec = {
+  duration: 4.0,
+  face: "cool",
+  build(k, t) {
+    const p = k.pose();
+    const on = settle(t, this.duration);
+    waitStance(k, p, t, on, 1);
+    const raise = smooth(t, 0.4, 1.1) * (1 - smooth(t, 2.6, 3.3));
+    k.rot(p, "Head", 0.3 * raise, 0.18 * raise, 0);
+    k.hand(p, "Left", swing(V(0.02, -0.48, 0.02), V(-0.12, -0.13, 0.3), raise), V(0.9, -0.6, -0.3), on, V(0, -1, 0.3));
+    k.fingers(p, "Left", "relaxed", on);
+    k.fingers(p, "Right", "relaxed", on);
+    return p;
+  },
+};
+
+/** Fidgets the idle character picks from while waiting. */
+export const IDLE_FIDGETS: IdleFidgetId[] = ["idle_arms_crossed", "idle_stretch", "idle_hands_on_hips", "idle_check_watch"];
+
 export const DANCES: Record<DanceId, MoveSpec> = {
   two_step: TWO_STEP,
   hype_clap: HYPE_CLAP,
@@ -711,6 +855,10 @@ export const DANCES: Record<DanceId, MoveSpec> = {
   champion_spin: CHAMPION_SPIN,
   shiver: SHIVER,
   shiver_loop: SHIVER_LOOP,
+  idle_arms_crossed: IDLE_ARMS_CROSSED,
+  idle_stretch: IDLE_STRETCH,
+  idle_hands_on_hips: IDLE_HANDS_ON_HIPS,
+  idle_check_watch: IDLE_CHECK_WATCH,
 };
 
 export const isDanceId = (id: string): id is DanceId => id in DANCES;
@@ -743,7 +891,7 @@ export function buildDanceClip(id: DanceId, rest: Rest, parents: Parents): Built
     const sk = new Skeleton(rest, parents);
     const kit = new Kit(sk, rest.get("Hips")!.clone());
     const spec = DANCES[id];
-    out = { clip: sample(sk, `dance_${id}`, spec.duration, 30, (t) => spec.build(kit, t)), face: spec.face };
+    out = { clip: sample(sk, `dance_${id}`, spec.duration, 30, (t) => kit.fingerLife(kit.fitHips(spec.build(kit, t)), t)), face: spec.face };
   }
   shared.set(key, out);
   return out;

@@ -37,15 +37,12 @@ import { Button, ChoiceDialog, ErrorBanner } from "@/components/ui";
 import { LiquidGlass, ObsidianBackdrop } from "@/components/ui/LiquidGlass";
 import {
   EYE_COLORS,
-  EYE_SHAPES,
   EYEBROWS,
   BODY_FRAMES,
-  FACE_SHAPES,
   FACIAL_HAIR,
   HAIR_COLORS,
-  HAIR_STYLES,
+  VISIBLE_HAIR_STYLES,
   normalizeAvatar,
-  NOSE_SHAPES,
   SKIN_TONES,
 } from "@/constants/avatarOptions";
 import { useApp } from "@/context/AppContext";
@@ -652,8 +649,6 @@ export default function CustomizeScreen() {
 
         {activeCat === "face" && (
           <>
-            <Chips label="Face Shape" options={FACE_SHAPES} value={avatar.faceShape ?? "oval"} onChange={(faceShape) => edit({ faceShape })} />
-            <Chips label="Eye Shape" options={EYE_SHAPES} value={avatar.eyeShape ?? "round"} onChange={(eyeShape) => edit({ eyeShape })} />
             <Swatches label="Eyes" options={EYE_COLORS} value={avatar.eyeColor ?? EYE_COLORS[0]!} onChange={(eyeColor) => edit({ eyeColor })} />
             <Chips
               label="Brows"
@@ -665,14 +660,6 @@ export default function CustomizeScreen() {
               onColorChange={(eyebrowColor) => edit({ eyebrowColor })}
               colorTitle="Eyebrow Color"
             />
-            <Chips label="Nose" options={NOSE_SHAPES} value={avatar.noseShape ?? "button"} onChange={(noseShape) => edit({ noseShape })} />
-          </>
-        )}
-
-        {activeCat === "hair" && (
-          <>
-            <Chips label="Style" options={HAIR_STYLES} value={avatar.hairStyle} onChange={(hairStyle) => edit({ hairStyle })} />
-            <Swatches label="Color" options={HAIR_COLORS} value={avatar.hairColor} onChange={(hairColor) => edit({ hairColor })} />
             <Chips
               label="Facial Hair"
               options={FACIAL_HAIR}
@@ -683,6 +670,13 @@ export default function CustomizeScreen() {
               onColorChange={(facialHairColor) => edit({ facialHairColor })}
               colorTitle="Facial Hair Color"
             />
+          </>
+        )}
+
+        {activeCat === "hair" && (
+          <>
+            <Chips label="Style" options={VISIBLE_HAIR_STYLES} value={avatar.hairStyle} onChange={(hairStyle) => edit({ hairStyle })} />
+            <Swatches label="Color" options={HAIR_COLORS} value={avatar.hairColor} onChange={(hairColor) => edit({ hairColor })} />
             {equipped.hat ? (
               <Text style={[styles.note, { color: c.mutedForeground }]}>Your hat trims the hair to fit. Take it off to see the full style.</Text>
             ) : null}

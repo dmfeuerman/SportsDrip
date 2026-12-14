@@ -1,0 +1,297 @@
+{
+ "HeadTop": {
+  "bone": "Head",
+  "position": [
+   0.0,
+   1.78465,
+   0.02574
+  ],
+  "scale": [
+   0.8007,
+   0.8056,
+   0.7902
+  ],
+  "cost": 3.6757053406668845e-05,
+  "items": {
+   "acc_headphones": {
+    "minH": -0.0005,
+    "inside": 0.002,
+    "oldMinH": -0.0025,
+    "oldInside": 0.0074
+   },
+   "hat_beanie": {
+    "minH": 0.0023,
+    "inside": 0.0,
+    "oldMinH": 0.0035,
+    "oldInside": 0.0
+   },
+   "hat_bucket": {
+    "minH": 0.0023,
+    "inside": 0.0,
+    "oldMinH": 0.0031,
+    "oldInside": 0.0
+   },
+   "hat_cap": {
+    "minH": 0.0024,
+    "inside": 0.0,
+    "oldMinH": 0.0034,
+    "oldInside": 0.0
+   },
+   "hat_crown": {
+    "minH": 0.0006,
+    "inside": 0.0,
+    "oldMinH": 0.0029,
+    "oldInside": 0.0
+   },
+   "hat_headband": {
+    "minH": -0.0037,
+    "inside": 0.0067,
+    "oldMinH": -0.0043,
+    "oldInside": 0.0187
+   },
+   "hat_helmet": {
+    "minH": 0.0002,
+    "inside": 0.0,
+    "oldMinH": -0.0348,
+    "oldInside": 0.01
+   }
+  }
+ },
+ "Face": {
+  "bone": "Head",
+  "position": [
+   0.0,
+   1.6749,
+   0.125
+  ],
+  "scale": [
+   0.8,
+   0.8,
+   0.872
+  ],
+  "cost": 0.0,
+  "items": {
+   "eyewear_aviator": {
+    "minH": -0.0044,
+    "inside": 0.0358
+   },
+   "eyewear_cateye": {
+    "minH": -0.0045,
+    "inside": 0.023
+   },
+   "eyewear_round": {
+    "minH": -0.0044,
+    "inside": 0.0396
+   },
+   "eyewear_shades": {
+    "minH": -0.0046,
+    "inside": 0.0193
+   },
+   "eyewear_shield": {
+    "minH": -0.0045,
+    "inside": 0.0393
+   },
+   "eyewear_wayfarer": {
+    "minH": -0.0048,
+    "inside": 0.0173
+   }
+  }
+ },
+ "Neck": {
+  "bone": "Spine2",
+  "position": [
+   0.0,
+   1.50916,
+   0.02925
+  ],
+  "scale": [
+   1.1223,
+   0.8777,
+   1.0607
+  ],
+  "cost": 3.819080293931563e-05,
+  "items": {
+   "acc_chain": {
+    "minH": 0.001,
+    "inside": 0.0,
+    "oldMinH": 0.0079,
+    "oldInside": 0.0
+   },
+   "acc_chain_ball": {
+    "minH": 0.0013,
+    "inside": 0.0,
+    "oldMinH": 0.0079,
+    "oldInside": 0.0
+   },
+   "acc_chain_bolt": {
+    "minH": 0.0013,
+    "inside": 0.0,
+    "oldMinH": 0.0079,
+    "oldInside": 0.0
+   },
+   "acc_chain_chip": {
+    "minH": 0.0009,
+    "inside": 0.0,
+    "oldMinH": 0.0079,
+    "oldInside": 0.0
+   },
+   "acc_chain_clover": {
+    "minH": 0.0013,
+    "inside": 0.0,
+    "oldMinH": 0.0079,
+    "oldInside": 0.0
+   },
+   "acc_chain_crown": {
+    "minH": 0.0004,
+    "inside": 0.0,
+    "oldMinH": 0.0079,
+    "oldInside": 0.0
+   },
+   "acc_chain_cuban": {
+    "minH": 0.0024,
+    "inside": 0.0,
+    "oldMinH": 0.0089,
+    "oldInside": 0.0
+   },
+   "acc_chain_diamond": {
+    "minH": 0.0013,
+    "inside": 0.0,
+    "oldMinH": 0.0079,
+    "oldInside": 0.0
+   },
+   "acc_chain_dice": {
+    "minH": 0.0023,
+    "inside": 0.0,
+    "oldMinH": 0.0079,
+    "oldInside": 0.0
+   },
+   "acc_chain_dogtag": {
+    "minH": 0.0023,
+    "inside": 0.0,
+    "oldMinH": 0.0079,
+    "oldInside": 0.0
+   },
+   "acc_chain_football": {
+    "minH": 0.0013,
+    "inside": 0.0,
+    "oldMinH": 0.0079,
+    "oldInside": 0.0
+   },
+   "acc_chain_heart": {
+    "minH": 0.0013,
+    "inside": 0.0,
+    "oldMinH": 0.0079,
+    "oldInside": 0.0
+   },
+   "acc_chain_horseshoe": {
+    "minH": 0.0008,
+    "inside": 0.0,
+    "oldMinH": 0.0079,
+    "oldInside": 0.0
+   },
+   "acc_chain_number": {
+    "minH": 0.0009,
+    "inside": 0.0,
+    "oldMinH": 0.0079,
+    "oldInside": 0.0
+   },
+   "acc_chain_rope": {
+    "minH": 0.0024,
+    "inside": 0.0,
+    "oldMinH": 0.0087,
+    "oldInside": 0.0
+   },
+   "acc_chain_star": {
+    "minH": 0.001,
+    "inside": 0.0,
+    "oldMinH": 0.0079,
+    "oldInside": 0.0
+   },
+   "acc_chain_tennis": {
+    "minH": 0.0043,
+    "inside": 0.0,
+    "oldMinH": 0.0113,
+    "oldInside": 0.0
+   },
+   "acc_chain_trophy": {
+    "minH": 0.0026,
+    "inside": 0.0,
+    "oldMinH": 0.0079,
+    "oldInside": 0.0
+   }
+  }
+ },
+ "Wrist_L": {
+  "bone": "LeftForeArm",
+  "position": [
+   0.3375,
+   0.99215,
+   -0.01421
+  ],
+  "scale": [
+   1.3395,
+   1.12,
+   1.66
+  ],
+  "cost": 6.656156905220243e-05,
+  "items": {
+   "acc_bracelet": {
+    "minH": -0.0005,
+    "inside": 0.0047,
+    "oldMinH": 0.0005,
+    "oldInside": 0.0
+   },
+   "acc_watch": {
+    "minH": -0.0003,
+    "inside": 0.0053,
+    "oldMinH": 0.0005,
+    "oldInside": 0.0
+   },
+   "acc_watch_chrono": {
+    "minH": -0.0003,
+    "inside": 0.002,
+    "oldMinH": 0.0008,
+    "oldInside": 0.0
+   },
+   "acc_watch_digital": {
+    "minH": -0.0005,
+    "inside": 0.006,
+    "oldMinH": 0.0005,
+    "oldInside": 0.0
+   },
+   "acc_watch_diver": {
+    "minH": -0.0008,
+    "inside": 0.01,
+    "oldMinH": 0.0002,
+    "oldInside": 0.0
+   },
+   "acc_watch_dress": {
+    "minH": 0.001,
+    "inside": 0.0,
+    "oldMinH": 0.0013,
+    "oldInside": 0.0
+   },
+   "acc_watch_rugged": {
+    "minH": -0.0022,
+    "inside": 0.0199,
+    "oldMinH": -0.0001,
+    "oldInside": 0.0061
+   }
+  }
+ },
+ "Wrist_R": {
+  "bone": "RightForeArm",
+  "position": [
+   -0.3375,
+   0.99215,
+   -0.01421
+  ],
+  "scale": [
+   1.3395,
+   1.12,
+   1.66
+  ],
+  "items": {},
+  "mirrorOf": "Wrist_L"
+ }
+}

@@ -14,7 +14,7 @@ import {
   FACE_SHAPES,
   FACIAL_HAIR,
   HAIR_COLORS,
-  HAIR_STYLES,
+  VISIBLE_HAIR_STYLES,
   NOSE_SHAPES,
   SKIN_TONES,
   randomAvatar,
@@ -44,7 +44,7 @@ const STEPS: StepDef[] = [
   { key: "eyeShape", title: "Eyes", sub: "The look in your eyes.", label: "Eye shape", focus: "head", kind: "chips", options: EYE_SHAPES, fallback: "round", color: { key: "eyeColor", label: "Eye color", options: EYE_COLORS, fallback: EYE_COLORS[0]! } },
   { key: "eyebrows", title: "Brows", sub: "Every reaction starts here.", label: "Brows", focus: "head", kind: "chips", options: EYEBROWS, fallback: "soft" },
   { key: "noseShape", title: "Nose", sub: "Pick a profile.", label: "Nose", focus: "head", kind: "chips", options: NOSE_SHAPES, fallback: "button" },
-  { key: "hairStyle", title: "Hair", sub: "Fresh cut or nothing at all.", label: "Hairstyle", focus: "hairSide", kind: "chips", options: HAIR_STYLES, fallback: "bald", color: { key: "hairColor", label: "Hair color", options: HAIR_COLORS, fallback: HAIR_COLORS[0]! } },
+  { key: "hairStyle", title: "Hair", sub: "Fresh cut or nothing at all.", label: "Hairstyle", focus: "hairSide", kind: "chips", options: VISIBLE_HAIR_STYLES, fallback: "bald", color: { key: "hairColor", label: "Hair color", options: HAIR_COLORS, fallback: HAIR_COLORS[0]! } },
   { key: "facialHair", title: "Facial Hair", sub: "Last detail.", label: "Facial hair", focus: "head", kind: "chips", options: FACIAL_HAIR, fallback: "none" },
 ];
 

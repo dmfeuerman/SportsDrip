@@ -8,9 +8,9 @@ import { BODY_REGIONS, DEFAULT_AVATAR, SLOT_LAYER, type BodyRegion } from "./ava
 import { pieceLook, type OutfitPiece, type ResolvedOutfit } from "./outfit";
 import { applyPattern, PATTERN_MATERIALS, withPatternSpace, type PatternUniforms } from "./patterns";
 import { applyTattoos, makeTattooUniforms, setTattooUniforms, TAT_ATTR, tattooAttribute, type TattooUniforms } from "./tattoos";
-import { buildDanceClip, isDanceId, LOOPING, prewarmDances, type DanceFace } from "./dances";
+import { buildDanceClip, IDLE_FIDGETS, isDanceId, LOOPING, prewarmDances, type DanceFace } from "./dances";
 import { buildReactionClips, type ReactionKind } from "./reactions";
-import type { HairMode } from "./spec";
+import { TATTOO_OVERLAY, type HairMode } from "./spec";
 
 /** Garment material names that take the item's colours; everything else keeps its authored look. */
 const TINTS: Record<string, (p: THREE.Color, s: THREE.Color) => THREE.Color> = {
@@ -126,6 +126,8 @@ export interface GarmentSource {
 export interface AppearanceParts {
   hair: GLTF | null;
   facialHair: GLTF | null;
+  /** Tattoo overlays by asset key (hero rig: skinned decals fitted to the body, see spec.TATTOO_OVERLAY). */
+  tattoos: Record<string, GLTF>;
 }
 
 interface RigidHolder {
@@ -285,6 +287,11 @@ function upgradeMaterial(src: THREE.MeshStandardMaterial, opts: { strands?: bool
     THREE.MeshStandardMaterial.prototype.copy.call(m, src);
     m.clearcoat = 1;
     m.clearcoatRoughness = src.name === "lens" ? 0.02 : 0.05;
+    if (src.name === "iris") {
+      // Keep radial iris fibers and hue readable even under brow or hat-brim shadows.
+      m.emissiveMap = m.map;
+      m.emissiveIntensity = 0.16;
+    }
     m.name = src.name;
     return m;
   }
@@ -345,6 +352,13 @@ function upgradeMaterial(src: THREE.MeshStandardMaterial, opts: { strands?: bool
  * Body regions a worn garment covers completely are hidden (its `hides`).
  */
 const WHITE = new THREE.Color("#ffffff");
+/** The light tone painted into the hero's skin texture (T_Superhero_Male_Light): skin tones tint relative to it. */
+const HERO_SKIN_BASE = new THREE.Color("#E5B18C");
+/** Ink for a tattoo overlay: the first inked spot that shows on it. */
+function tattooInk(t: AvatarConfig["tattoos"], overlay: string): string | null {
+  for (const [spot, key] of Object.entries(TATTOO_OVERLAY)) if (key === overlay && t?.[spot]?.ink) return t[spot]!.ink;
+  return null;
+}
 /** Warm, reddish forward scatter for skin's sheen lobe, mixed into the skin's own colour. */
 const SKIN_SHEEN = new THREE.Color("#ff9a7a");
 const liftSheen = (c: THREE.Color, out: THREE.Color) => out.copy(c).lerp(WHITE, 0.3);
@@ -355,6 +369,12 @@ const _lifeQuat = new THREE.Quaternion();
 export class AvatarRig {
   readonly root = new THREE.Group();
   private model: THREE.Object3D;
+  /**
+   * The Superhero_Male base (rig `sd_rig_hero`): textured PBR skin tinted as a multiplier, one head,
+   * mesh tattoo overlays instead of the shader tattoos (whose spots are laid out on the legacy body).
+   */
+  private hero = false;
+  private tattooParts = new Map<string, BoundPart>();
   private bones = new Map<string, THREE.Bone>();
   private sockets = new Map<string, THREE.Object3D>();
   private baseMeshes: THREE.Mesh[] = [];
@@ -406,6 +426,7 @@ export class AvatarRig {
   };
 
   constructor(base: GLTF) {
+    this.hero = ((base.scene.userData?.sdAvatar as { rig?: string } | undefined)?.rig ?? "") === "sd_rig_hero";
     this.model = cloneSkinned(base.scene);
     this.root.add(this.model);
     this.model.traverse((o) => {
@@ -414,7 +435,7 @@ export class AvatarRig {
       const m = o as THREE.Mesh;
       if (m.isMesh) {
         m.material = this.material(m.material as THREE.MeshStandardMaterial);
-        m.castShadow = !m.name.startsWith("Brows_") && !m.name.startsWith("Lashes_");
+        m.castShadow = !m.name.startsWith("Brows_") && !m.name.startsWith("Lashes_") && m.name !== "Eyes" && m.name !== "Iris" && m.name !== "Pupils";
         m.receiveShadow = true;
         if ((m as THREE.SkinnedMesh).isSkinnedMesh) m.frustumCulled = false;
         this.baseMeshes.push(m);
@@ -457,19 +478,20 @@ export class AvatarRig {
     }
   }
 
-  /** Skin: warm subsurface scattering, soft Pixar-style studio wrap, natural lip tint, plus the tattoo pass with this material's own uniforms. */
+  /** Skin: warm subsurface scattering, soft Pixar-style studio wrap, plus the tattoo pass (and legacy lip tint on non-hero). */
   private skinShader(m: THREE.MeshStandardMaterial, extra?: (shader: THREE.WebGLProgramParametersWithUniforms) => void, key = "skinSSS") {
     const u = makeTattooUniforms();
     if (this.appearance) setTattooUniforms(u, this.appearance.tattoos);
     this.tattooU.set(m, u);
+    const isHero = this.hero;
     m.onBeforeCompile = (shader) => {
       applySkinSSS(shader);
       applyStylizedCel(shader, { blend: 0.08, specDamp: 0.85, rim: 0.14 });
       applyTattoos(shader, u);
-      applyLipTint(shader);
+      if (!isHero) applyLipTint(shader);
       extra?.(shader);
     };
-    m.customProgramCacheKey = () => `${key}_pixar_v5_lips_tat`;
+    m.customProgramCacheKey = () => `${key}_${isHero ? "hero" : "pixar"}_v6_tat`;
     m.needsUpdate = true;
   }
 
@@ -505,12 +527,26 @@ export class AvatarRig {
     if (parts) {
       this.hair = this.bindPart(this.hair, parts.hair);
       this.facialHair = this.bindPart(this.facialHair, parts.facialHair);
+      // Shader tattoos (tattoos.ts) ink directly onto the hero skin — no opaque overlay shells needed.
+      this.bindTattoos({});
     }
     const skin = new THREE.Color(a.skinTone);
     const hair = new THREE.Color(a.hairColor);
     const brow = a.eyebrowColor ? new THREE.Color(a.eyebrowColor) : hair.clone().multiplyScalar(0.78);
     const beard = a.facialHairColor ? new THREE.Color(a.facialHairColor) : hair;
-    this.tint("skin", (c) => c.copy(skin), (c, out) => out.copy(c).lerp(SKIN_SHEEN, 0.4));
+    if (this.hero) {
+      // The hero's skin colour comes from its texture (painted at HERO_SKIN_BASE): tint by the ratio, so every tone keeps its detail.
+      const mult = new THREE.Color(
+        Math.min(1.25, Math.max(0.04, skin.r / HERO_SKIN_BASE.r)),
+        Math.min(1.25, Math.max(0.04, skin.g / HERO_SKIN_BASE.g)),
+        Math.min(1.25, Math.max(0.04, skin.b / HERO_SKIN_BASE.b))
+      );
+      this.tint("skin", (c) => c.copy(mult), (c, out) => out.copy(skin).lerp(SKIN_SHEEN, 0.4));
+      for (const [key, part] of this.tattooParts) {
+        const ink = tattooInk(a.tattoos, key);
+        for (const m of part.meshes) if (ink) ((m as THREE.Mesh).material as THREE.MeshStandardMaterial).color.set(ink);
+      }
+    } else this.tint("skin", (c) => c.copy(skin), (c, out) => out.copy(c).lerp(SKIN_SHEEN, 0.4));
     this.tint("hair", (c) => c.copy(hair));
     this.tint("brow", (c) => c.copy(brow));
     this.tint("lash", (c) => c.copy(brow).multiplyScalar(0.45));
@@ -518,7 +554,10 @@ export class AvatarRig {
     this.tint("stubble", (c) => c.copy(skin).lerp(beard, 0.55).multiplyScalar(0.85));
     // Facial hair a shade lighter than the head hair: it's finer and catches more light.
     this.tint("beard", (c) => c.copy(beard).lerp(skin, 0.12), (c, out) => out.copy(c));
-    this.tint("iris", (c) => c.set(a.eyeColor ?? DEFAULT_AVATAR.eyeColor!));
+    const eye = new THREE.Color(a.eyeColor ?? DEFAULT_AVATAR.eyeColor!);
+    this.tint("iris", (c) => c.copy(eye));
+    for (const cache of [this.mats, this.strandMats])
+      for (const m of cache.values()) if (m.name === "iris") m.emissive.copy(eye);
     for (const u of this.tattooU.values()) setTattooUniforms(u, a.tattoos);
 
     // Build is a blendshape pair on everything skinned; height a uniform scale.
@@ -589,6 +628,7 @@ export class AvatarRig {
    * screen shares the asset's geometry.
    */
   private softenAbs(on: boolean) {
+    if (this.hero) return;
     for (const m of this.baseMeshes) {
       if (m.name !== "Body_abdomen" && m.name !== "Body_chest" && m.name !== "Body_waist") continue;
       let s = this.absSoft.get(m);
@@ -650,6 +690,43 @@ export class AvatarRig {
       meshes.push(m);
     });
     return { gltf, meshes };
+  }
+
+  /** Tattoo overlays (hero rig): skinned decals bound to the skeleton like garments, one per inked overlay. */
+  private bindTattoos(wanted: Record<string, GLTF>) {
+    for (const [key, part] of [...this.tattooParts]) {
+      if (wanted[key] === part.gltf) continue;
+      for (const m of part.meshes) {
+        m.removeFromParent();
+        (m.material as THREE.Material).dispose();
+      }
+      this.tattooParts.delete(key);
+    }
+    for (const [key, gltf] of Object.entries(wanted)) {
+      if (this.tattooParts.has(key)) continue;
+      const meshes: THREE.Mesh[] = [];
+      gltf.scene.traverse((o) => {
+        const src = o as THREE.SkinnedMesh;
+        if (!src.isSkinnedMesh) return;
+        const bones = src.skeleton.bones.map((b) => this.bones.get(b.name));
+        if (bones.some((b) => !b)) return;
+        const m = src.clone() as THREE.SkinnedMesh;
+        const mat = (src.material as THREE.MeshStandardMaterial).clone();
+        // A thin decal on the skin: drawn over it, never casting a shadow of its own.
+        mat.polygonOffset = true;
+        mat.polygonOffsetFactor = -1;
+        mat.polygonOffsetUnits = -4;
+        mat.roughness = Math.max(mat.roughness, 0.6);
+        m.material = mat;
+        m.castShadow = false;
+        m.receiveShadow = true;
+        m.frustumCulled = false;
+        this.model.add(m);
+        m.bind(new THREE.Skeleton(bones as THREE.Bone[], src.skeleton.boneInverses), src.bindMatrix);
+        meshes.push(m);
+      });
+      this.tattooParts.set(key, { gltf, meshes });
+    }
   }
 
   /**
@@ -907,6 +984,7 @@ export class AvatarRig {
       const tieName = mode && names.has(`Hair_${mode}`) ? `HairTie_${mode}` : "HairTie";
       for (const m of this.hair.meshes) m.visible = this.baseVisible && (m.name === hairName || m.name === tieName);
     }
+    for (const part of this.tattooParts.values()) for (const m of part.meshes) m.visible = this.baseVisible;
     if (this.facialHair) {
       // The beard for this face shape (and the soft shadow round its edge), else the oval one.
       const f = this.facialHair.meshes.some((m) => m.name === `Beard_${face}`) ? face : "oval";
@@ -1218,7 +1296,27 @@ export class AvatarRig {
     }
   }
 
+  /** Seconds until the idle character next drifts into a waiting fidget. */
+  private fidgetIn = 6 + Math.random() * 8;
+  private lastFidget = -1;
+
+  /** While nothing else plays, now and then cross the arms, stretch, check a watch… */
+  private updateFidget(dt: number) {
+    if (this.current || !this.idle?.isRunning()) {
+      this.fidgetIn = Math.max(this.fidgetIn, 5 + Math.random() * 5);
+      return;
+    }
+    this.fidgetIn -= dt;
+    if (this.fidgetIn > 0) return;
+    let i = Math.floor(Math.random() * IDLE_FIDGETS.length);
+    if (i === this.lastFidget) i = (i + 1) % IDLE_FIDGETS.length;
+    this.lastFidget = i;
+    this.fidgetIn = 9 + Math.random() * 10;
+    this.playMove(IDLE_FIDGETS[i]!);
+  }
+
   update(dt: number) {
+    this.updateFidget(dt);
     this.undoLife();
     this.mixer.update(dt);
     this.updateFace(dt);
@@ -1264,21 +1362,33 @@ export class AvatarRig {
     const drift = Math.sin((t * TAU) / 9.5);
     const sway = Math.sin((t * TAU) / 6.1);
     const sway2 = Math.sin((t * TAU) / 5.3 + 1.7);
+    // Weight shift: the upper body settles over one foot, then the other.
+    const shift = Math.sin((t * TAU) / 12.7 + 0.6);
+    // Fingers: a soft resting curl that slowly flexes and relaxes, each hand on its own cycle.
+    const fl = (p: number, f: number) => 0.5 + 0.5 * Math.sin((t * TAU) / f + p);
 
     const touched: Array<[string, number, number, number]> = [
       // bone, x (pitch), y (yaw), z (roll) in radians; rest axes are world axes.
       // Upper body only — Hips and legs remain planted so the feet never float or slide.
-      ["Spine", 0.008 * breath, 0.014 * drift, 0.012 * drift],
-      ["Spine1", -0.014 * breath, 0.01 * drift, -0.006 * drift],
-      ["Spine2", -0.018 * breath, 0.02 * sway, -0.006 * drift],
+      ["Spine", 0.012 * breath, 0.022 * drift, 0.012 * drift + 0.022 * shift],
+      ["Spine1", -0.018 * breath, 0.016 * drift, -0.006 * drift - 0.012 * shift],
+      ["Spine2", -0.022 * breath, 0.03 * sway, -0.006 * drift - 0.008 * shift],
       ["Neck", 0.4 * look.pitch, 0.4 * look.yaw, 0.01 * drift],
       ["Head", 0.6 * look.pitch - 0.01 * breath, 0.6 * look.yaw, 0.02 * sway2],
       ["LeftShoulder", 0, 0, 0.022 * breath],
       ["RightShoulder", 0, 0, -0.022 * breath],
       ["LeftArm", 0.045 * sway, 0, 0.026 * (0.5 + 0.5 * sway2)],
       ["RightArm", -0.045 * sway2, 0, -0.026 * (0.5 + 0.5 * sway)],
-      ["LeftForeArm", -0.055 * (0.5 + 0.5 * sway), 0, 0],
-      ["RightForeArm", -0.055 * (0.5 + 0.5 * sway2), 0, 0],
+      ["LeftForeArm", -0.07 * (0.5 + 0.5 * sway), 0, 0],
+      ["RightForeArm", -0.07 * (0.5 + 0.5 * sway2), 0, 0],
+      ["LeftHand", 0.05 * sway2, 0.04 * drift, -0.04 * (0.5 + 0.5 * sway)],
+      ["RightHand", 0.05 * sway, -0.04 * drift, 0.04 * (0.5 + 0.5 * sway2)],
+      ["LeftHandIndex1", 0, 0, -(0.12 + 0.12 * fl(0, 3.7))],
+      ["LeftHandRing1", 0, 0, -(0.18 + 0.14 * fl(0.5, 3.7))],
+      ["LeftHandThumb1", -0.03 * fl(1, 4.9), 0, -(0.05 + 0.06 * fl(1, 4.9))],
+      ["RightHandIndex1", 0, 0, 0.12 + 0.12 * fl(2.1, 4.3)],
+      ["RightHandRing1", 0, 0, 0.18 + 0.14 * fl(2.6, 4.3)],
+      ["RightHandThumb1", -0.03 * fl(3.1, 5.6), 0, 0.05 + 0.06 * fl(3.1, 5.6)],
     ];
     // Clips set absolute rotations, so the feminine arms' turn-out (already in the rest pose) goes back on while one plays.
     const animating = !!(this.idle?.isRunning() || this.current?.isRunning());
@@ -1308,6 +1418,7 @@ export class AvatarRig {
     for (const slot of [...this.garments.keys()]) this.dropGarment(slot);
     this.bindPart(this.hair, null);
     this.bindPart(this.facialHair, null);
+    this.bindTattoos({});
     for (const m of [...this.mats.values(), ...this.strandMats.values()]) m.dispose();
     for (const [mesh, soft] of this.absSoft) {
       mesh.geometry = soft.geo;

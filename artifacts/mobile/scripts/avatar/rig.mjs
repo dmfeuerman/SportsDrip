@@ -132,7 +132,7 @@ export const FACE_SHAPES = ["oval", "round", "square", "heart"];
 export const EYE_SHAPES = ["round", "almond", "sleepy"];
 export const EYEBROWS = ["soft", "arched", "bold", "none"];
 export const HAIR_STYLES = ["buzz", "short_crop", "fade", "curls", "afro", "braids", "long", "ponytail", "bald"];
-export const FACIAL_HAIR = ["none", "stubble", "goatee", "beard"];
+export const FACIAL_HAIR = ["none", "stubble", "goatee", "mustache", "beard", "long"];
 /** How head items treat hair (fit.mjs defines the volumes); every hairstyle ships a variant per mode. */
 export const HAIR_MODES = ["capped", "covered", "helmet", "banded"];
 
