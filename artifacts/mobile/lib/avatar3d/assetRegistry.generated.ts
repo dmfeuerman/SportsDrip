@@ -560,7 +560,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     module: require("@/assets/avatar/superhero_male.glb"),
     kind: "base",
     version: 1,
-    bytes: 2386760,
+    bytes: 2435144,
   },
   "tattoo_chest": {
     module: require("@/assets/avatar/tattoo_chest.glb"),

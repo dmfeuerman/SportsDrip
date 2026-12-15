@@ -406,7 +406,7 @@ export class AvatarRig {
   /** Live face. */
   private face: Record<Expression, number> = { ...NEUTRAL };
   private faceOverride: Partial<Record<Expression, number>> = {};
-  private blink = { next: 1.5 + Math.random() * 3, t: -1, double: false };
+  private blink = { next: 2 + Math.random() * 4, t: -1, double: false };
   private reaction: { t: number; dur: number; kind: "cheer" | ReactionKind | "dance"; face?: DanceFace; loop?: boolean } | null = null;
   private cancelPrewarm: (() => void) | null = null;
   private reactionClips?: Record<ReactionKind, THREE.AnimationClip> | null;
@@ -418,6 +418,8 @@ export class AvatarRig {
   /** Procedural life on top of the idle clip: breathing, weight shifts, glances. */
   private life = {
     t: Math.random() * 30,
+    rate: 1,
+    rateTo: 1,
     amp: 1,
     applied: false,
     base: new Map<THREE.Bone, THREE.Quaternion>(),
@@ -435,7 +437,7 @@ export class AvatarRig {
       const m = o as THREE.Mesh;
       if (m.isMesh) {
         m.material = this.material(m.material as THREE.MeshStandardMaterial);
-        m.castShadow = !m.name.startsWith("Brows_") && !m.name.startsWith("Lashes_") && m.name !== "Eyes" && m.name !== "Iris" && m.name !== "Pupils";
+        m.castShadow = !m.name.startsWith("Brows_") && !m.name.startsWith("Lashes_") && !m.name.startsWith("Lids_") && m.name !== "Eyes" && m.name !== "Iris" && m.name !== "Pupils";
         m.receiveShadow = true;
         if ((m as THREE.SkinnedMesh).isSkinnedMesh) m.frustumCulled = false;
         this.baseMeshes.push(m);
@@ -1009,7 +1011,7 @@ export class AvatarRig {
     }
     const clip = this.reactionClips?.cheer ?? this.clips.find((c) => c.name === "cheer");
     if (!clip) return;
-    this.startOneShot(this.mixer.clipAction(clip), 0.18);
+    this.startOneShot(this.mixer.clipAction(this.vary(clip)), 0.18);
     this.reaction = { t: 0, dur: clip.duration, kind: "cheer" };
   }
 
@@ -1051,7 +1053,7 @@ export class AvatarRig {
       this.reaction = { t: 0.3, dur: Infinity, kind: "dance", face: built.face, loop: true };
       return;
     }
-    this.startOneShot(this.mixer.clipAction(built.clip), 0.25);
+    this.startOneShot(this.mixer.clipAction(this.vary(built.clip)), 0.25);
     this.reaction = { t: 0, dur: built.clip.duration, kind: "dance", face: built.face };
   }
 
@@ -1066,11 +1068,50 @@ export class AvatarRig {
     return { rest, parents };
   }
 
+  /** One retimable copy per clip, so its action is reused rather than piling up in the mixer. */
+  private varied = new Map<THREE.AnimationClip, THREE.AnimationClip>();
+
+  /**
+   * Retimes a one-shot so no two plays are identical: each bone runs a touch
+   * ahead or behind the others, drifting faster then slower through the move
+   * (hands and fingers loosest, the hips steadiest). Start and end frames are
+   * untouched so it still eases in from and out to the idle.
+   */
+  private vary(clip: THREE.AnimationClip) {
+    let out = this.varied.get(clip);
+    if (!out) this.varied.set(clip, (out = clip.clone()));
+    const dur = clip.duration;
+    const warps = new Map<string, (t: number) => number>();
+    const warpFor = (bone: string) => {
+      let w = warps.get(bone);
+      if (w) return w;
+      const loose = /Hand|Fore|Head|Neck/.test(bone) ? 1 : /Hips|UpLeg|Leg|Foot|Toe/.test(bone) ? 0.35 : 0.7;
+      const P1 = 1.1 + Math.random() * 1.6, P2 = 0.55 + Math.random() * 0.6;
+      const f1 = Math.random() * Math.PI * 2, f2 = Math.random() * Math.PI * 2;
+      // Kept well under the rate that would make time run backwards.
+      const A1 = 0.075 * loose * Math.min(1, P1 / 1.4), A2 = 0.025 * loose * Math.min(1, P2 / 0.8);
+      w = (t) => {
+        const e = Math.sin((Math.PI * t) / dur);
+        return t + e * (A1 * Math.sin((Math.PI * 2 * t) / P1 + f1) + A2 * Math.sin((Math.PI * 2 * t) / P2 + f2));
+      };
+      warps.set(bone, w);
+      return w;
+    };
+    clip.tracks.forEach((src, i) => {
+      const w = warpFor(src.name.split(".")[0]!);
+      const times = out!.tracks[i]!.times;
+      for (let j = 0; j < src.times.length; j++) times[j] = Math.min(dur, Math.max(0, w(src.times[j]!)));
+    });
+    return out;
+  }
+
   /** Cross-fades a one-shot in over the idle (and over whatever one-shot was already playing). */
   private startOneShot(a: THREE.AnimationAction, fade: number) {
     const prev = this.current;
     if (prev && prev !== a) prev.fadeOut(fade);
     a.reset();
+    // Each play runs a little quicker or slower overall.
+    a.timeScale = 0.9 + Math.random() * 0.2;
     a.setLoop(THREE.LoopOnce, 1);
     a.clampWhenFinished = false;
     a.fadeIn(fade).play();
@@ -1091,7 +1132,7 @@ export class AvatarRig {
     const clip = this.reactionClips?.[kind];
     if (!clip) return kind === "win" ? this.cheer() : undefined;
     // A new result interrupts whatever is playing; the idle keeps running underneath.
-    this.startOneShot(this.mixer.clipAction(clip), 0.2);
+    this.startOneShot(this.mixer.clipAction(this.vary(clip)), 0.2);
     this.reaction = { t: 0, dur: clip.duration, kind };
   }
 
@@ -1191,7 +1232,7 @@ export class AvatarRig {
     }
   }
 
-  /** Blinks every few seconds (now and then twice), and grins through a cheer. */
+  /** Blinks every few seconds (now and then twice, or on gaze shifts), and grins through a cheer. */
   private updateFace(dt: number) {
     const b = this.blink;
     let lid = 0;
@@ -1201,9 +1242,10 @@ export class AvatarRig {
     }
     if (b.t >= 0) {
       b.t += dt;
-      const CLOSE = 0.07, HOLD = 0.04, OPEN = 0.13;
+      const CLOSE = 0.075, HOLD = 0.045, OPEN = 0.14;
       const u = b.t;
-      lid = u < CLOSE ? u / CLOSE : u < CLOSE + HOLD ? 1 : Math.max(0, 1 - (u - CLOSE - HOLD) / OPEN);
+      const raw = u < CLOSE ? u / CLOSE : u < CLOSE + HOLD ? 1 : Math.max(0, 1 - (u - CLOSE - HOLD) / OPEN);
+      lid = raw * raw * (3 - 2 * raw);
       if (u >= CLOSE + HOLD + OPEN) {
         const again = !b.double && Math.random() < 0.18;
         b.double = again;
@@ -1216,7 +1258,8 @@ export class AvatarRig {
     let sad = 0;
     if (this.reaction) {
       const r = this.reaction;
-      r.t += dt;
+      // Face timing follows the clip's (varied) playback speed.
+      r.t += dt * (this.current?.timeScale ?? 1);
       const u = r.t / r.dur;
       const ease = (x: number, a: number, c: number) => {
         const k = Math.min(1, Math.max(0, (x - a) / (c - a)));
@@ -1300,7 +1343,7 @@ export class AvatarRig {
   private fidgetIn = 6 + Math.random() * 8;
   private lastFidget = -1;
 
-  /** While nothing else plays, now and then cross the arms, stretch, check a watch… */
+  /** While nothing else plays, now and then roll the shoulders, check a watch, or rest with the hands on the hips. */
   private updateFidget(dt: number) {
     if (this.current || !this.idle?.isRunning()) {
       this.fidgetIn = Math.max(this.fidgetIn, 5 + Math.random() * 5);
@@ -1340,7 +1383,10 @@ export class AvatarRig {
    */
   private applyLife(dt: number) {
     const L = this.life;
-    L.t += dt;
+    // Tempo drifts slowly between ~0.8x and ~1.2x so the idle sway never ticks like a metronome.
+    L.rate += (L.rateTo - L.rate) * (1 - Math.exp(-0.6 * dt));
+    if (Math.abs(L.rateTo - L.rate) < 0.02) L.rateTo = 0.8 + Math.random() * 0.4;
+    L.t += dt * L.rate;
     L.amp += ((this.reaction ? 0.2 : 1) - L.amp) * (1 - Math.exp(-4 * dt));
 
     const look = L.look;

@@ -36,7 +36,7 @@ export type DanceId =
   /** Not sold: waiting fidgets the idle character drifts into now and then. */
   | IdleFidgetId;
 
-export type IdleFidgetId = "idle_arms_crossed" | "idle_stretch" | "idle_hands_on_hips" | "idle_check_watch";
+export type IdleFidgetId = "idle_hands_on_hips" | "idle_check_watch" | "idle_shoulder_roll" | "idle_arms_crossed";
 
 /** How the face plays the move: a big open grin, a closed-mouth smile, or deadpan. */
 export type DanceFace = "grin" | "smile" | "cool" | "cold";
@@ -766,54 +766,16 @@ function waitStance(k: Kit, p: Pose, t: number, on: number, side: 1 | -1) {
   return breath;
 }
 
-const IDLE_ARMS_CROSSED: MoveSpec = {
-  duration: 6.5,
-  face: "cool",
-  build(k, t) {
-    const p = k.pose();
-    const on = settle(t, this.duration);
-    const breath = waitStance(k, p, t, on, 1);
-    k.rot(p, "Head", 0.03 * on, 0.18 * Math.sin((TAU * t) / 6.5) * on, -0.05 * on);
-    // Left forearm under, right over, each hand tucked toward the other elbow.
-    k.hand(p, "Left", V(-0.26, -0.24 + 0.006 * breath, 0.2), V(0.9, -0.6, -0.2), on, V(-0.7, 0.3, -0.4));
-    k.hand(p, "Right", V(-0.24, -0.18 + 0.006 * breath, 0.25), V(0.9, -0.5, -0.2), on, V(-0.6, -0.3, -0.5));
-    for (const { s } of SIDE) k.fingers(p, s, "relaxed", on);
-    return p;
-  },
-};
-
-const IDLE_STRETCH: MoveSpec = {
-  duration: 5.0,
-  face: "smile",
-  build(k, t) {
-    const p = k.pose();
-    const on = settle(t, this.duration);
-    // Reach up, lean to one side, then the other, then let it go.
-    const up = smooth(t, 0.2, 1.3) * (1 - smooth(t, 3.8, 4.8));
-    const lean = Math.sin(Math.PI * clamp01((t - 1.3) / 2.4) * 2) * up;
-    k.foot(p, "Left", V(0.03 * on, 0, 0), { yaw: 0.1 * on });
-    k.foot(p, "Right", V(-0.03 * on, 0, 0), { yaw: -0.1 * on });
-    p.hips.x -= 0.02 * lean;
-    k.spineChain(p, () => [-0.12 * up, 0, 0.22 * lean], [0.3, 0.35, 0.35, 0.2, 0.3]);
-    k.rot(p, "Head", -0.15 * up, 0, 0.05 * lean);
-    for (const { s } of SIDE) {
-      k.rot(p, `${s}Shoulder`, 0, 0, (s === "Left" ? 1 : -1) * -0.1 * up);
-      k.hand(p, s, swing(V(0.02, -0.48, 0.02), V(-0.17, 0.5, 0.04), up), V(1, -0.3, -0.4), on, V(0, 1, 0));
-      k.fingers(p, s, "open", up);
-    }
-    return p;
-  },
-};
-
+/** Held as a resting stance, not a quick fidget: long enough to settle into. */
 const IDLE_HANDS_ON_HIPS: MoveSpec = {
-  duration: 5.5,
+  duration: 12.0,
   face: "cool",
   build(k, t) {
     const p = k.pose();
     const on = settle(t, this.duration);
     waitStance(k, p, t, on, -1);
     // A look round the room.
-    const look = Math.sin((TAU * t) / 5.5);
+    const look = Math.sin((TAU * t) / 6.0);
     k.rot(p, "Head", -0.02 * on, 0.3 * look * on, 0.04 * on);
     for (const { s } of SIDE) {
       k.hand(p, s, V(0.03, -0.36, -0.02), V(1, 0, -0.4), on, V(-1, 0, 0));
@@ -839,8 +801,104 @@ const IDLE_CHECK_WATCH: MoveSpec = {
   },
 };
 
+/** Two slow rolls of the shoulders, up, back and down, arms hanging loose. */
+const IDLE_SHOULDER_ROLL: MoveSpec = {
+  duration: 3.6,
+  face: "cool",
+  build(k, t) {
+    const p = k.pose();
+    const on = settle(t, this.duration);
+    waitStance(k, p, t, on, 1);
+    const roll = smooth(t, 0.3, 0.7) * (1 - smooth(t, 2.9, 3.3));
+    const a = TAU * clamp01((t - 0.4) / 2.6) * 2;
+    const up = 0.5 - 0.5 * Math.cos(a);
+    for (const { s, g } of SIDE) {
+      k.rot(p, `${s}Shoulder`, -0.16 * Math.sin(a) * roll, 0, g * 0.24 * up * roll);
+      // The arms ride the roll: elbows soften and the hands come forward on the way up,
+      // then the arms straighten and stretch out and back as the shoulders roll back.
+      const back = Math.max(0, Math.sin(a)), fwd = Math.max(0, -Math.sin(a));
+      const off = V(0.02 + 0.12 * back + 0.04 * up, -0.48 + 0.07 * up * fwd + 0.02 * back, 0.02 + 0.1 * fwd - 0.16 * back);
+      k.hand(p, s, off, V(0.6, -0.2, -1).lerp(V(0.2, 0.4, -1), back), roll, V(-1, 0, 0.3).lerp(V(0.5, 0, -1), back));
+      k.fingers(p, s, "relaxed", on * (1 - back));
+      k.fingers(p, s, "open", back * roll);
+    }
+    k.spineChain(p, () => [0.03 * Math.sin(a) * roll, 0, 0], [0, 0.3, 0.4, 0.3, 0.2]);
+    k.rot(p, "Head", 0.04 * up * roll, 0, 0.06 * Math.sin(a / 2) * roll);
+    return p;
+  },
+};
+
+/**
+ * Arms crossed. Positions are in the chest's frame, measured from Spine2 on
+ * the hero body (x toward the arm's own side, y up, z forward) and fitted to
+ * other proportions by shoulder width and arm length. The right forearm goes
+ * underneath, its hand cupping the left elbow; the left forearm rests on top,
+ * its hand on the right upper arm. Each arm travels in along a curve out in
+ * front of the body, the lower arm first, so neither passes through the torso
+ * or the other arm; they leave in the opposite order.
+ */
+const CROSS = {
+  under: { wrist: V(-0.01, -0.075, 0.18), via: V(0.12, -0.2, 0.33), pole: V(0.72, -0.69, 0.04), palm: V(-0.2, 1, -0.2) },
+  over: { wrist: V(-0.01, 0.01, 0.21), via: V(0.14, -0.12, 0.42), pole: V(0.75, -0.57, 0.32), palm: V(-0.3, 0, -1) },
+};
+const HERO_HALF_SHOULDER = 0.2065;
+const HERO_ARM = 0.482;
+
+const IDLE_ARMS_CROSSED: MoveSpec = {
+  duration: 8.0,
+  face: "cool",
+  build(k, t) {
+    const p = k.pose();
+    const dur = this.duration;
+    const on = settle(t, dur);
+    const breath = waitStance(k, p, t, on, -1);
+    // A slow look off to the side and back, a little impatient tilt.
+    const look = Math.sin((TAU * t) / 7.0);
+    k.rot(p, "Head", 0.04 * on, 0.22 * look * on, 0.05 * on);
+    // Shoulders draw forward a touch, as they do when the arms fold.
+    for (const { s, g } of SIDE) k.rot(p, `${s}Shoulder`, 0, -g * 0.08 * on, g * 0.03 * on);
+
+    const w = k.sk.restWorld;
+    const hw = w.get("LeftArm")!.distanceTo(w.get("RightArm")!) / 2;
+    const arm = w.get("LeftArm")!.distanceTo(w.get("LeftForeArm")!) + w.get("LeftForeArm")!.distanceTo(w.get("LeftHand")!);
+    const fx = hw / HERO_HALF_SHOULDER, fa = arm / HERO_ARM;
+    const c = k.chest(p);
+    const spine2 = w.get("Spine2")!;
+    // Chest-frame point (x toward side g) → world.
+    const at = (v: THREE.Vector3, g: number) => V(v.x * g * fx, v.y * fa, v.z * fa).applyQuaternion(c.q).add(c.p);
+    const dir = (v: THREE.Vector3, g: number) => V(v.x * g, v.y, v.z).applyQuaternion(c.q);
+    void spine2;
+
+    // Right arm (under) moves first and leaves last.
+    const kUnder = smooth(t, 0.15, 1.05) * (1 - smooth(t, dur - 1.15, dur - 0.2));
+    const kOver = smooth(t, 0.5, 1.45) * (1 - smooth(t, dur - 1.6, dur - 0.7));
+    for (const { s, g } of SIDE) {
+      const spec = s === "Right" ? CROSS.under : CROSS.over;
+      const kk = s === "Right" ? kUnder : kOver;
+      const relaxed = restHand(k.sk, s, p);
+      const end = at(spec.wrist.clone().add(V(0, 0.004 * breath, 0)), g);
+      const via = at(spec.via, g);
+      // Quadratic curve relaxed → (out in front) → crossed.
+      const u = kk;
+      const target = relaxed.multiplyScalar((1 - u) * (1 - u)).add(via.multiplyScalar(2 * u * (1 - u))).add(end.multiplyScalar(u * u));
+      p.hands[s] = {
+        target,
+        pole: RELAXED_POLE.clone().lerp(dir(spec.pole, g), u).normalize(),
+        palm: dir(spec.palm, g).normalize(),
+        palmW: u,
+      };
+    }
+    // Under hand cups the elbow loosely; the top hand rests on the arm, fingers idly tapping.
+    k.fingers(p, "Right", "relaxed", on);
+    const tap = Math.max(0, Math.sin(TAU * 2.2 * t)) * smooth(t, 3.0, 3.2) * (1 - smooth(t, 4.4, 4.6));
+    k.fingers(p, "Left", "relaxed", on);
+    k.rot(p, "LeftHandIndex1", 0, 0, -0.35 * tap * kOver);
+    return p;
+  },
+};
+
 /** Fidgets the idle character picks from while waiting. */
-export const IDLE_FIDGETS: IdleFidgetId[] = ["idle_arms_crossed", "idle_stretch", "idle_hands_on_hips", "idle_check_watch"];
+export const IDLE_FIDGETS: IdleFidgetId[] = ["idle_hands_on_hips", "idle_check_watch", "idle_shoulder_roll", "idle_arms_crossed"];
 
 export const DANCES: Record<DanceId, MoveSpec> = {
   two_step: TWO_STEP,
@@ -855,10 +913,10 @@ export const DANCES: Record<DanceId, MoveSpec> = {
   champion_spin: CHAMPION_SPIN,
   shiver: SHIVER,
   shiver_loop: SHIVER_LOOP,
-  idle_arms_crossed: IDLE_ARMS_CROSSED,
-  idle_stretch: IDLE_STRETCH,
   idle_hands_on_hips: IDLE_HANDS_ON_HIPS,
   idle_check_watch: IDLE_CHECK_WATCH,
+  idle_shoulder_roll: IDLE_SHOULDER_ROLL,
+  idle_arms_crossed: IDLE_ARMS_CROSSED,
 };
 
 export const isDanceId = (id: string): id is DanceId => id in DANCES;
