@@ -5,11 +5,11 @@ import { StyleSheet, Text, View } from "react-native";
 import Animated, { interpolate, useAnimatedStyle } from "react-native-reanimated";
 import { useColors } from "@/hooks/useColors";
 import { useBreathe } from "@/hooks/useMotion";
-import { nyDayOf } from "@/lib/streakGrid";
+import { nyDayOf, streakAliveAt } from "@/lib/streakGrid";
 
 const FIRE = "#FF7A1A";
 /** Per streak day, per box (functions/src/lib/streak.ts streakBonusFor). */
-export const STREAK_BONUS_PER_DAY = { bronze: 50, silver: 100, gold: 150 } as const;
+export const STREAK_BONUS_PER_DAY = { bronze: 10, silver: 25, gold: 50 } as const;
 export const STREAK_BONUS_MAX_DAYS = 7;
 const MAX_DAYS = STREAK_BONUS_MAX_DAYS;
 /** Free-bet stake bonus per streak day (functions/src/lib/streak.ts FREE_BET_STREAK_PER_DAY). */
@@ -30,14 +30,13 @@ export default function StreakBanner({
   streak,
   now,
 }: {
-  streak: { count?: number; longest?: number; lastDay?: string } | null | undefined;
+  streak: { count?: number; longest?: number; lastDay?: string; freezes?: number } | null | undefined;
   now: number;
 }) {
   const c = useColors();
   const today = nyDayOf(now);
   const doneToday = streak?.lastDay === today;
-  // Alive only if the last betting day was today or yesterday (no freezes).
-  const alive = (streak?.count ?? 0) > 0 && (doneToday || streak?.lastDay === nyDayOf(now - 86_400_000));
+  const alive = streakAliveAt(streak, now);
   const count = alive ? streak?.count ?? 0 : 0;
   const days = Math.min(MAX_DAYS, count);
   const maxed = days >= MAX_DAYS;

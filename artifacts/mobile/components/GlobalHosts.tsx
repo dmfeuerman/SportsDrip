@@ -8,6 +8,7 @@ import KickoffSheet from "@/components/KickoffSheet";
 import CreditsEarnedPopup from "@/components/ads/CreditsEarnedPopup";
 import XpGainPopup from "@/components/XpGainPopup";
 import MyPlayerCardHost from "@/components/MyPlayerCardHost";
+import ArenaResultHost from "@/components/arena/ArenaResultHost";
 
 /**
  * App-wide overlays and background helpers for a signed-in player. Kept out
@@ -26,6 +27,7 @@ export default function GlobalHosts() {
       <CreditsEarnedPopup />
       <XpGainPopup />
       <MyPlayerCardHost />
+      <ArenaResultHost />
     </>
   );
 }

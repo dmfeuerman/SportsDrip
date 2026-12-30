@@ -54,8 +54,10 @@ import * as api from "@/lib/api";
 import {
   BANK_PRINCIPAL_CAP_MULTIPLIER,
   cadenceLabel,
-  isLeagueClosed, isLeagueStarted, leagueStartsAt,
+  isLeagueClosed, isLeagueStarted, isRosterOpen, leagueStartsAt,
   LEAGUE_MODES,
+  LEAGUE_MODE_OPTIONS,
+  isQuickDuration,
   MATCHUP_CADENCES,
   periodNoun,
   STIMULUS_PCTS,
@@ -87,7 +89,8 @@ import { useGames } from "@/hooks/useGames";
 import { usePublicProfiles } from "@/hooks/usePublicProfiles";
 import InviteQR from "@/components/InviteQR";
 import { trackEvent } from "@/lib/analytics";
-import { newIdempotencyKey } from "@/lib/api";
+import { useFailedDraft } from "@/lib/failedDrafts";
+import { friendlyError, newIdempotencyKey, rematchLeague } from "@/lib/api";
 import { inviteLink, inviteMessage } from "@/lib/invites";
 import { flatInterest, loanSnapshot, prizeSplit, type Standing } from "@/lib/loanMath";
 import { weekKey } from "@/lib/markets";
@@ -98,6 +101,8 @@ import SideOfferChatCard from "@/components/chat/SideOfferChatCard";
 import { markChatSeen, useChatSeen, useOddsFormat, useUnseenCount } from "@/lib/settings";
 
 import { CHAT_COLORS } from "@/constants/colors";
+/** Smallest group parlay stake; the server enforces it too. */
+const MIN_GROUP_STAKE = 10;
 type Tab = "standings" | "bets" | "bank" | "feed" | "info";
 
 function ago(at: number, now: number) {
@@ -223,11 +228,12 @@ export default function LeagueDetailScreen() {
 
   const chatOpen = tab === "feed";
   const started = isLeagueStarted(league, detail.now);
+  const rosterOpen = isRosterOpen(league, detail.now);
   const startLabel = new Date(leagueStartsAt(league)).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
   const invite = () => {
     // No invite code until the server has created the league.
-    if (closed || started || !league.code) return;
+    if (closed || !rosterOpen || !league.code) return;
     trackEvent("share_card_tapped", { surface: "league_invite", league_id: league.id });
     Share.share({
       message: inviteMessage(league),
@@ -254,7 +260,7 @@ export default function LeagueDetailScreen() {
         right={
           closed ? (
             <Pill label="Closed" tone="neutral" icon="lock-outline" />
-          ) : started ? (
+          ) : !rosterOpen ? (
             <Pill label="Roster Locked" tone="neutral" icon="account-lock-outline" />
           ) : (
             <IconButton icon="account-plus-outline" label="Invite" onPress={invite} />
@@ -358,6 +364,7 @@ export default function LeagueDetailScreen() {
                 </View>
               </Card>
             )}
+            {ended && !league.cancelled && <RematchCard league={league} />}
             {ended && !league.cancelled && (
               <ActionChip
                 label="Your Season Wrapped"
@@ -374,6 +381,7 @@ export default function LeagueDetailScreen() {
               </Card>
             )}
             {deferredTab === "standings" && !closed && !league.optimistic && <CoopGoalCard league={league} uid={uid} />}
+            {(deferredTab === "standings" || deferredTab === "bets") && !closed ? <SealedStrip bets={detail.bets} now={detail.now} /> : null}
             {deferredTab === "standings" && (
               <TourTarget id="leaguetab.standings">
               <StandingsTab
@@ -428,6 +436,70 @@ export default function LeagueDetailScreen() {
         </>
       )}
     </View>
+  );
+}
+
+/** The season is over: run it back with the same people and rules in one tap. */
+function RematchCard({ league }: { league: League }) {
+  const c = useColors();
+  const { joinLeague } = useLeague();
+  const { show } = useToast();
+  const [busy, setBusy] = useState(false);
+  if (league.mode === "bracket") return null;
+  const open = !!league.rematchId;
+  const go = async () => {
+    setBusy(true);
+    try {
+      const res = await rematchLeague({ leagueId: league.id });
+      if (!res.duplicate) trackEvent("league_rematch", { league_id: league.id });
+      if (!res.member) {
+        const joined = await joinLeague(res.code, "notification", { leagueId: res.leagueId, name: league.name });
+        if ("error" in joined) {
+          show({ kind: "warning", title: "Couldn't join the rematch", body: joined.error });
+          return;
+        }
+      }
+      buzz.success();
+      router.push({ pathname: "/league/[id]", params: { id: res.leagueId, created: res.duplicate ? "" : "1" } });
+    } catch (e) {
+      show({ kind: "warning", title: "Couldn't start the rematch", body: friendlyError(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card tone="league" style={{ gap: 10 }}>
+      <Text style={[styles.cardTitle, { color: c.foreground }]}>{open ? "The Rematch Is On" : "Run It Back?"}</Text>
+      <Text style={[styles.muted, { color: c.mutedForeground }]}>
+        {open
+          ? "Someone already started it. Jump in before it fills up."
+          : `Same rules, fresh stacks. Everyone here gets an invite${league.buyIn > 0 ? `, and the ${league.buyIn.toLocaleString()}-credit buy-in applies again` : ""}.`}
+      </Text>
+      <Button label={open ? "Join the Rematch" : "Start a Rematch"} icon="restart" variant="league" loading={busy} disabled={busy} onPress={() => void go()} />
+    </Card>
+  );
+}
+
+/** "3 picks are sealed": what everyone finds out together at the next kickoff. */
+function SealedStrip({ bets, now }: { bets: LeagueBet[]; now: number }) {
+  const c = useColors();
+  const sealed = bets.filter((b) => b.status === "pending" && b.hidden && (b.startsAt ?? 0) > now);
+  const next = Math.min(...sealed.map((b) => b.startsAt ?? Infinity));
+  const group = sealed.filter((b) => b.startsAt === next);
+  if (!group.length) return null;
+  const when = new Date(next).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
+  return (
+    <Card tone="league" style={styles.inline} accessibilityLabel={`${group.length} sealed picks, revealed ${when}`}>
+      <MaterialCommunityIcons name="lock-clock" size={20} color={c.league} />
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.cardTitle, { color: c.foreground }]}>
+          {group.length} {group.length === 1 ? "pick is" : "picks are"} sealed
+        </Text>
+        <Text style={[styles.muted, { color: c.mutedForeground }]} numberOfLines={2}>
+          {[...new Set(group.map((b) => b.displayName))].join(", ")} · revealed {when}
+        </Text>
+      </View>
+    </Card>
   );
 }
 
@@ -865,7 +937,7 @@ function InvitePanel({ league, onShare }: { league: League; onShare: () => void 
   const { friends } = useFriends(profile?.uid ?? null);
   const [sent, setSent] = useState<Record<string, "busy" | "sent" | string>>({});
   const candidates = friends.filter((f) => !league.memberIds.includes(f.uid)).slice(0, 8);
-  if (isLeagueClosed(league) || isLeagueStarted(league)) return null;
+  if (isLeagueClosed(league) || !isRosterOpen(league)) return null;
 
   return (
     <Card style={{ gap: 10 }}>
@@ -1009,7 +1081,9 @@ function BetsTab({
     const label = b.status === "pending" ? "Open" : b.status === "won" ? "Won" : b.status === "lost" ? "Lost" : b.status === "push" ? "Push" : "Void";
     const mine = b.uid === uid;
     const upcoming = b.startsAt == null || b.startsAt > now;
-    const canFollow = !!leagueId && !!uid && !mine && b.status === "pending" && upcoming;
+    // Someone else's sealed pick: no side, price or tail until kickoff.
+    const sealed = !!b.sealed;
+    const canFollow = !!leagueId && !!uid && !mine && !sealed && b.status === "pending" && upcoming;
     const already = (uid && b.followers?.[uid]) || followed[b.id];
     const tails = b.tails ?? 0;
     const fades = b.fades ?? 0;
@@ -1018,7 +1092,7 @@ function BetsTab({
       kind: "bet_result",
       authorUid: b.uid,
       authorName: b.displayName,
-      text: `${b.label ?? b.teamAbbr} v ${b.opponentAbbr} · ${label.toUpperCase()} (${formatOdds(b.odds, fmt)})`,
+      text: sealed ? "Sealed pick" : `${b.label ?? b.teamAbbr} v ${b.opponentAbbr} · ${label.toUpperCase()} (${formatOdds(b.odds, fmt)})`,
       betStatus: b.status,
       teamAbbr: b.teamAbbr,
       opponentAbbr: b.opponentAbbr,
@@ -1050,14 +1124,14 @@ function BetsTab({
                   </Text>
                 </Pressable>
                 <Text style={[styles.memberName, { color: c.foreground, flexShrink: 1 }]} numberOfLines={1}>
-                  · {b.label ?? b.teamAbbr} <Text style={{ color: c.mutedForeground }}>v {b.opponentAbbr}</Text>
+                  · {b.label ?? b.teamAbbr} {sealed ? null : <Text style={{ color: c.mutedForeground }}>v {b.opponentAbbr}</Text>}
                 </Text>
                 {b.lockWeek || b.lock ? <Pill label="LOCK" tone="accent" icon="lock" /> : null}
               </View>
               <Text style={[styles.memberSub, { color: c.mutedForeground }]}>
                 {b.uid === uid
                   ? `${b.stake.toLocaleString()} at ${formatOdds(b.odds, fmt)} → ${b.potentialPayout.toLocaleString()}`
-                  : `at ${formatOdds(b.odds, fmt)}`}
+                  : sealed ? "Revealed at kickoff" : `at ${formatOdds(b.odds, fmt)}`}
               </Text>
               {b.followOfName ? (
                 <Text style={[styles.memberSub, { color: c.subtleForeground }]} numberOfLines={1}>
@@ -1347,6 +1421,7 @@ function ParlaysSection({
   const { upcoming } = useGames();
   const [creating, setCreating] = useState(false);
   const [stake, setStake] = useState("250");
+  const stakeNum = Number.parseInt(stake, 10) || 0;
   const [busy, setBusy] = useState<string | null>(null);
   const candidateGame = upcoming.find((g) => league.allowedSports.includes(g.sport) && g.startsAt < league.endsAt && (g.homeTeam.odds ?? 0) > 1);
 
@@ -1379,6 +1454,9 @@ function ParlaysSection({
             placeholder="Entry stake per rider"
             placeholderTextColor={c.subtleForeground}
           />
+          {stakeNum < MIN_GROUP_STAKE ? (
+            <Text style={[styles.muted, { color: c.mutedForeground }]}>Enter at least {MIN_GROUP_STAKE} tokens.</Text>
+          ) : null}
           <View style={styles.inline}>
             {(["away", "home"] as const).map((side) => {
               const t = side === "home" ? candidateGame.homeTeam : candidateGame.awayTeam;
@@ -1389,12 +1467,13 @@ function ParlaysSection({
                   variant="league"
                   label={`1st leg: ${t.abbreviation} ML`}
                   loading={busy === `new_${side}`}
+                  disabled={stakeNum < MIN_GROUP_STAKE}
                   onPress={async () => {
                     setBusy(`new_${side}`);
                     await createGroupParlay({
                       idempotencyKey: newIdempotencyKey(),
                       leagueId: league.id,
-                      stake: Number.parseInt(stake, 10) || 250,
+                      stake: stakeNum,
                       leg: {
                         gameId: candidateGame.id,
                         side,
@@ -2069,6 +2148,7 @@ function FeedTab({
   const { sendMessage, reactToItem, requestLoan } = useLeague();
   const { leagueReplyQuotes, recordLeagueMessageQuote, setActiveChatId } = useChat();
   const [text, setText] = useState("");
+  useFailedDraft(league.id, (t) => setText((cur) => (cur.trim() ? `${t}\n${cur}` : t)));
   const [sending, setSending] = useState(false);
   const [replyQuote, setReplyQuote] = useState<ReplyQuote | null>(null);
   const [activeMenuMsgId, setActiveMenuMsgId] = useState<string | null>(null);
@@ -2764,7 +2844,7 @@ function InfoTab({
   const rows: Array<[string, string]> = [
     ["Status", closed ? "Closed" : "Active"],
     ["Format", LEAGUE_MODES.find((m) => m.value === (league.mode ?? "bankroll"))?.label ?? "Bankroll"],
-    ...(closed || isLeagueStarted(league) ? [] : [["Invite code", league.code] as [string, string]]),
+    ...(closed || !isRosterOpen(league) ? [] : [["Invite code", league.code] as [string, string]]),
     [isLeagueStarted(league) ? "Started" : "Starts", new Date(leagueStartsAt(league)).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })],
     ["Starting tokens", league.startingLeagueTokens.toLocaleString()],
     ["Buy-in", league.buyIn > 0 ? `${league.buyIn.toLocaleString()} credits` : "Free"],
@@ -2780,7 +2860,7 @@ function InfoTab({
 
   return (
     <View style={{ gap: 12 }}>
-      {!closed && !isLeagueStarted(league) && (
+      {!closed && isRosterOpen(league) && (
         <Card style={styles.qrCard}>
           <InviteQR value={inviteLink(league.code)} size={168} accessibilityLabel={`QR code to join ${league.name}, code ${league.code}`} />
           <View style={{ flex: 1, gap: 6 }}>
@@ -2823,7 +2903,7 @@ function InfoTab({
         <Card style={{ gap: 10 }}>
           <Text style={[styles.cardTitle, { color: c.foreground }]}>Pre-season rules (before 1st bet)</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {LEAGUE_MODES.map((m) => {
+            {LEAGUE_MODE_OPTIONS.filter((m) => !(m.value === "survivor" && isQuickDuration(league.duration))).map((m) => {
               const on = editMode === m.value;
               return (
                 <Pressable

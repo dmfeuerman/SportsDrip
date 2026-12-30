@@ -53,6 +53,7 @@ import { useApp } from "@/context/AppContext";
 import { firebaseConfigured, getDb } from "@/lib/firebase";
 import { DEMO, demoActivity, demoLeagueBets, demoLeagues, demoLoans } from "@/lib/demo";
 import { rankByMode, rankMembers, type Standing } from "@/lib/loanMath";
+import { keepFailedDraft } from "@/lib/failedDrafts";
 import { isObjectionable } from "@/lib/moderation";
 import { BLOCKED_TEXT_ERROR } from "@/lib/chatText";
 import { useBlockedUids } from "@/lib/blocks";
@@ -206,17 +207,43 @@ function normalizeLeagueBet(id: string, raw: Record<string, unknown>): LeagueBet
     ...(raw as unknown as LeagueBet),
     id,
     side: (raw.side === "away" ? "away" : "home") as "home" | "away",
+    // Sealed until kickoff: the server leaves the price out, since it would give the side away.
+    odds: typeof raw.odds === "number" ? raw.odds : 1,
+    potentialPayout: typeof raw.potentialPayout === "number" ? raw.potentialPayout : ((raw.stake as number | undefined) ?? 0),
   };
 }
 
 export function LeagueProvider({ children, uid }: { children: React.ReactNode; uid: string | null }) {
   const [serverLeagues, setLeagues] = useState<League[]>(DEMO ? demoLeagues : NO_LEAGUES);
-  const [serverLeagueBets, setMyLeagueBets] = useState<Record<string, LeagueBet[]>>(
+  const [rawLeagueBets, setMyLeagueBets] = useState<Record<string, LeagueBet[]>>(
     DEMO ? Object.fromEntries(Object.entries(demoLeagueBets).map(([k, v]) => [k, v.filter((b) => b.uid === uid)])) : {}
   );
   const [ready, setReady] = useState(DEMO);
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef<Set<string>>(new Set());
+
+  // My sealed picks: the league's copy hides the side until kickoff, so fill mine in from the
+  // owner-only doc. One read per sealed bet.
+  const [sealedMine, setSealedMine] = useState<Record<string, Partial<LeagueBet>>>({});
+  const sealedAsked = useRef(new Set<string>());
+  useEffect(() => {
+    const db = getDb();
+    if (DEMO || !db) return;
+    for (const b of Object.values(rawLeagueBets).flat()) {
+      if (!b.sealed || sealedAsked.current.has(b.id)) continue;
+      sealedAsked.current.add(b.id);
+      getDoc(doc(db, "leagues", b.leagueId, "sealedPicks", b.id))
+        .then((s) => s.exists() && setSealedMine((p) => ({ ...p, [b.id]: { ...(s.data() as Partial<LeagueBet>), id: b.id, sealed: false } })))
+        .catch(() => sealedAsked.current.delete(b.id));
+    }
+  }, [rawLeagueBets]);
+  const serverLeagueBets = useMemo(
+    () =>
+      Object.keys(sealedMine).length
+        ? Object.fromEntries(Object.entries(rawLeagueBets).map(([k, list]) => [k, list.map((b) => (b.sealed && sealedMine[b.id] ? { ...b, ...sealedMine[b.id] } : b))]))
+        : rawLeagueBets,
+    [rawLeagueBets, sealedMine]
+  );
 
   // ── optimistic layer ─────────────────────────────────────────────────────
   // Joining, creating and leaving a league, league bets, picks, loans and the
@@ -682,7 +709,10 @@ export function LeagueProvider({ children, uid }: { children: React.ReactNode; u
           ...(gameId ? { gameId } : {}),
           reactions: {},
           reactors: {},
-        }).catch((err) => reportSyncFailure(api.friendlyError(err), "The message wasn't sent."));
+        }).catch((err) => {
+          keepFailedDraft(leagueId, text);
+          reportSyncFailure(api.friendlyError(err), "Your message is back in the message box.");
+        });
         return null;
       } catch (err) {
         return api.friendlyError(err);
@@ -941,7 +971,7 @@ export interface LeagueDetail {
  * or a loan is repaid, with no write.
  */
 export function useLeagueDetail(league: League | undefined): LeagueDetail {
-  const { optimisticBets, optimisticPicks, optimisticMessages, optimisticReactions, uid: myUid } = useLeague();
+  const { optimisticBets, optimisticPicks, optimisticMessages, optimisticReactions, myLeagueBets, uid: myUid } = useLeague();
   const [loans, setLoans] = useState<LeagueLoan[]>([]);
   const [serverBets, setBets] = useState<LeagueBet[]>([]);
   const [activity, setActivity] = useState<LeagueActivity[]>([]);
@@ -993,8 +1023,11 @@ export function useLeagueDetail(league: League | undefined): LeagueDetail {
   // Bets and picks made on this phone show at once; the listener's copy replaces them.
   const bets = useMemo(() => {
     const mine = optimisticBets.filter((b) => b.leagueId === leagueId && !serverBets.some((x) => x.id === b.id));
-    return mine.length ? [...mine, ...serverBets] : serverBets;
-  }, [optimisticBets, serverBets, leagueId]);
+    // My own sealed picks, readable to me before kickoff.
+    const own = new Map((leagueId ? (myLeagueBets[leagueId] ?? NO_BETS) : NO_BETS).map((b) => [b.id, b]));
+    const list = serverBets.some((b) => b.sealed && own.has(b.id)) ? serverBets.map((b) => (b.sealed ? (own.get(b.id) ?? b) : b)) : serverBets;
+    return mine.length ? [...mine, ...list] : list;
+  }, [optimisticBets, serverBets, leagueId, myLeagueBets]);
   const picks = useMemo(() => {
     const mine = optimisticPicks.filter((p) => p.leagueId === leagueId);
     if (!mine.length) return serverPicks;

@@ -66,6 +66,13 @@ export interface ReportBetInput {
   tailOf?: string | null;
   followOfName?: string | null;
   placedAt: number;
+  settledAt?: number | null;
+}
+
+/** Midnight ET (as UTC ms, close enough for a weekly cut) at the start of a Monday week key, and of the next. */
+export function weekWindow(week: string): { from: number; to: number } {
+  const from = Date.parse(`${week}T05:00:00Z`);
+  return { from, to: from + 7 * 86_400_000 };
 }
 
 export interface ReportMemberInput {
@@ -76,7 +83,7 @@ export interface ReportMemberInput {
 }
 
 export interface ReportCard {
-  kind: "biggest_hit" | "bad_beat" | "climber" | "faller" | "best_tail" | "coldest_streak";
+  kind: "biggest_hit" | "bad_beat" | "climber" | "faller" | "best_tail" | "coldest_streak" | "next_matchup";
   title: string;
   uid: string;
   displayName: string;
@@ -105,6 +112,8 @@ export function buildLeagueReport(args: {
   week: string;
   bets: ReportBetInput[];
   members: ReportMemberInput[];
+  /** The matchup to look forward to, if the league runs them. */
+  nextMatchup?: { aUid: string; aName: string; bName: string; aRecord: string; bRecord: string } | null;
   now: number;
 }): LeagueReportDoc {
   const settled = args.bets.filter((b) => b.status === "won" || b.status === "lost" || b.status === "push");
@@ -242,6 +251,22 @@ export function buildLeagueReport(args: {
       detail: `${coldest.streak} losses in a row`,
       value: coldest.streak,
     });
+  }
+
+  // 7. Something to look forward to, right after the climb.
+  if (args.nextMatchup) {
+    const m = args.nextMatchup;
+    const card: ReportCard = {
+      kind: "next_matchup",
+      title: "Matchup to Watch",
+      uid: m.aUid,
+      displayName: m.aName,
+      headline: `${m.aName} vs ${m.bName}`,
+      detail: `${m.aRecord} against ${m.bRecord}, on now`,
+      value: 0,
+    };
+    const after = cards.findIndex((c) => c.kind === "climber");
+    cards.splice(after >= 0 ? after + 1 : Math.min(2, cards.length), 0, card);
   }
 
   return {

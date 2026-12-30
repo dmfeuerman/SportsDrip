@@ -18,8 +18,8 @@ import { STARTER_ITEMS } from "@/lib/tour/tours";
  * hairstyle / facial hair. Trying things on and new stages are then instant.
  */
 let warmed = "";
-async function warmAvatarAssets(owned: string[], catalog: Map<string, any>) {
-  const key = owned.slice().sort().join(",");
+async function warmAvatarAssets(owned: string[], catalog: Map<string, any>, bodyFrame?: "masc" | "fem") {
+  const key = `${bodyFrame ?? "masc"}|${owned.slice().sort().join(",")}`;
   if (warmed === key || !catalog.size) return;
   warmed = key;
   const ids = [...new Set([...STARTER_ITEMS, ...owned])];
@@ -27,7 +27,7 @@ async function warmAvatarAssets(owned: string[], catalog: Map<string, any>) {
     const item = catalog.get(id);
     if (!item) continue;
     const pieces = resolveOutfit({ [item.slot]: id } as never, catalog).pieces;
-    await loadGarments(pieces).catch(() => undefined);
+    await loadGarments(pieces, bodyFrame).catch(() => undefined);
   }
   const parts = [
     ...HAIR_STYLES.map((h) => hairAssetKey(h.id)),
@@ -75,7 +75,7 @@ export function useAvatarGate(
     let alive = true;
     const look = normalizeAvatar(avatar as never);
     const outfit = resolveOutfit(equipped ?? {}, catalog);
-    Promise.all([loadAsset({ key: baseEntry(look.base).key }), loadParts(look, outfit.hairMode), loadGarments(outfit.pieces)])
+    Promise.all([loadAsset({ key: baseEntry(look.base, look.bodyFrame).key }), loadParts(look, outfit.hairMode), loadGarments(outfit.pieces, look.bodyFrame)])
       .catch(() => undefined)
       .finally(() => {
         if (alive) setLoaded(true);
@@ -89,8 +89,9 @@ export function useAvatarGate(
   const ownedKey = owned.join(",");
   useEffect(() => {
     if (!loaded || catalogLoading) return;
+    const frame = hasAvatar ? normalizeAvatar(avatar as never).bodyFrame : undefined;
     // Let the first screen settle before reading the rest.
-    const t = setTimeout(() => void warmAvatarAssets(owned, catalog), 1500);
+    const t = setTimeout(() => void warmAvatarAssets(owned, catalog, frame), 1500);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, catalogLoading, ownedKey]);

@@ -101,6 +101,18 @@ export function planReminders(i: ReminderInput): Reminder[] {
     });
   }
 
+  // Tomorrow's streak nudge, queued now because the app may not be opened tomorrow, which is
+  // exactly when it's needed. Making tomorrow's pick re-plans and clears it.
+  if (i.streak > 0 && i.pickedToday) {
+    out.push({
+      id: `${PREFIX}streak_next`,
+      at: localAt(i.now, 1, 19),
+      title: `Keep the ${i.streak}-day streak going`,
+      body: `${i.name}, no pick in yet today. One before midnight makes it ${i.streak + 1}.`,
+      data: { url: "/?vault=freeBet" },
+    });
+  }
+
   // Prize boxes: one reminder per box when its timer runs out (held to 8am if that's in quiet hours).
   for (const b of i.boxes ?? []) {
     if (b.readyAt <= i.now) continue;
@@ -125,7 +137,7 @@ export function planReminders(i: ReminderInput): Reminder[] {
     id: `${PREFIX}freebet`,
     at: freeAt,
     title: "Your free bet is ready",
-    body: "1,000 credits on the house, same as every day. I'm at the board when you are.",
+    body: "2,500 credits on the house, same as every day. I'm at the board when you are.",
     data: { url: "/" },
   });
   return out;

@@ -40,6 +40,18 @@ const SPOTS: Record<string, Spot> = {
   calfR: { c: [-0.1314, 0.3805, 0.0432], n: [0.2758, -0.066, 0.9589], u: [0.0192, 0.9978, 0.0631], size: 0.042, axis: [-0.1291, 0.372, -0.0019], r: 0.0676 },
 };
 
+/** Female-base tattoo spot coordinates measured directly from superhero_female.glb. */
+const SPOTS_FEM: Record<string, Spot> = {
+  forearmL: { c: [0.2871, 1.0845, 0.0093], n: [0.6265, 0.0617, 0.7769], u: [-0.0387, 0.9981, -0.048], size: 0.032, axis: [0.2599, 1.0834, -0.0199], r: 0.0365 },
+  forearmR: { c: [-0.2871, 1.0845, 0.0093], n: [-0.6265, 0.0617, 0.7769], u: [0.0387, 0.9981, -0.048], size: 0.032, axis: [-0.2599, 1.0834, -0.0199], r: 0.0365 },
+  upperArmL: { c: [0.2308, 1.2981, -0.0175], n: [0.9244, 0.3428, 0.1672], u: [-0.3373, 0.9394, -0.061], size: 0.038, axis: [0.1782, 1.298, -0.0323], r: 0.044 },
+  upperArmR: { c: [-0.2308, 1.2981, -0.0175], n: [-0.9244, 0.3428, 0.1672], u: [0.3373, 0.9394, -0.061], size: 0.038, axis: [-0.1782, 1.298, -0.0323], r: 0.044 },
+  chest: { c: [0.0656, 1.3829, 0.1385], n: [-0.101, 0.7742, 0.6248], u: [0.1235, 0.6329, -0.7643], size: 0.048 },
+  neck: { c: [0.0419, 1.5223, 0.0106], n: [0.9341, -0.0454, 0.354], u: [0.0425, 0.999, 0.0161], size: 0.022 },
+  calfL: { c: [0.1449, 0.3676, 0.0018], n: [-0.0034, -0.075, 0.9972], u: [-0.0003, 0.9972, 0.075], size: 0.038, axis: [0.1326, 0.365, -0.0572], r: 0.0652 },
+  calfR: { c: [-0.1449, 0.3676, 0.0018], n: [0.0034, -0.075, 0.9972], u: [0.0003, 0.9972, 0.075], size: 0.038, axis: [-0.1326, 0.365, -0.0572], r: 0.0652 },
+};
+
 export const TATTOO_SPOTS: Array<{ id: string; label: string }> = [
   { id: "forearmL", label: "Left Forearm" },
   { id: "forearmR", label: "Right Forearm" },
@@ -94,8 +106,8 @@ const v3 = (v: V3) => `vec3(${f(v[0])}, ${f(v[1])}, ${f(v[2])})`;
  * One spot's pass, with its frame baked in as constants: design coordinates
  * (across, along) in half-sizes, and for limbs the turn round the limb.
  */
-function spotGLSL(k: number, id: string): string {
-  const s = SPOTS[id]!;
+function spotGLSL(k: number, id: string, spots: Record<string, Spot>): string {
+  const s = spots[id]!;
   const v = cross(s.u, s.n);
   const head = `if (uTatD[${k}] > 0.5) {
     vec3 q = p - ${v3(s.c)};
@@ -111,12 +123,12 @@ function spotGLSL(k: number, id: string): string {
     vec3 qa = p - ${v3(s.axis)};
     vec3 rv = qa - dot(qa, ${v3(s.u)}) * ${v3(s.u)};
     float rad = length(rv);
-    on = on && rad < ${f(1.35 * s.r)};
+    on = on && rad < ${f(1.55 * s.r)};
     float ang = atan(dot(rv, ${v3(v)}), dot(rv, ${v3(s.n)}) );
     turn = ang / PI;
     across = ang * rad / ${f(s.size)};`
     : `
-    on = on && abs(across) < 2.0 && depth > -0.035 && depth < 0.03;`;
+    on = on && abs(across) < 2.0 && depth > -0.045 && depth < 0.045;`;
   return `${head}${body}
     // Coverage outside the branch: fwidth needs every pixel of the quad.
     float a = tatCover(uTatD[${k}], vec2(across, along), turn) * (on ? 1.0 : 0.0);
@@ -270,8 +282,9 @@ float tatCover(float d, vec2 p, float w) {
 `;
 
 /** Adds the tattoo pass to a skin shader (call from onBeforeCompile). */
-export function applyTattoos(shader: THREE.WebGLProgramParametersWithUniforms, u: TattooUniforms) {
+export function applyTattoos(shader: THREE.WebGLProgramParametersWithUniforms, u: TattooUniforms, isFemale = false) {
   Object.assign(shader.uniforms, u);
+  const passes = isFemale ? SPOT_PASSES_FEM : SPOT_PASSES;
   shader.vertexShader = shader.vertexShader
     .replace("#include <common>", `#include <common>\nattribute vec4 ${TAT_ATTR};\nvarying vec3 vSdTatPos;`)
     // Rest position plus this vertex's blendshape offset (build, feminine frame): the design sits on
@@ -279,7 +292,7 @@ export function applyTattoos(shader: THREE.WebGLProgramParametersWithUniforms, u
     // one switched triangle by triangle between two different sets of coordinates and designs broke up.
     .replace("#include <morphtarget_vertex>", `#include <morphtarget_vertex>\nvSdTatPos = ${TAT_ATTR}.xyz + ${TAT_ATTR}.w * (transformed - position);`);
   shader.fragmentShader = shader.fragmentShader
-    .replace("#include <common>", `#include <common>\n${GLSL}\nvec4 tatInk(vec3 p) {\n  vec4 ink = vec4(0.0);\n  ${SPOT_PASSES}\n  return ink;\n}`)
+    .replace("#include <common>", `#include <common>\n${GLSL}\nvec4 tatInk(vec3 p) {\n  vec4 ink = vec4(0.0);\n  ${passes}\n  return ink;\n}`)
     .replace(
       "#include <color_fragment>",
       `{ vec4 sdInk = tatInk(vSdTatPos);
@@ -289,4 +302,5 @@ export function applyTattoos(shader: THREE.WebGLProgramParametersWithUniforms, u
     );
 }
 
-const SPOT_PASSES = TATTOO_SPOT_IDS.map((id, k) => spotGLSL(k, id)).join("\n  ");
+const SPOT_PASSES = TATTOO_SPOT_IDS.map((id, k) => spotGLSL(k, id, SPOTS)).join("\n  ");
+const SPOT_PASSES_FEM = TATTOO_SPOT_IDS.map((id, k) => spotGLSL(k, id, SPOTS_FEM)).join("\n  ");

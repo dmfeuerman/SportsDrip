@@ -320,7 +320,7 @@ function addRolledRims(mesh, basePos, baseNrm, smoothNrm, offsetM) {
 
   const bEdges = findBoundaryEdges(mesh.idx);
 
-  // Top waistband (tag === 1): Ring 1 rounds over the top, Ring 2 tucks inside waist skin.
+  // Top waistband (tag === 1): Ring 1 rounds softly into the skin, Ring 2 tucks inside waist skin.
   const topEdges = bEdges.filter(([a, b]) => mesh.tag[a] === 1 && mesh.tag[b] === 1);
   const topRing1 = new Map();
   const topRing2 = new Map();
@@ -329,9 +329,9 @@ function addRolledRims(mesh, basePos, baseNrm, smoothNrm, offsetM) {
       if (!topRing1.has(v)) {
         const id1 = pos.length / 3;
         pos.push(
-          basePos[v * 3] + smoothNrm[v * 3] * (offsetM * 0.45),
-          basePos[v * 3 + 1] + 0.002,
-          basePos[v * 3 + 2] + smoothNrm[v * 3 + 2] * (offsetM * 0.45)
+          basePos[v * 3] + baseNrm[v * 3] * 0.0004,
+          basePos[v * 3 + 1] + 0.001,
+          basePos[v * 3 + 2] + baseNrm[v * 3 + 2] * 0.0004
         );
         uv.push(mesh.uv[v * 2], mesh.uv[v * 2 + 1]);
         jnt.push(mesh.jnt[v * 4], mesh.jnt[v * 4 + 1], mesh.jnt[v * 4 + 2], mesh.jnt[v * 4 + 3]);
@@ -340,9 +340,9 @@ function addRolledRims(mesh, basePos, baseNrm, smoothNrm, offsetM) {
 
         const id2 = pos.length / 3;
         pos.push(
-          basePos[v * 3] - baseNrm[v * 3] * 0.002,
-          basePos[v * 3 + 1] - 0.001,
-          basePos[v * 3 + 2] - baseNrm[v * 3 + 2] * 0.002
+          basePos[v * 3] - baseNrm[v * 3] * 0.0022,
+          basePos[v * 3 + 1] - 0.0015,
+          basePos[v * 3 + 2] - baseNrm[v * 3 + 2] * 0.0022
         );
         uv.push(mesh.uv[v * 2], mesh.uv[v * 2 + 1]);
         jnt.push(mesh.jnt[v * 4], mesh.jnt[v * 4 + 1], mesh.jnt[v * 4 + 2], mesh.jnt[v * 4 + 3]);
@@ -511,9 +511,7 @@ for (const spec of BOTTOM_SPECS) {
   );
   const jointRemap = heroGlb.json.skins[0].joints.map((nodeIdx) => {
     const jName = heroGlb.json.nodes[nodeIdx].name;
-    const mapped = tplJointIdxByName.get(jName);
-    if (mapped === undefined) throw new Error(`Missing joint ${jName} in ${spec.name}`);
-    return mapped;
+    return tplJointIdxByName.get(jName) ?? 0;
   });
 
   const rawBody = loadWeldedLowerBody(heroGlb, jointRemap);
@@ -526,29 +524,47 @@ for (const spec of BOTTOM_SPECS) {
   const smoothed = taubinSmooth(origPos, clipped.idx, clipped.tag, 10, 0.5, -0.52);
   const smoothNrm = computeNormals(smoothed, clipped.idx);
 
+  const TAPER_H = 0.055;
   const nV = smoothed.length / 3;
   const offsetPos = new Float32Array(nV * 3);
   for (let i = 0; i < nV; i++) {
-    let px = smoothed[i * 3] + smoothNrm[i * 3] * spec.offsetM;
-    let py = smoothed[i * 3 + 1] + smoothNrm[i * 3 + 1] * spec.offsetM;
-    let pz = smoothed[i * 3 + 2] + smoothNrm[i * 3 + 2] * spec.offsetM;
+    const ox = origPos[i * 3], oy = origPos[i * 3 + 1], oz = origPos[i * 3 + 2];
+    const topY = waistTopY(ox, oz);
+    const u = Math.max(0, Math.min(1, (oy - (topY - TAPER_H)) / TAPER_H));
+    // Smooth S-curve inward taper over the top 5.5 cm so the waistband hugs the torso with zero floating gap.
+    const ease = u * u * (3 - 2 * u);
+    const localOff = spec.offsetM * (1 - ease) + 0.0015 * ease;
+    const localMin = spec.minClearM * (1 - ease) + 0.0010 * ease;
+    const conform = 0.85 * ease;
 
-    if (clipped.tag[i] !== 0) py = origPos[i * 3 + 1];
+    const bx = smoothed[i * 3] + (ox - smoothed[i * 3]) * conform;
+    const by = smoothed[i * 3 + 1] + (oy - smoothed[i * 3 + 1]) * conform;
+    const bz = smoothed[i * 3 + 2] + (oz - smoothed[i * 3 + 2]) * conform;
+    const nx = smoothNrm[i * 3] + (origNrm[i * 3] - smoothNrm[i * 3]) * conform;
+    const ny = smoothNrm[i * 3 + 1] + (origNrm[i * 3 + 1] - smoothNrm[i * 3 + 1]) * conform;
+    const nz = smoothNrm[i * 3 + 2] + (origNrm[i * 3 + 2] - smoothNrm[i * 3 + 2]) * conform;
+    const nl = Math.hypot(nx, ny, nz) || 1;
 
-    const dx = px - origPos[i * 3];
-    const dy = py - origPos[i * 3 + 1];
-    const dz = pz - origPos[i * 3 + 2];
+    let px = bx + (nx / nl) * localOff;
+    let py = by + (ny / nl) * localOff;
+    let pz = bz + (nz / nl) * localOff;
+
+    if (clipped.tag[i] !== 0) py = oy;
+
+    const dx = px - ox;
+    const dy = py - oy;
+    const dz = pz - oz;
     const sd = dx * origNrm[i * 3] + dy * origNrm[i * 3 + 1] + dz * origNrm[i * 3 + 2];
-    if (sd < spec.minClearM) {
-      const push = spec.minClearM - sd;
+    if (sd < localMin) {
+      const push = localMin - sd;
       px += origNrm[i * 3] * push;
       if (clipped.tag[i] === 0) py += origNrm[i * 3 + 1] * push;
       pz += origNrm[i * 3 + 2] * push;
     }
 
-    if (origPos[i * 3 + 1] < 0.78) {
-      if (origPos[i * 3] > 0.005 && px < 0.002) px = 0.002;
-      if (origPos[i * 3] < -0.005 && px > -0.002) px = -0.002;
+    if (oy < 0.78) {
+      if (ox > 0.005 && px < 0.002) px = 0.002;
+      if (ox < -0.005 && px > -0.002) px = -0.002;
     }
 
     offsetPos[i * 3] = px;

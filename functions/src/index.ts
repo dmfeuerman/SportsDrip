@@ -57,7 +57,12 @@ export {
   reportResult,
   voidLeagueBet,
   leagueStimulus,
+  rematchLeague,
 } from "./callable/leagues";
+
+// Global League and clans
+export { arenaCheckIn } from "./callable/arena";
+export { createClan, joinClan, leaveClan, manageClan, sendClanMessage } from "./callable/clans";
 export { reactToItem } from "./callable/social";
 export { makePick } from "./callable/picks";
 export { makeDailyPick, placeFreeBet } from "./callable/dailyPick";

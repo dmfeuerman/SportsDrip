@@ -97,6 +97,8 @@ export interface NormalizedGame {
   lastPlay: string | null;
   venue: string | null;
   city: string | null;
+  /** State or country. */
+  region?: string | null;
   neutralSite: boolean;
   broadcast: string | null;
   seasonLabel: string | null;
@@ -452,6 +454,7 @@ export function parseEvent(
     lastPlay: comp.situation?.lastPlay?.text ?? null,
     venue: comp.venue?.fullName ?? null,
     city: comp.venue?.address?.city ?? null,
+    region: comp.venue?.address?.state ?? comp.venue?.address?.country ?? null,
     neutralSite: Boolean(comp.neutralSite),
     broadcast: buildBroadcast(comp),
     seasonLabel,

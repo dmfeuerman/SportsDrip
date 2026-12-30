@@ -1,9 +1,10 @@
 import { logger } from "firebase-functions";
 import { challengePayouts, type ChallengeOutcome } from "./challengeMath";
-import { applyCreditsMany, db, type Tx } from "./economy";
+import { applyCredits, applyCreditsMany, db, type Tx } from "./economy";
 import { writeNotification } from "./notify";
 import { challengeResultNotification, simpleNotification, type BetSummary } from "./notifyModel";
 import { decide } from "./settlement";
+import { nyDay } from "./streak";
 
 /**
  * Everything that closes a friend challenge: expiry at kickoff, settlement
@@ -245,6 +246,24 @@ async function finalScores(gameId: string): Promise<{ home: number; away: number
   return { home, away };
 }
 
+/** Credits for your first head-to-head win of the day, on top of the pot. */
+export const CHALLENGE_WIN_BONUS = 250;
+
+async function payChallengeBonus(ref: FirebaseFirestore.DocumentReference, now: number): Promise<void> {
+  const ch = await ref.get();
+  const winner = ch.get("winnerUid") as string | null | undefined;
+  if (ch.get("status") !== "settled" || !winner) return;
+  await db.runTransaction((tx) =>
+    applyCredits(tx, winner, {
+      delta: CHALLENGE_WIN_BONUS,
+      type: "challenge_bonus",
+      idempotencyKey: `challenge_bonus_${nyDay(now)}`,
+      ref: ref.id,
+      note: "First challenge win of the day",
+    })
+  );
+}
+
 /**
  * Game is final: pay every accepted challenge, and expire any still waiting
  * on an answer. Exported for tests.
@@ -270,7 +289,10 @@ export async function settleChallengesForGame(gameId: string): Promise<number> {
         }
         return false;
       });
-      if (did) done++;
+      if (did) {
+        done++;
+        await payChallengeBonus(doc.ref, Date.now()).catch((err) => logger.warn("challenge bonus failed", { challengeId: doc.id, error: String(err) }));
+      }
     } catch (err) {
       logger.error("failed to settle challenge", { challengeId: doc.id, err });
     }

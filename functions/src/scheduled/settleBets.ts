@@ -23,6 +23,9 @@ import { settlePicksForGame } from "../callable/picks";
 import { gradeParlays, voidDisruptedParlayLegs } from "../callable/parlays";
 import { settleDailyPicksForGame } from "../callable/dailyPick";
 import { settleSlipParlaysForGame, voidSlipParlayLegs } from "../callable/slipParlays";
+import { arenaCredit, ensureArenaEntry, publishLivePicks, scoreBots } from "../lib/arena";
+import { leagueMoment } from "../lib/leagueMoment";
+import { revealSealedPicks } from "../lib/sealedPicks";
 import { balanceSheet, type LeagueLoanLike } from "../lib/loanMath";
 
 function summarize(
@@ -97,6 +100,8 @@ export async function settleMainBet(
   force?: "won" | "lost" | "push"
 ): Promise<boolean> {
   const doc = { id: ref.id, ref };
+  const pre = await ref.get();
+  if (pre.get("arenaWeek") && pre.get("status") === "pending") await ensureArenaEntry(pre.get("uid") as string, pre.get("arenaWeek") as string);
   return db.runTransaction(async (tx) => {
         const userRef = (uid: string) => db.collection("users").doc(uid);
         const bet = await tx.get(doc.ref);
@@ -113,6 +118,7 @@ export async function settleMainBet(
         const payout = bet.get("potentialPayout") as number;
         const outcome = force ?? decide({ market, selection, side, line }, scores.home, scores.away);
         const credit = settlementCredit(outcome, stake, payout);
+        const arena = await arenaCredit(tx, bet, outcome, Date.now());
 
         let balanceAfter: number | null;
         if (credit > 0) {
@@ -135,8 +141,10 @@ export async function settleMainBet(
               ? { "stats.betsPush": FieldValue.increment(1) }
               : { "stats.betsLost": FieldValue.increment(1) };
         tx.update(userRef(uid), stats);
+        arena?.write();
 
         tx.update(doc.ref, {
+          ...(arena ? { arenaPoints: arena.points } : {}),
           status: outcome,
           finalHomeScore: scores.home,
           finalAwayScore: scores.away,
@@ -151,6 +159,7 @@ export async function settleMainBet(
             bet: summarize(doc.id, bet, scores.home, scores.away),
             balanceAfter,
             wallet: "credits",
+            moment: arena?.points ? `+${arena.points} Global League points${arena.clan ? `, and +${arena.points} for ${arena.clan}` : ""}.` : null,
             now: Date.now(),
           })
         );
@@ -274,6 +283,7 @@ async function recordRivalries(gameId: string, rows: SettledLeagueBetRow[], now:
 export async function settleLeagueBetsForGame(gameId: string): Promise<number> {
   const scores = await finalScores(gameId);
   if (!scores) return 0;
+  await revealSealedPicks(gameId);
 
   const pending = await db
     .collectionGroup("leagueBets")
@@ -293,10 +303,11 @@ export async function settleLeagueBetsForGame(gameId: string): Promise<number> {
 
         const leagueId = bet.get("leagueId") as string;
         const leagueRef = db.collection("leagues").doc(leagueId);
-        const [league, loansSnap] = await Promise.all([
+        const [league, allLoans] = await Promise.all([
           tx.get(leagueRef),
-          tx.get(leagueRef.collection("loans").where("borrowerId", "==", bet.get("uid") as string).where("status", "==", "active")),
+          tx.get(leagueRef.collection("loans").where("status", "==", "active")),
         ]);
+        const loansSnap = { docs: allLoans.docs.filter((d) => d.get("borrowerId") === bet.get("uid")), get empty() { return this.docs.length === 0; } };
         const uid = bet.get("uid") as string;
         const member = league.get(`members.${uid}`) as { leagueTokens: number } | undefined;
 
@@ -316,6 +327,9 @@ export async function settleLeagueBetsForGame(gameId: string): Promise<number> {
         const balanceAfter = member.leagueTokens + credit;
         const leagueName = (league.get("name") as string) ?? "your league";
         const now = Date.now();
+
+        // Where this leaves you against your league, and what the next rival up has riding.
+        const moment = await leagueMoment(tx, league, allLoans.docs, uid, credit, now);
 
         const counter =
           outcome === "won" ? "betsWon" : outcome === "push" ? "betsPush" : "betsLost";
@@ -428,6 +442,7 @@ export async function settleLeagueBetsForGame(gameId: string): Promise<number> {
             wallet: "league",
             leagueId,
             leagueName,
+            moment,
             now,
           })
         );
@@ -488,6 +503,7 @@ export async function voidDisrupted(now = Date.now()): Promise<number> {
     if (reason) reasons.set(gid, reason);
   }
   if (reasons.size === 0) return 0;
+  for (const gid of reasons.keys()) await revealSealedPicks(gid, now);
 
   let refunded = 0;
 
@@ -603,6 +619,8 @@ export async function handleGameTransition(
   const after = next.status;
 
   if (before === "upcoming" && after && after !== "upcoming") {
+    await revealSealedPicks(gameId).catch((err) => logger.error("sealed picks not revealed", { gameId, error: String(err) }));
+    if (after === "live") await publishLivePicks(gameId).catch((err) => logger.warn("live picks not published", { gameId, error: String(err) }));
     const expired = await expirePendingChallenges(gameId);
     if (expired > 0) logger.info("challenges expired at kickoff", { gameId, expired });
   }
@@ -625,6 +643,7 @@ export async function handleGameTransition(
   // Results feed the model line's team ratings (once per game).
   await applyResultToRatings(gameId).catch((err) => logger.warn("ratings update failed", { gameId, error: String(err) }));
 
+  await scoreBots(gameId).catch((err) => logger.warn("bots not scored", { gameId, error: String(err) }));
   const settled = await settleBetsForGame(gameId);
   const leagueSettled = await settleLeagueBetsForGame(gameId);
   const challenges = await settleChallengesForGame(gameId);
@@ -758,6 +777,7 @@ export async function refundStale(cutoff: number): Promise<number> {
 
   for (const doc of leaguePending.docs) {
     if (!(await isOrphaned(doc.get("gameId") as string, cutoff))) continue;
+    if (doc.get("sealed") === true) await revealSealedPicks(doc.get("gameId") as string);
     await db.runTransaction(async (tx) => {
       const bet = await tx.get(doc.ref);
       if (!bet.exists || bet.get("status") !== "pending") return;

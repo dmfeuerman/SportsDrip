@@ -215,7 +215,7 @@ function BlockedPlayersCard() {
     let cancelled = false;
     void Promise.all(
       key.split(",").map(async (uid) => {
-        const snap = await getDoc(doc(db, "users", uid)).catch(() => null);
+        const snap = await getDoc(doc(db, "publicProfiles", uid)).catch(() => null);
         return [uid, (snap?.get("displayName") as string | undefined) ?? "Player"] as const;
       })
     ).then((pairs) => {

@@ -2,8 +2,9 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { z } from "zod";
 import { applyCredits, db, FieldValue, requireAuth } from "../lib/economy";
 import { requirePricedMarket } from "../lib/pricing";
+import { undoFor } from "./bets";
 import { checkPlayLimits } from "../lib/playLimits";
-import { advanceStreak, type StreakState } from "../lib/streak";
+import { recordStreakAction, type StreakLog, type StreakState } from "../lib/streak";
 import { recentEmptyDays } from "../lib/streakDays";
 import { decide, type Market, type Selection } from "../lib/settlement";
 import { voidReason, type GameLike } from "../lib/gameState";
@@ -126,11 +127,12 @@ export const placeParlay = onCall({ region: "us-central1" }, async (req) => {
       placedAt: FieldValue.serverTimestamp(),
       settledAt: null,
     });
-    const streak = advanceStreak(user.get("streak") as Partial<StreakState> | undefined, now, { emptyDays });
+    const { streak, streakLog } = recordStreakAction(user.get("streak") as Partial<StreakState> | undefined, user.get("streakLog") as StreakLog | undefined, now, { emptyDays });
     tx.update(userRef, {
       "stats.betsPlaced": FieldValue.increment(1),
       "stats.creditsStaked": FieldValue.increment(input.stake),
       streak,
+      streakLog,
       ...limitUpdate,
     });
     return { ok: true, parlayId: ref.id, duplicate: false, odds, balance };
@@ -142,8 +144,9 @@ export const cancelParlay = onCall({ region: "us-central1" }, async (req) => {
   const uid = requireAuth(req.auth);
   const parlayId = z.string().min(1).parse(req.data?.parlayId);
   const ref = db.collection("slipParlays").doc(parlayId);
+  const emptyDays = await recentEmptyDays();
   return db.runTransaction(async (tx) => {
-    const p = await tx.get(ref);
+    const [p, user] = await Promise.all([tx.get(ref), tx.get(db.collection("users").doc(uid))]);
     if (!p.exists) throw new HttpsError("not-found", "Parlay not found.");
     if (p.get("uid") !== uid) throw new HttpsError("permission-denied", "Not your parlay.");
     if (p.get("status") !== "pending") throw new HttpsError("failed-precondition", "That parlay is already settled.");
@@ -156,7 +159,7 @@ export const cancelParlay = onCall({ region: "us-central1" }, async (req) => {
     const stake = p.get("stake") as number;
     const balance = await applyCredits(tx, uid, { delta: stake, type: "bet_refund", idempotencyKey: `parlay_cancel_${parlayId}`, ref: parlayId, note: "Parlay cancelled before kickoff" });
     tx.update(ref, { status: "cancelled", settledAt: FieldValue.serverTimestamp() });
-    tx.update(db.collection("users").doc(uid), { "stats.betsPlaced": FieldValue.increment(-1), "stats.creditsStaked": FieldValue.increment(-stake) });
+    tx.update(db.collection("users").doc(uid), { "stats.betsPlaced": FieldValue.increment(-1), "stats.creditsStaked": FieldValue.increment(-stake), ...undoFor(user, p.get("placedAt"), emptyDays) });
     return { ok: true, balance };
   });
 });

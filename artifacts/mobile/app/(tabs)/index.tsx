@@ -23,6 +23,9 @@ import GameQuickView from "@/components/GameQuickView";
 import { useMyFlashPicks } from "@/hooks/useFlashPicks";
 import { useMyParlays } from "@/hooks/useMyParlays";
 import LadderPromotionHost from "@/components/LadderPromotionHost";
+import { FriendStreaks, StreakWagerCard } from "@/components/StreakCards";
+import CompeteCards from "@/components/arena/CompeteCards";
+import { FEATURES } from "@/constants/features";
 import LevelChallengesCard from "@/components/LevelChallengesCard";
 import PlayerProfileSheet from "@/components/PlayerProfileSheet";
 import PrizeVaultModal from "@/components/PrizeVaultModal";
@@ -47,7 +50,7 @@ import { useNow } from "@/hooks/useNow";
 import { hasSpreadLine, quoteMarket } from "@/lib/markets";
 import { formatOdds, untilKickoff } from "@/lib/odds";
 import { useOddsFormat } from "@/lib/settings";
-import { nyDayOf } from "@/lib/streakGrid";
+import { nyDayOf, streakAliveAt } from "@/lib/streakGrid";
 
 import { PREMIUM } from "@/constants/colors";
 const NO_SIDE_MAP = new Map<string, never[]>();
@@ -434,9 +437,7 @@ export default function HomeScreen() {
     return best;
   }, [prizeBoxes, now]);
 
-  const streakAlive =
-    (profile?.streak?.count ?? 0) > 0 &&
-    (profile?.streak?.lastDay === today || profile?.streak?.lastDay === nyDayOf(now - 86_400_000));
+  const streakAlive = streakAliveAt(profile?.streak, now);
   const streakCount = streakAlive ? (profile?.streak?.count ?? 0) : 0;
   const streakDays = Math.min(STREAK_BONUS_MAX_DAYS, streakCount);
 
@@ -777,7 +778,7 @@ export default function HomeScreen() {
                 <View style={styles.liveKickerRow}>
                   <View style={styles.liveDot} />
                   <Text style={[styles.kicker, { color: c.mutedForeground, paddingLeft: 0 }]}>
-                    LIVE BETTING · {live.length}
+                    LIVE NOW · {live.length}
                   </Text>
                 </View>
                 <ScrollView
@@ -834,12 +835,12 @@ export default function HomeScreen() {
                             <View style={styles.liveFlashSubRow}>
                               <MaterialCommunityIcons name="flash" size={13} color={t.accent("red")} />
                               <Text style={styles.liveFlashSub} numberOfLines={2}>
-                                Flash Picks open · 3 free (+200)
+                                Flash Picks open · 3 free a day (+200)
                               </Text>
                             </View>
                           </View>
                           <View style={styles.betLivePill}>
-                            <Text style={styles.betLiveText}>Bet Live</Text>
+                            <Text style={styles.betLiveText}>Call It</Text>
                             <MaterialCommunityIcons name="chevron-right" size={15} color="#1A070A" />
                           </View>
                         </View>
@@ -1185,13 +1186,16 @@ export default function HomeScreen() {
                 </Pressable>
               )}
             </TourTarget>
+            <TourTarget id="home.compete">
+              <CompeteCards />
+            </TourTarget>
           </View>
 
           {/* BELOW THE FOLD */}
           {/* One onboarding/progress card at a time: first-week checklist, else XP challenges. */}
           <FirstWeekChecklist onVisibleChange={setChecklistShown} />
           {!checklistShown ? <LevelChallengesCard /> : null}
-          {hasPlayed ? <LadderPromotionHost /> : null}
+          {hasPlayed && FEATURES.ladder ? <LadderPromotionHost /> : null}
 
           {/* Bonus Credits: always visible (dimmed "Done Today" once all videos are used) */}
           <TourTarget id="home.bonus">
@@ -1335,6 +1339,9 @@ export default function HomeScreen() {
               </Pressable>
             </TourTarget>
           </View>
+
+          <FriendStreaks />
+          <StreakWagerCard streakCount={streakCount} />
 
           {/* Crew section — hidden completely when empty */}
           {hasCrew ? (

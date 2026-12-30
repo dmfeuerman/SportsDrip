@@ -3,6 +3,7 @@ import { View } from "react-native";
 import AvatarDisplay from "@/components/AvatarDisplay";
 import PlayerJersey from "@/components/PlayerJersey";
 import { useColors } from "@/hooks/useColors";
+import { TIER, tierOf } from "@/lib/arena";
 import type { PublicUser } from "@/lib/api";
 import type { CatalogItem } from "@/types/catalog";
 
@@ -26,6 +27,8 @@ function MemberAvatar({
   ring?: string;
 }) {
   const c = useColors();
+  // Their Global League tier frames them everywhere, unless the screen is saying something else with the ring.
+  const frame = ring ?? (profile?.arenaTier ? TIER[tierOf(profile.arenaTier)].color : undefined);
   if (!profile?.avatar) return <PlayerJersey name={name} color={color} size={size} />;
   return (
     <View
@@ -34,8 +37,8 @@ function MemberAvatar({
         height: size * 1.15,
         borderRadius: 12,
         backgroundColor: c.secondary,
-        borderWidth: ring ? 2 : 0,
-        borderColor: ring,
+        borderWidth: frame ? 2 : 0,
+        borderColor: frame,
         overflow: "hidden",
         alignItems: "center",
         justifyContent: "flex-start",

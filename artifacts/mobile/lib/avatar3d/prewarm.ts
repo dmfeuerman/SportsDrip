@@ -17,7 +17,7 @@ export async function prewarmLook(avatar: Partial<AvatarConfig> | null | undefin
   if (!avatar) return;
   const look = normalizeAvatar(avatar);
   try {
-    const [base, parts] = await Promise.all([loadAsset({ key: baseEntry(look.base).key }), loadParts(look)]);
+    const [base, parts] = await Promise.all([loadAsset({ key: baseEntry(look.base, look.bodyFrame).key }), loadParts(look)]);
     const rig = new AvatarRig(base);
     rig.setAppearance(look, parts);
     for (const m of moves) rig.warmMove(m);

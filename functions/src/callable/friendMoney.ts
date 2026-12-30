@@ -151,7 +151,14 @@ export const offerFriendLoan = onCall({ region: "us-central1" }, async (req) => 
   return createLoan(me, toUid, { lender: me, borrower: toUid, amount, interestPct: Math.round(interestPct * 10) / 10, note: note ?? null, status: "offered" });
 });
 
+/**
+ * New friend loans are held back for launch (FRIEND_LOANS_ENABLED=1 turns them on). Loans
+ * already running can still be answered and paid back.
+ */
+export const friendLoansEnabled = (): boolean => process.env.FRIEND_LOANS_ENABLED === "1";
+
 async function createLoan(me: string, other: string, l: { lender: string; borrower: string; amount: number; interestPct: number; note: string | null; status: "requested" | "offered" }) {
+  if (!friendLoansEnabled()) throw new HttpsError("failed-precondition", "Friend loans aren't available right now.");
   const ref = db.collection("friendLoans").doc();
   return db.runTransaction(async (tx) => {
     const now = Date.now();

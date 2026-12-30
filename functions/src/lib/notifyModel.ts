@@ -52,7 +52,11 @@ export type NotificationType =
   | "gift_received"
   | "credits_received"
   | "birthday_gift"
-  | "win_back";
+  | "win_back"
+  | "arena_result"
+  | "clan_war"
+  | "clan_invite"
+  | "clan_nudge";
 
 export type Wallet = "credits" | "league";
 
@@ -110,6 +114,8 @@ export function betResultNotification(args: {
   wallet: Wallet;
   leagueId?: string | null;
   leagueName?: string | null;
+  /** League results: where this leaves you against your friends (lib/leagueMoment.ts). */
+  moment?: string | null;
   now: number;
 }): NotificationModel {
   const { outcome, bet } = args;
@@ -156,7 +162,7 @@ export function betResultNotification(args: {
     id: betNotificationId(bet.betId, args.leagueId),
     type,
     title,
-    body,
+    body: args.moment ? `${body} ${args.moment}` : body,
     delta,
     balanceAfter: args.balanceAfter,
     wallet: args.wallet,
@@ -166,7 +172,7 @@ export function betResultNotification(args: {
     popup: outcome === "won" || outcome === "lost",
     read: false,
     createdAtMs: args.now,
-    data: null,
+    data: args.moment ? { moment: args.moment } : null,
   };
 }
 
@@ -179,6 +185,13 @@ export function notificationRoute(n: Pick<NotificationModel, "type" | "leagueId"
   switch (n.type) {
     case "league_invite":
       return n.data?.code ? `/join/${encodeURIComponent(n.data.code)}` : "/(tabs)/leagues";
+    case "arena_result":
+      return "/global";
+    case "clan_war":
+    case "clan_nudge":
+      return "/clan";
+    case "clan_invite":
+      return n.data?.code ? `/clan?code=${encodeURIComponent(n.data.code)}` : "/clan";
     case "league_report":
       return league ? `${league}/recap${n.data?.week ? `?week=${encodeURIComponent(n.data.week)}` : ""}` : "/(tabs)/leagues";
     case "lock_reminder":

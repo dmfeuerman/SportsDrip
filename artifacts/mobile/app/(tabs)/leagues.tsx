@@ -6,6 +6,7 @@ import { haptic as buzz } from "@/lib/motion";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useDeferredValue, useEffect, useState } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
+import CompeteCards from "@/components/arena/CompeteCards";
 import CreateLeagueModal from "@/components/CreateLeagueModal";
 import JoinLeagueSheet from "@/components/JoinLeagueSheet";
 import FriendsPanel from "@/components/FriendsPanel";
@@ -69,7 +70,7 @@ export default function LeaguesScreen() {
       <ScreenHeader
         leading={<BackToLevels />}
         title={seg === "friends" ? "Friends" : "Leagues"}
-        subtitle={seg === "friends" ? "Your crew, chats and challenges" : active.length ? `${active.length} running` : "Season-long competitions with friends"}
+        subtitle={seg === "friends" ? "Your crew, chats and challenges" : active.length ? `${active.length} running` : "The Global League, clans and your own"}
         right={seg === "friends" ? undefined : (
           <>
             <TourTarget id="leagues.join"><Button label="Join" size="sm" variant="secondary" icon="key-variant" onPress={() => setShowJoin(true)} /></TourTarget>
@@ -103,13 +104,19 @@ export default function LeaguesScreen() {
             <LeagueCard s={item.s} latest={latest[item.s.league.id]?.text} />
           )
         }
+        ListHeaderComponent={
+          <View style={{ gap: 12 }}>
+            <CompeteCards />
+            {rows.length ? <SectionHeader title="Your leagues" /> : null}
+          </View>
+        }
         ListEmptyComponent={
           ready ? (
             <View style={{ gap: 12 }}>
               <TourTarget id="leagues.list">
               <EmptyState
                 icon="trophy-outline"
-                title="No Leagues Yet"
+                title="No Private Leagues Yet"
                 body="Everyone starts a season with the same stack of league tokens. Bet them, borrow from The House or each other, and the best net worth when the clock runs out takes the pot."
                 action="Start a League"
                 onAction={() => setShowCreate(true)}

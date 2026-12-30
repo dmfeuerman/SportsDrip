@@ -150,6 +150,9 @@ export class FakeDb {
     }
     throw new Error("ABORTED: too much contention");
   }
+  async recursiveDelete(ref: DocRef) {
+    for (const path of [...this.docs.keys()]) if (path === ref.path || path.startsWith(`${ref.path}/`)) this.docs.delete(path);
+  }
   async getAll(...refs: DocRef[]) {
     return refs.map((r) => this.snapshot(r.path));
   }
@@ -252,6 +255,9 @@ export class Query {
   /** Field mask: the fake returns whole documents, which is a superset. */
   select(..._fields: string[]) {
     return this;
+  }
+  count() {
+    return { get: async () => ({ data: () => ({ count: this.matches().length }) }) };
   }
   limit(n: number) {
     return new Query(this._db, { ...this.spec, max: n });

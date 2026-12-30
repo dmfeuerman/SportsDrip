@@ -63,8 +63,8 @@ function startStudio(gl: THREE.WebGLRenderer, scene: THREE.Scene, shoot: Shoot) 
   const lights = addStudioLights(scene, gl);
   gl.setClearColor(0x000000, 0);
 
-  const rigFor = async (baseKey: string | undefined) => {
-    const { key } = baseEntry(baseKey);
+  const rigFor = async (baseKey: string | undefined, bodyFrame?: "masc" | "fem") => {
+    const { key } = baseEntry(baseKey, bodyFrame);
     let rig = rigs.get(key);
     if (!rig) {
       rig = new AvatarRig(await loadAsset({ key }));
@@ -79,8 +79,8 @@ function startStudio(gl: THREE.WebGLRenderer, scene: THREE.Scene, shoot: Shoot) 
     camera.updateProjectionMatrix();
 
     if (job.kind === "avatar") {
-      const rig = await rigFor(job.avatar.base);
-      const [garments, parts] = await Promise.all([loadGarments(job.outfit.pieces), loadParts(job.avatar, job.outfit.hairMode)]);
+      const rig = await rigFor(job.avatar.base, job.avatar.bodyFrame);
+      const [garments, parts] = await Promise.all([loadGarments(job.outfit.pieces, job.avatar.bodyFrame), loadParts(job.avatar, job.outfit.hairMode)]);
       // A still is cached (and saved) under the look's key: never keep one missing a piece of the
       // outfit (a shirt that failed to download would stay off that thumbnail for good). Fail the
       // render instead so the queue retries it.

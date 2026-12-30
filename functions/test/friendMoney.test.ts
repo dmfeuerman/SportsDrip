@@ -36,6 +36,12 @@ test("sendCredits: friends only, moves the exact amount once, gated for new acco
   await rejects(call(sendCredits, "ann", { toUid: "ann", amount: 100, idempotencyKey: key() }), /yourself/);
 });
 
+test("friend loans are off unless the switch is on", async () => {
+  delete process.env.FRIEND_LOANS_ENABLED;
+  await rejects(call(requestFriendLoan, "ben", { toUid: "ann", amount: 2_000, interestPct: 10 }), /available/);
+  process.env.FRIEND_LOANS_ENABLED = "1";
+});
+
 test("friend loans: request → accept moves principal, repay returns it to the lender", async () => {
   const req = await call<{ loanId?: string; id?: string }>(requestFriendLoan, "ben", { toUid: "ann", amount: 2_000, interestPct: 10 });
   const loanId = req.loanId ?? req.id!;

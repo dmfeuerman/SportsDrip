@@ -27,6 +27,8 @@ const TINTS: Record<string, (p: THREE.Color, s: THREE.Color) => THREE.Color> = {
  * its shape and where the hand hangs — stays as it was.
  */
 const FEM_ARM_IN = 0.05;
+/** True shoulder-width offset of Superhero_Female_FullBody vs Superhero_Male_FullBody (matches build_female_base.py). */
+const FEM_BASE_ARM_IN = 0.055;
 const FEM_ARM_DOWN = 0.012;
 const FEM_ARM_SPLAY = 0.075;
 const _splayAxis = new THREE.Vector3(0, 0, 1);
@@ -114,8 +116,12 @@ const FACE_OPTIONS: Record<"noseShape" | "mouthShape", Record<string, string>> =
   mouthShape: { full: "lipsFull", wide: "mouthWide" },
 };
 
-/** Resting face: a hint of a smile. */
-const NEUTRAL: Record<Expression, number> = { eyeBlinkLeft: 0, eyeBlinkRight: 0, mouthSmileLeft: 0.2, mouthSmileRight: 0.2, jawOpen: 0 };
+/** Resting face: subtle closed-lip smile so happy dance grins pop clearly. */
+const NEUTRAL: Record<Expression, number> = { eyeBlinkLeft: 0, eyeBlinkRight: 0, mouthSmileLeft: 0.12, mouthSmileRight: 0.12, jawOpen: 0 };
+
+/** Matches single- or multi-primitive mouth meshes (GLTFLoader splits multi-prim meshes into *_1, *_2). */
+const isMouthMesh = (name: string) =>
+  name === "Teeth" || name.startsWith("Teeth_") || name === "Mouth_Interior" || name.startsWith("Mouth_Interior_");
 
 export interface GarmentSource {
   piece: OutfitPiece;
@@ -366,6 +372,9 @@ const liftSheen = (c: THREE.Color, out: THREE.Color) => out.copy(c).lerp(WHITE, 
 const _lifeEuler = new THREE.Euler();
 const _lifeQuat = new THREE.Quaternion();
 
+/** Seconds a move or reaction takes to blend in over the idle, and back out. */
+const BLEND = 0.4;
+
 export class AvatarRig {
   readonly root = new THREE.Group();
   private model: THREE.Object3D;
@@ -374,6 +383,8 @@ export class AvatarRig {
    * mesh tattoo overlays instead of the shader tattoos (whose spots are laid out on the legacy body).
    */
   private hero = false;
+  /** True when the loaded base is Superhero_Female_FullBody (already sculpted feminine; arms sit FEM_BASE_ARM_IN narrower). */
+  private femaleBase = false;
   private tattooParts = new Map<string, BoundPart>();
   private bones = new Map<string, THREE.Bone>();
   private sockets = new Map<string, THREE.Object3D>();
@@ -428,7 +439,9 @@ export class AvatarRig {
   };
 
   constructor(base: GLTF) {
-    this.hero = ((base.scene.userData?.sdAvatar as { rig?: string } | undefined)?.rig ?? "") === "sd_rig_hero";
+    const meta = base.scene.userData?.sdAvatar as { rig?: string; model?: string } | undefined;
+    this.hero = (meta?.rig ?? "") === "sd_rig_hero";
+    this.femaleBase = (meta?.model ?? "") === "Superhero_Female_FullBody";
     this.model = cloneSkinned(base.scene);
     this.root.add(this.model);
     this.model.traverse((o) => {
@@ -437,7 +450,7 @@ export class AvatarRig {
       const m = o as THREE.Mesh;
       if (m.isMesh) {
         m.material = this.material(m.material as THREE.MeshStandardMaterial);
-        m.castShadow = !m.name.startsWith("Brows_") && !m.name.startsWith("Lashes_") && !m.name.startsWith("Lids_") && m.name !== "Eyes" && m.name !== "Iris" && m.name !== "Pupils";
+        m.castShadow = !m.name.startsWith("Brows_") && !m.name.startsWith("Lashes_") && !m.name.startsWith("Lids_") && m.name !== "Eyes" && m.name !== "Iris" && m.name !== "Pupils" && !isMouthMesh(m.name);
         m.receiveShadow = true;
         if ((m as THREE.SkinnedMesh).isSkinnedMesh) m.frustumCulled = false;
         this.baseMeshes.push(m);
@@ -486,14 +499,15 @@ export class AvatarRig {
     if (this.appearance) setTattooUniforms(u, this.appearance.tattoos);
     this.tattooU.set(m, u);
     const isHero = this.hero;
+    const isFemale = this.femaleBase;
     m.onBeforeCompile = (shader) => {
       applySkinSSS(shader);
       applyStylizedCel(shader, { blend: 0.08, specDamp: 0.85, rim: 0.14 });
-      applyTattoos(shader, u);
+      applyTattoos(shader, u, isFemale);
       if (!isHero) applyLipTint(shader);
       extra?.(shader);
     };
-    m.customProgramCacheKey = () => `${key}_${isHero ? "hero" : "pixar"}_v6_tat`;
+    m.customProgramCacheKey = () => `${key}_${isHero ? "hero" : "pixar"}${isFemale ? "_fem" : ""}_v7_tat`;
     m.needsUpdate = true;
   }
 
@@ -597,7 +611,11 @@ export class AvatarRig {
       const s = Math.sign(bind.x || (side === "Left" ? 1 : -1));
       const p = bind.clone();
       const q = rest.q.clone();
-      if (frame === "fem") {
+      if (this.femaleBase) {
+        // Aligns shared-rig garment sleeves & watches to the female model's true shoulders;
+        // superhero_female.glb's own arm IBMs cancel this shift at rest.
+        p.x -= s * FEM_BASE_ARM_IN;
+      } else if (frame === "fem") {
         p.x -= s * FEM_ARM_IN;
         p.y -= FEM_ARM_DOWN;
         const turn = new THREE.Quaternion().setFromAxisAngle(_splayAxis, s * FEM_ARM_SPLAY);
@@ -928,10 +946,10 @@ export class AvatarRig {
     const w = { ...this.face };
     for (const [k, v] of Object.entries(this.faceOverride)) w[k as Expression] = v!;
     const apply = (m: THREE.Mesh) => {
-      if (m.name === "Teeth") {
-        // Hide teeth unless the jaw actually opens (e.g. cheer or open-mouth dance grins).
-        m.visible = this.baseVisible && w.jawOpen > 0.08;
-        return;
+      if (isMouthMesh(m.name)) {
+        // Show teeth & mouth interior as soon as the jaw opens (happy dances, cheers, wins),
+        // then continue below so their jawOpen morph target tracks the head.
+        m.visible = this.baseVisible && w.jawOpen > 0.04;
       }
       if (!m.visible || !hasMorphs(m)) return;
       const dict = m.morphTargetDictionary!;
@@ -956,20 +974,23 @@ export class AvatarRig {
     // without that nose falls back to the button head below.
     const headName = nose === "button" ? `Head_${face}` : `Head_${face}_${nose}`;
     const head = this.baseMeshes.some((m) => m.name === headName) ? headName : `Head_${face}`;
-    const show = new Set<string>([head, "Eyes", "Iris", "Pupils", "Teeth", `Lids_${eyes}`, `Lashes_${eyes}`]);
+    const show = new Set<string>([head, "Eyes", "Iris", "Pupils", "Teeth", "Mouth_Interior", `Lids_${eyes}`, `Lashes_${eyes}`]);
     // The base layer covers the hips (fitcheck.mjs checks it) until bottoms do.
-    if (!hidden.has("hips")) {
-      show.add("Underwear");
-      hidden.add("hips");
+    // superhero_female.glb already has grey underwear painted on its body mesh, so skip extra overlay meshes on femaleBase.
+    if (!this.femaleBase) {
+      if (!hidden.has("hips")) {
+        show.add("Underwear");
+        hidden.add("hips");
+      }
+      // The feminine frame keeps a sports top on until a garment covers the chest.
+      if (a.bodyFrame === "fem" && !hidden.has("chest")) show.add("Bra");
     }
-    // The feminine frame keeps a sports top on until a garment covers the chest.
-    if (a.bodyFrame === "fem" && !hidden.has("chest")) show.add("Bra");
     for (const r of BODY_REGIONS) if (!hidden.has(r)) show.add(`Body_${r}`);
     if (a.eyebrows && a.eyebrows !== "none") show.add(`Brows_${a.eyebrows}`);
     let headShown = false;
     let lidsShown = false;
     for (const m of this.baseMeshes) {
-      m.visible = this.baseVisible && show.has(m.name);
+      m.visible = this.baseVisible && (show.has(m.name) || isMouthMesh(m.name));
       if (m.visible && m.name.startsWith("Head_")) headShown = true;
       if (m.visible && m.name.startsWith("Lids_")) lidsShown = true;
     }
@@ -996,6 +1017,7 @@ export class AvatarRig {
 
   /** Starts the looping idle. `t` offsets it so a row of avatars doesn't breathe in sync. */
   playIdle(t = 0) {
+    this.undoLife();
     const clip = this.clips.find((c) => c.name === "idle");
     if (!clip) return;
     this.idle = this.mixer.clipAction(clip);
@@ -1029,6 +1051,7 @@ export class AvatarRig {
   }
 
   playMove(id: string, loop = false) {
+    this.undoLife();
     if (id === "fist_pump") return this.react("win");
     if (!isDanceId(id)) return this.cheer();
     let built = this.danceClips.get(id);
@@ -1043,8 +1066,9 @@ export class AvatarRig {
       if (this.current === a && a.isRunning()) return;
       const prev = this.current;
       // Straight into the pose, no blend: the character appears already in the loop.
-      if (prev && prev !== a) prev.stop();
-      this.idle?.stop();
+      if (prev && prev !== a) this.halt(prev);
+      if (this.idle) this.halt(this.idle);
+      this.clearFade(a);
       a.reset();
       a.setLoop(THREE.LoopRepeat, Infinity);
       a.setEffectiveWeight(1);
@@ -1081,41 +1105,95 @@ export class AvatarRig {
     let out = this.varied.get(clip);
     if (!out) this.varied.set(clip, (out = clip.clone()));
     const dur = clip.duration;
+    // One retime per limb, not per bone: every joint of an arm (shoulder to fingertips) stays in
+    // step, so the IK-solved arm keeps its shape and the hand follows the path it was built on
+    // instead of drawing loops. The body (hips, spine, legs) shares one so the feet stay planted.
+    const group = (bone: string) =>
+      /^Left(Shoulder|Arm|ForeArm|Hand)/.test(bone) ? "armL" : /^Right(Shoulder|Arm|ForeArm|Hand)/.test(bone) ? "armR" : /^(Neck|Head)$/.test(bone) ? "head" : "body";
     const warps = new Map<string, (t: number) => number>();
-    const warpFor = (bone: string) => {
-      let w = warps.get(bone);
+    const warpFor = (g: string) => {
+      let w = warps.get(g);
       if (w) return w;
-      const loose = /Hand|Fore|Head|Neck/.test(bone) ? 1 : /Hips|UpLeg|Leg|Foot|Toe/.test(bone) ? 0.35 : 0.7;
-      const P1 = 1.1 + Math.random() * 1.6, P2 = 0.55 + Math.random() * 0.6;
-      const f1 = Math.random() * Math.PI * 2, f2 = Math.random() * Math.PI * 2;
-      // Kept well under the rate that would make time run backwards.
-      const A1 = 0.075 * loose * Math.min(1, P1 / 1.4), A2 = 0.025 * loose * Math.min(1, P2 / 0.8);
-      w = (t) => {
-        const e = Math.sin((Math.PI * t) / dur);
-        return t + e * (A1 * Math.sin((Math.PI * 2 * t) / P1 + f1) + A2 * Math.sin((Math.PI * 2 * t) / P2 + f2));
-      };
-      warps.set(bone, w);
+      const A = g === "body" ? 0.025 : g === "head" ? 0.05 : 0.04;
+      const P = 1.6 + Math.random() * 1.4;
+      const f = Math.random() * Math.PI * 2;
+      // A slow drift ahead / behind (never fast enough to run time backwards), zero at both ends.
+      w = (t) => t + Math.sin((Math.PI * t) / dur) * A * Math.sin((Math.PI * 2 * t) / P + f);
+      warps.set(g, w);
       return w;
     };
     clip.tracks.forEach((src, i) => {
-      const w = warpFor(src.name.split(".")[0]!);
+      const w = warpFor(group(src.name.split(".")[0]!));
       const times = out!.tracks[i]!.times;
       for (let j = 0; j < src.times.length; j++) times[j] = Math.min(dur, Math.max(0, w(src.times[j]!)));
     });
     return out;
   }
 
+
+  /** Live weight blends (see fade): eased, unlike AnimationAction.fadeIn/fadeOut's linear ramps. */
+  private fades: Array<{ a: THREE.AnimationAction; from: number; to: number; t: number; dur: number }> = [];
+
+  /**
+   * Blends an action's weight to `to` over `dur` seconds along a smoothstep, so a move eases in
+   * over the idle and back out with no jolt where the blend starts or ends. At 0 it stops.
+   */
+  private fade(a: THREE.AnimationAction, to: number, dur: number) {
+    this.clearFade(a);
+    this.fades.push({ a, from: a.getEffectiveWeight(), to, t: 0, dur });
+  }
+
+  private clearFade(a: THREE.AnimationAction) {
+    this.fades = this.fades.filter((f) => f.a !== a);
+  }
+
+  /** Stops an action at once (no blend). */
+  private halt(a: THREE.AnimationAction) {
+    this.clearFade(a);
+    a.stop();
+  }
+
+  private stepFades(dt: number) {
+    for (const f of [...this.fades]) {
+      f.t += dt;
+      const x = Math.min(1, f.t / f.dur);
+      f.a.setEffectiveWeight(f.from + (f.to - f.from) * x * x * (3 - 2 * x));
+      if (x >= 1) {
+        this.clearFade(f.a);
+        if (f.to === 0) f.a.stop();
+      }
+    }
+  }
+
+  /** Back into the looping idle from wherever it is, eased in. */
+  private resumeIdle() {
+    const idle = this.idle;
+    if (!idle) return;
+    if (!idle.isRunning()) {
+      idle.reset();
+      idle.setEffectiveWeight(0);
+      idle.play();
+    }
+    this.fade(idle, 1, BLEND);
+  }
+
   /** Cross-fades a one-shot in over the idle (and over whatever one-shot was already playing). */
   private startOneShot(a: THREE.AnimationAction, fade: number) {
+    this.undoLife();
     const prev = this.current;
-    if (prev && prev !== a) prev.fadeOut(fade);
+    const blend = Math.max(fade, BLEND);
+    if (prev && prev !== a) this.fade(prev, 0, blend);
+    this.clearFade(a);
     a.reset();
     // Each play runs a little quicker or slower overall.
     a.timeScale = 0.9 + Math.random() * 0.2;
     a.setLoop(THREE.LoopOnce, 1);
-    a.clampWhenFinished = false;
-    a.fadeIn(fade).play();
-    this.idle?.fadeOut(fade);
+    // Hold the last frame while it blends back into the idle, instead of dropping to the bind pose.
+    a.clampWhenFinished = true;
+    a.setEffectiveWeight(0);
+    a.play();
+    this.fade(a, 1, blend);
+    if (this.idle) this.fade(this.idle, 0, blend);
     this.current = a;
     this.playOnce(a);
   }
@@ -1138,12 +1216,13 @@ export class AvatarRig {
 
   /** Cuts a playing move or reaction short and eases back into the idle. */
   stopMove() {
+    this.undoLife();
     const a = this.current;
     if (!a) return;
     this.current = null;
     this.reaction = null;
-    a.fadeOut(0.25);
-    this.idle?.reset().fadeIn(0.25).play();
+    this.fade(a, 0, BLEND);
+    this.resumeIdle();
   }
 
   private playOnce(a: THREE.AnimationAction) {
@@ -1153,8 +1232,8 @@ export class AvatarRig {
       // Interrupted by a newer one-shot: that one owns the idle now.
       if (this.current !== a) return;
       this.current = null;
-      a.fadeOut(0.25);
-      this.idle?.reset().fadeIn(0.25).play();
+      this.fade(a, 0, BLEND);
+      this.resumeIdle();
     };
     this.mixer.addEventListener("finished", done as never);
   }
@@ -1178,6 +1257,7 @@ export class AvatarRig {
   /** Back to the bind pose, animations stopped, resting face. */
   restPose() {
     this.life.applied = false;
+    this.fades = [];
     this.mixer.stopAllAction();
     for (const [b, r] of this.rest) {
       b.position.copy(r.p);
@@ -1274,15 +1354,15 @@ export class AvatarRig {
         sad = env * 0.45;
         jaw = env * (0.16 + 0.14 * Math.max(0, Math.sin(r.t * Math.PI * 2 * 7)));
       } else if (r.kind === "dance") {
-        // Grin: wide open-mouth laugh; smile: upbeat parted-lip smile; cool: deadpan smirk, mouth shut.
-        grin = env * (r.face === "grin" ? 0.95 : r.face === "smile" ? 0.72 : 0.25);
+        // Grin: big happy toothy smile; smile: warm parted-lip smile; cool: subtle smirk, mouth shut.
+        grin = env * (r.face === "grin" ? 0.95 : r.face === "smile" ? 0.82 : 0.2);
         jaw =
-          r.face === "grin" ? env * (0.5 + 0.12 * Math.sin(r.t * 8))
-          : r.face === "smile" ? env * (0.26 + 0.06 * Math.sin(r.t * 7))
+          r.face === "grin" ? env * (0.36 + 0.08 * Math.sin(r.t * 8))
+          : r.face === "smile" ? env * (0.20 + 0.05 * Math.sin(r.t * 7))
           : 0;
       } else {
         grin = env * 0.95;
-        jaw = env * (0.6 + 0.1 * Math.sin(r.t * 12));
+        jaw = env * (0.48 + 0.08 * Math.sin(r.t * 12));
       }
       this.updateTears(r.kind === "loss" ? r.t : -1, env);
       if (u >= 1) {
@@ -1359,8 +1439,11 @@ export class AvatarRig {
   }
 
   update(dt: number) {
-    this.updateFidget(dt);
+    // Always restore mixer-only bone states before any action starts or stops, so Three.js
+    // PropertyMixer.saveOriginalState() never snapshots procedural life offsets onto the bones.
     this.undoLife();
+    this.stepFades(Math.min(dt, 0.1));
+    this.updateFidget(dt);
     this.mixer.update(dt);
     this.updateFace(dt);
     this.applyLife(dt);
@@ -1427,14 +1510,44 @@ export class AvatarRig {
       ["RightArm", -0.045 * sway2, 0, -0.026 * (0.5 + 0.5 * sway)],
       ["LeftForeArm", -0.07 * (0.5 + 0.5 * sway), 0, 0],
       ["RightForeArm", -0.07 * (0.5 + 0.5 * sway2), 0, 0],
-      ["LeftHand", 0.05 * sway2, 0.04 * drift, -0.04 * (0.5 + 0.5 * sway)],
-      ["RightHand", 0.05 * sway, -0.04 * drift, 0.04 * (0.5 + 0.5 * sway2)],
-      ["LeftHandIndex1", 0, 0, -(0.12 + 0.12 * fl(0, 3.7))],
-      ["LeftHandRing1", 0, 0, -(0.18 + 0.14 * fl(0.5, 3.7))],
-      ["LeftHandThumb1", -0.03 * fl(1, 4.9), 0, -(0.05 + 0.06 * fl(1, 4.9))],
-      ["RightHandIndex1", 0, 0, 0.12 + 0.12 * fl(2.1, 4.3)],
-      ["RightHandRing1", 0, 0, 0.18 + 0.14 * fl(2.6, 4.3)],
-      ["RightHandThumb1", -0.03 * fl(3.1, 5.6), 0, 0.05 + 0.06 * fl(3.1, 5.6)],
+      ["LeftForeArmRoll", 0, 0.025 * drift, 0],
+      ["RightForeArmRoll", 0, -0.025 * drift, 0],
+      ["LeftHand", 0.024 * sway2, 0.018 * drift, -0.022 * (0.5 + 0.5 * sway)],
+      ["RightHand", 0.024 * sway, -0.018 * drift, 0.022 * (0.5 + 0.5 * sway2)],
+    ];
+    // Fingers keep the exact same relaxed resting shape all the time; subtle idle micro-motion fades out during dances/reactions.
+    const fm = Math.max(0, (a - 0.2) / 0.8);
+    const fingers: Array<[string, number, number, number]> = [
+      ["LeftHandIndex1", 0, 0, -(0.08 + 0.028 * fm * fl(0.0, 5.8))],
+      ["LeftHandIndex2", 0, 0, -(0.12 + 0.032 * fm * fl(0.0, 5.8))],
+      ["LeftHandIndex3", 0, 0, -(0.08 + 0.024 * fm * fl(0.0, 5.8))],
+      ["LeftHandMiddle1", 0, 0, -(0.10 + 0.030 * fm * fl(0.35, 5.8))],
+      ["LeftHandMiddle2", 0, 0, -(0.15 + 0.035 * fm * fl(0.35, 5.8))],
+      ["LeftHandMiddle3", 0, 0, -(0.10 + 0.026 * fm * fl(0.35, 5.8))],
+      ["LeftHandRing1", 0, 0, -(0.13 + 0.032 * fm * fl(0.7, 5.8))],
+      ["LeftHandRing2", 0, 0, -(0.18 + 0.036 * fm * fl(0.7, 5.8))],
+      ["LeftHandRing3", 0, 0, -(0.12 + 0.028 * fm * fl(0.7, 5.8))],
+      ["LeftHandPinky1", 0, 0, -(0.16 + 0.034 * fm * fl(1.05, 5.8))],
+      ["LeftHandPinky2", 0, 0, -(0.20 + 0.038 * fm * fl(1.05, 5.8))],
+      ["LeftHandPinky3", 0, 0, -(0.14 + 0.028 * fm * fl(1.05, 5.8))],
+      ["LeftHandThumb1", 0.06 + 0.018 * fm * fl(1.3, 7.2), 0.04 + 0.015 * fm * fl(1.3, 7.2), 0.04 + 0.015 * fm * fl(1.3, 7.2)],
+      ["LeftHandThumb2", 0.08 + 0.020 * fm * fl(1.3, 7.2), 0, 0.02 + 0.010 * fm * fl(1.3, 7.2)],
+      ["LeftHandThumb3", 0.06 + 0.016 * fm * fl(1.3, 7.2), 0, 0],
+      ["RightHandIndex1", 0, 0, 0.08 + 0.028 * fm * fl(2.1, 6.5)],
+      ["RightHandIndex2", 0, 0, 0.12 + 0.032 * fm * fl(2.1, 6.5)],
+      ["RightHandIndex3", 0, 0, 0.08 + 0.024 * fm * fl(2.1, 6.5)],
+      ["RightHandMiddle1", 0, 0, 0.10 + 0.030 * fm * fl(2.45, 6.5)],
+      ["RightHandMiddle2", 0, 0, 0.15 + 0.035 * fm * fl(2.45, 6.5)],
+      ["RightHandMiddle3", 0, 0, 0.10 + 0.026 * fm * fl(2.45, 6.5)],
+      ["RightHandRing1", 0, 0, 0.13 + 0.032 * fm * fl(2.8, 6.5)],
+      ["RightHandRing2", 0, 0, 0.18 + 0.036 * fm * fl(2.8, 6.5)],
+      ["RightHandRing3", 0, 0, 0.12 + 0.028 * fm * fl(2.8, 6.5)],
+      ["RightHandPinky1", 0, 0, 0.16 + 0.034 * fm * fl(3.15, 6.5)],
+      ["RightHandPinky2", 0, 0, 0.20 + 0.038 * fm * fl(3.15, 6.5)],
+      ["RightHandPinky3", 0, 0, 0.14 + 0.028 * fm * fl(3.15, 6.5)],
+      ["RightHandThumb1", 0.06 + 0.018 * fm * fl(3.4, 8.1), -(0.04 + 0.015 * fm * fl(3.4, 8.1)), -(0.04 + 0.015 * fm * fl(3.4, 8.1))],
+      ["RightHandThumb2", 0.08 + 0.020 * fm * fl(3.4, 8.1), 0, -(0.02 + 0.010 * fm * fl(3.4, 8.1))],
+      ["RightHandThumb3", 0.06 + 0.016 * fm * fl(3.4, 8.1), 0, 0],
     ];
     // Clips set absolute rotations, so the feminine arms' turn-out (already in the rest pose) goes back on while one plays.
     const animating = !!(this.idle?.isRunning() || this.current?.isRunning());
@@ -1449,11 +1562,31 @@ export class AvatarRig {
       const turn = animating ? this.splay.get(b) : undefined;
       if (turn) b.quaternion.multiply(turn);
     }
+    // Fade out procedural resting fingers whenever a dance, reaction, or idle fidget is driving the hands.
+    let moveW = this.current?.isRunning() ? this.current.getEffectiveWeight() : 0;
+    for (const f of this.fades) {
+      if (f.a !== this.idle && f.a !== this.current && f.a.isRunning()) {
+        moveW = Math.max(moveW, f.a.getEffectiveWeight());
+      }
+    }
+    const fingerLifeW = Math.max(0, 1 - moveW);
+    if (fingerLifeW > 0.001) {
+      for (const [name, x, y, z] of fingers) {
+        const b = this.bones.get(name);
+        if (!b) continue;
+        let q = L.base.get(b);
+        if (!q) L.base.set(b, (q = new THREE.Quaternion()));
+        q.copy(b.quaternion);
+        _lifeEuler.set(x * fingerLifeW, y * fingerLifeW, z * fingerLifeW);
+        b.quaternion.multiply(_lifeQuat.setFromEuler(_lifeEuler));
+      }
+    }
     L.applied = true;
   }
 
   dispose() {
     this.cancelPrewarm?.();
+    this.fades = [];
     this.mixer.stopAllAction();
     for (const m of this.tears) {
       m.removeFromParent();

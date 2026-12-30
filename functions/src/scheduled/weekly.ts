@@ -14,6 +14,7 @@ import {
   playoffPairs,
   roundRobinPairs,
   weekKey,
+  weekWindow,
   type LeagueReportDoc,
   type MatchupCadence,
   type MatchupPair,
@@ -77,7 +78,23 @@ export async function generateTuesdayReport(
       netWorth: balanceSheet(m.uid, m.leagueTokens, loans, now).netWorth,
     }));
 
-    const bets: ReportBetInput[] = betsSnap.docs.map((d) => ({
+    const millis = (v: unknown): number | null => (typeof v === "number" ? v : ((v as { toMillis?: () => number } | null)?.toMillis?.() ?? null));
+    const { from, to } = weekWindow(week);
+    // Only what settled in this week: the report used to re-tell the whole season.
+    const inWeek = betsSnap.docs.filter((d) => {
+      const at = millis(d.get("settledAt")) ?? millis(d.get("placedAt")) ?? now;
+      return at >= from && at < to;
+    });
+    const openWeek = league.get("openMatchupWeek") as string | null | undefined;
+    const pairs = openWeek ? (((await tx.get(ref.collection("matchups").doc(openWeek))).get("pairs") as MatchupPair[] | undefined) ?? []) : [];
+    const recordOf = (uid: string) => {
+      const h = membersMap[uid]?.h2h;
+      return `${h?.w ?? 0}–${h?.l ?? 0}`;
+    };
+    const winsOf = (uid: string) => membersMap[uid]?.h2h?.w ?? 0;
+    const top = [...pairs].sort((a, b) => winsOf(b.aUid) + winsOf(b.bUid) - winsOf(a.aUid) - winsOf(a.bUid))[0];
+
+    const bets: ReportBetInput[] = inWeek.map((d) => ({
       id: d.id,
       uid: d.get("uid") as string,
       displayName: (d.get("displayName") as string) ?? "Player",
@@ -98,6 +115,7 @@ export async function generateTuesdayReport(
       week,
       bets,
       members,
+      nextMatchup: top ? { aUid: top.aUid, aName: top.aName, bName: top.bName, aRecord: recordOf(top.aUid), bRecord: recordOf(top.bUid) } : null,
       now,
     });
 
@@ -115,6 +133,8 @@ export async function generateTuesdayReport(
 
     const topHeadline = report.cards[0]?.headline ?? `${report.totalBets} bets graded this week.`;
     for (const m of members) {
+      const pair = pairs.find((p) => p.aUid === m.uid || p.bUid === m.uid);
+      const foe = pair ? (pair.aUid === m.uid ? pair.bName : pair.aName) : null;
       writeNotification(
         tx,
         m.uid,
@@ -122,7 +142,7 @@ export async function generateTuesdayReport(
           id: `report_${leagueId}_${week}`,
           type: "league_report",
           title: `Tuesday League Report · ${leagueName}`,
-          body: topHeadline,
+          body: foe ? `${topHeadline}. You've got ${foe} this week.` : topHeadline,
           wallet: "league",
           leagueId,
           leagueName,

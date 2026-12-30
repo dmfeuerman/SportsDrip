@@ -42,6 +42,9 @@ export const FUNNEL_EVENTS = [
   "feed_item_tapped",
   "tail_from_chat",
   "activation_reached",
+  /** Once per launch and per return after 30 minutes away: what day-1 and day-7 retention are counted from. */
+  "app_open",
+  "league_rematch",
 ] as const;
 
 export type FunnelEvent = (typeof FUNNEL_EVENTS)[number];
@@ -206,7 +209,22 @@ export function flushAnalytics(): Promise<void> {
   return flushing;
 }
 
+const REOPEN_MS = 30 * 60_000;
+let lastSeen = 0;
+/** Call once a player is signed in; returns to the app are picked up below. */
+export function trackAppOpen(): void {
+  const now = Date.now();
+  if (lastSeen && now - lastSeen < REOPEN_MS) return;
+  const cold = lastSeen === 0;
+  lastSeen = now;
+  trackEvent("app_open", { cold });
+}
+
 // Send what's gathered when the app goes to the background.
 AppState.addEventListener("change", (st) => {
-  if (st === "background") void flushAnalytics();
+  if (st === "background") {
+    if (lastSeen) lastSeen = Date.now();
+    void flushAnalytics();
+  }
+  if (st === "active" && lastSeen) trackAppOpen();
 });

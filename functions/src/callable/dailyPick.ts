@@ -1,10 +1,11 @@
+import { arenaPlacement } from "../lib/arena";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 // import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onSchedule } from "../lib/onlineSchedule";
 import { logger } from "firebase-functions";
 import { z } from "zod";
 import { db, FieldValue, requireAuth } from "../lib/economy";
-import { activeStreakCount, advanceStreak, freeBetStreakBonus, nyDay, STREAK_MILESTONES, type StreakState } from "../lib/streak";
+import { activeStreakCount, freeBetStreakBonus, nyDay, recordStreakAction, STREAK_MILESTONES, type StreakLog, type StreakState } from "../lib/streak";
 import { recentEmptyDays } from "../lib/streakDays";
 import { checkAchievements } from "../lib/achievements";
 import { autoClaimSoon } from "./levelChallenges";
@@ -95,7 +96,9 @@ export const makeDailyPick = onCall({ region: "us-central1" }, async (req) => {
     }
     const prev = user.get("streak") as Partial<StreakState> | undefined;
     // Changing sides isn't a second qualifying action (it would complete a streak repair for free).
-    const streak = existing.exists && prev ? (prev as StreakState) : advanceStreak(prev, now, { emptyDays });
+    const log = user.get("streakLog") as StreakLog | undefined;
+    const acted = existing.exists && prev ? null : recordStreakAction(prev, log, now, { emptyDays });
+    const streak = acted ? acted.streak : (prev as StreakState);
     // Changing your side before kickoff is fine; the streak only advances once a day anyway.
     tx.set(pickRef, {
       day,
@@ -106,7 +109,7 @@ export const makeDailyPick = onCall({ region: "us-central1" }, async (req) => {
       at: now,
       uid,
     });
-    tx.update(userRef, { streak });
+    if (acted) tx.update(userRef, { streak, streakLog: acted.streakLog });
     const milestone = !existing.exists && (prev?.count ?? 0) !== streak.count && (STREAK_MILESTONES as readonly number[]).includes(streak.count) ? streak.count : null;
     return { first: !existing.exists, streak, milestone };
   });
@@ -140,19 +143,19 @@ export async function settleDailyPicksForGame(gameId: string): Promise<number> {
 }
 
 /* ── Daily free bet ──────────────────────────────────────────────────────────
- * Every America/New_York day each player gets one free 1,000-credit bet: a
+ * Every America/New_York day each player gets one free 2,500-credit bet: a
  * moneyline pick on any upcoming game (today's Daily Pick game is the
- * suggestion). Nothing is debited. A win pays the winnings (100 × odds − 100),
+ * suggestion). Nothing is debited. A win pays the winnings (2,500 × odds − 2,500),
  * the free stake itself is never returned, like a sportsbook free bet.
  *
  * It's a normal bets/{id} document with stake 0, so settlement, voids,
  * notifications and stats need nothing special:
- *   stake 0, potentialPayout = winnings, freeBet true, freeStake 1000, freeDay.
+ *   stake 0, potentialPayout = winnings, freeBet true, freeStake 2500, freeDay.
  *   users/{uid}/freeBets/{YYYY-MM-DD}   the day's token (exists = used)
  * Cancelling it before kickoff (cancelBet) deletes the token, so it can be
  * placed again.
  */
-export const FREE_BET_STAKE = 1000;
+export const FREE_BET_STAKE = 2500;
 
 const FreeBetInput = z.object({
   gameId: z.string().min(1),
@@ -161,6 +164,7 @@ const FreeBetInput = z.object({
   market: z.enum(["ml", "spread", "total"]).optional(),
   selection: z.enum(["home", "away", "over", "under"]).optional(),
   idempotencyKey: z.string().min(8).max(64),
+  target: z.string().min(1).max(128).optional(),
 }).refine((v) => !!(v.side || v.selection), { message: "Pick a side." });
 
 export const placeFreeBet = onCall({ region: "us-central1" }, async (req) => {
@@ -200,7 +204,9 @@ export const placeFreeBet = onCall({ region: "us-central1" }, async (req) => {
     const freeStake = FREE_BET_STAKE + freeBetStreakBonus(activeStreakCount(user.get("streak") as Partial<StreakState> | undefined, now));
     const winnings = Math.max(1, Math.round(freeStake * priced.odds) - freeStake);
 
+    const slot = await arenaPlacement(tx, user, { uid, betId, game, startsAt, odds: priced.odds, target: input.target, now });
     tx.set(betRef, {
+      ...slot?.bet,
       id: betId,
       uid,
       gameId: input.gameId,
@@ -230,11 +236,12 @@ export const placeFreeBet = onCall({ region: "us-central1" }, async (req) => {
 
     // It counts as the day's pick: streak, and the Daily Pick record when it's on the featured game.
     const prev = user.get("streak") as Partial<StreakState> | undefined;
-    const streak = advanceStreak(prev, now, { emptyDays });
+    const { streak, streakLog } = recordStreakAction(prev, user.get("streakLog") as StreakLog | undefined, now, { emptyDays });
     if (!pick.exists && featured.exists && featured.get("gameId") === input.gameId && priced.market === "ml" && priced.side) {
       tx.set(pickRef, { day, gameId: input.gameId, side: priced.side, teamAbbr: priced.teamAbbr, result: null, at: now, uid });
     }
-    tx.update(userRef, { "stats.betsPlaced": FieldValue.increment(1), streak, ...limitUpdate });
+    tx.update(userRef, { "stats.betsPlaced": FieldValue.increment(1), streak, streakLog, ...limitUpdate, ...slot?.user });
+    slot?.write();
     const milestone = (prev?.count ?? 0) !== streak.count && (STREAK_MILESTONES as readonly number[]).includes(streak.count) ? streak.count : null;
     return { duplicate: false, first: true, winnings, streak, milestone };
   });

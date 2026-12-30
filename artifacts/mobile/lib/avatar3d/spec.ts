@@ -45,9 +45,10 @@ export type Focus = "full" | "head" | "hairSide" | "torso" | "legs" | "feet" | "
 
 export const FOCUS: Record<Focus, { target: [number, number, number]; distance: number; height: number; yaw?: number }> = {
   full: { target: [0, 0.88, 0], distance: 4.15, height: 0.03 },
-  head: { target: [0, 1.63, 0], distance: 1.22, height: 0.02 },
+  /** Head and top of the shoulders, the head in the upper third with room for a hat. */
+  head: { target: [0, 1.53, 0], distance: 1.5, height: 0.03 },
   /** Close on the head, turned to a near-profile so the hair reads from the side. */
-  hairSide: { target: [0, 1.66, 0], distance: 1.4, height: 0.06, yaw: 1.15 },
+  hairSide: { target: [0, 1.55, 0], distance: 1.6, height: 0.06, yaw: 1.15 },
   torso: { target: [0, 1.24, 0], distance: 2.35, height: 0.05 },
   legs: { target: [0, 0.55, 0], distance: 2.4, height: 0.05 },
   feet: { target: [0, 0.12, 0], distance: 1.45, height: 0.13 },

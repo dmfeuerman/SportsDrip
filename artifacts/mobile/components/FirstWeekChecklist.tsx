@@ -60,6 +60,7 @@ export default function FirstWeekChecklist({ onVisibleChange }: { onVisibleChang
     { key: "teams", label: "Pick Your Teams", done: (profile?.favoriteTeams?.length ?? 0) > 0, href: "/(tabs)/avatar?teams=1" },
     { key: "daily", label: "Place a Daily Free Bet", done: !!profile?.streak?.longest, href: "/(tabs)" },
     { key: "friend", label: "Add a Friend", done: friends.length > 0, href: "/(tabs)/leagues?seg=friends" },
+    { key: "clan", label: "Join a Clan", done: !!profile?.clan, href: "/clan" },
     { key: "league", label: "Join a League", done: leagues.length > 0, href: "/(tabs)/leagues" },
     { key: "settled", label: "Get a Pick Settled", done: settled, href: "/(tabs)/games" },
   ];

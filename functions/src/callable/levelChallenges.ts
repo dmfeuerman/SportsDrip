@@ -18,7 +18,9 @@ import {
  */
 
 /** Bumped when the set format changes, so old states re-deal with a baseline. */
-const SET_VERSION = 2;
+const SET_VERSION = 3;
+/** A bet that ran to a result. Cancelled bets never count, so placing and cancelling earns nothing. */
+const SETTLED = ["won", "lost", "push"];
 
 const stateRef = (uid: string) => db.collection("users").doc(uid).collection("levelChallenges").doc("state");
 
@@ -34,7 +36,9 @@ async function metricValue(uid: string, m: ChallengeMetric, user: FirebaseFirest
   const userRef = db.collection("users").doc(uid);
   switch (m) {
     case "bets":
-      return count(db.collection("bets").where("uid", "==", uid));
+      return count(db.collection("bets").where("uid", "==", uid).where("status", "in", SETTLED));
+    case "betsPlaced":
+      return count(db.collection("bets").where("uid", "==", uid).where("status", "in", ["pending", ...SETTLED]));
     case "boxes":
       return count(userRef.collection("ledger").where("type", "==", "prize_box"));
     case "videos":
@@ -44,7 +48,7 @@ async function metricValue(uid: string, m: ChallengeMetric, user: FirebaseFirest
     case "wins":
       return count(db.collection("bets").where("uid", "==", uid).where("status", "==", "won"));
     case "parlays":
-      return count(db.collection("slipParlays").where("uid", "==", uid));
+      return count(db.collection("slipParlays").where("uid", "==", uid).where("status", "in", SETTLED));
     case "friends":
       return count(db.collection("friendships").where("users", "array-contains", uid));
     case "leagues":

@@ -305,7 +305,7 @@ export default function GamesScreen() {
           </View>
           <View style={{ flex: 1, gap: 1 }}>
             <Text style={[styles.liveBannerTitle, { color: colors.foreground }]}>
-              Live Betting Open · Flash Picks
+              Live Now · Flash Picks
             </Text>
             <Text style={[styles.liveBannerSub, { color: colors.mutedForeground }]}>
               3 free live picks/day (+200 credits each), then 1.91x quick-stake live bets.

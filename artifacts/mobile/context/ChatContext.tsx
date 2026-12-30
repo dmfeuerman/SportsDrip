@@ -27,6 +27,7 @@ import { usePolling } from "@/hooks/usePolling";
 import { DEMO, demoUid } from "@/lib/demo";
 import { firebaseConfigured, getDb } from "@/lib/firebase";
 import { chatText } from "@/lib/chatText";
+import { keepFailedDraft } from "@/lib/failedDrafts";
 import { markChatSeen, useAllChatSeen } from "@/lib/settings";
 import { isObjectionable } from "@/lib/moderation";
 import { BLOCKED_TEXT_ERROR } from "@/lib/chatText";
@@ -582,7 +583,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
               AsyncStorage.setItem(STORAGE_DM_KEY, JSON.stringify(next)).catch(() => {});
               return next;
             });
-            reportSyncFailure("Your message wasn't sent.", "Check your connection and try again.");
+            keepFailedDraft(tId, text);
+            reportSyncFailure("Your message wasn't sent.", "It's back in the message box. Check your connection and try again.");
           });
         }
       }

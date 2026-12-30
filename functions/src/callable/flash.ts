@@ -8,8 +8,10 @@ import {
   FLASH_MIN_STAKE,
   FLASH_PAID_ODDS,
   FLASH_REWARD,
+  flashPaidEnabled,
   type FlashSide,
 } from "../lib/flash";
+import { checkPlayLimits } from "../lib/playLimits";
 import { nyDay } from "../lib/streak";
 
 /**
@@ -69,7 +71,12 @@ export const makeFlashPick = onCall({ region: "us-central1" }, async (req) => {
     const teamAbbr = (side === "home" ? home?.abbreviation : away?.abbreviation) ?? side.toUpperCase();
     const pickRef = db.collection("flashPicks").doc();
 
+    let limitUpdate: Record<string, unknown> = {};
     if (!isFree) {
+      if (!flashPaidEnabled()) {
+        throw new HttpsError("failed-precondition", "That's your free Flash Picks for today. More tomorrow.");
+      }
+      limitUpdate = checkPlayLimits(user, now);
       const parsed = typeof rawStake === "number" ? Math.floor(rawStake) : Number.parseInt(String(rawStake ?? ""), 10);
       if (!Number.isFinite(parsed) || parsed < FLASH_MIN_STAKE || parsed > FLASH_MAX_STAKE) {
         throw new HttpsError(
@@ -107,7 +114,7 @@ export const makeFlashPick = onCall({ region: "us-central1" }, async (req) => {
       settledAt: null,
     };
     tx.set(pickRef, pick);
-    tx.update(userRef, { flashToday: { day, count: count + 1, freeCount: nextFreeCount } });
+    tx.update(userRef, { flashToday: { day, count: count + 1, freeCount: nextFreeCount }, ...limitUpdate });
     return {
       ok: true as const,
       id: pickRef.id,

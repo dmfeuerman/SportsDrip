@@ -9,18 +9,21 @@ export const LEAGUE_MODES = ["bankroll", "pickem", "survivor", "matchups", "brac
 export type LeagueMode = (typeof LEAGUE_MODES)[number];
 
 /**
- * Season lengths in days. One month (4 weeks) is the floor: short leagues
- * never built enough history for standings, rivalries or the weekly ritual to
- * mean anything. Every option is a whole number of weeks so weekly head-to-head
- * matchups divide the season evenly (4+ week regular season, then a final week).
+ * Season lengths in days. The two quick ones start straight away and keep the roster open
+ * for the first day, so a group can get to a finished league (and a rematch) fast. The
+ * rest are whole weeks so weekly head-to-head matchups divide the season evenly.
  */
-export const DURATIONS = { "1 Month": 28, "6 Weeks": 42, "2 Months": 56, "3 Months": 91 } as const;
+export const DURATIONS = { "3 Days": 3, "1 Week": 7, "1 Month": 28, "6 Weeks": 42, "2 Months": 56, "3 Months": 91 } as const;
 export type FixedDuration = keyof typeof DURATIONS;
 /** "Full Season": runs until the last chosen sport's season ends (seasonEndFor). */
 export const FULL_SEASON = "Full Season";
 export type Duration = FixedDuration | typeof FULL_SEASON;
-export const DURATION_KEYS = ["1 Month", "6 Weeks", "2 Months", "3 Months", FULL_SEASON] as const satisfies readonly Duration[];
+export const DURATION_KEYS = ["3 Days", "1 Week", "1 Month", "6 Weeks", "2 Months", "3 Months", FULL_SEASON] as const satisfies readonly Duration[];
+/** Shortest full-season league. */
 export const MIN_DURATION_DAYS = 28;
+export const QUICK_DURATIONS: readonly string[] = ["3 Days", "1 Week"];
+/** Friends can still join a quick league this long after it starts. */
+export const QUICK_JOIN_WINDOW_MS = 86_400_000;
 export const MAX_DURATION_DAYS = 91;
 /** A full-season league can span two sports' seasons (e.g. MLB + next NBA season). */
 export const MAX_SEASON_DAYS = 500;
@@ -98,8 +101,13 @@ export const MIN_LEAGUE_PLAYERS = 2;
 export const leagueStarted = (league: { get(field: string): unknown }, now: number): boolean =>
   now >= leagueStartsAt(league) && ((league.get("memberIds") as string[] | undefined)?.length ?? 0) >= MIN_LEAGUE_PLAYERS;
 
+/** Whether new players can join: until the start, or through the first day of a quick league. */
+export const rosterOpen = (league: { get(field: string): unknown }, now: number): boolean =>
+  !leagueStarted(league, now) ||
+  (QUICK_DURATIONS.includes(league.get("duration") as string) && now < leagueStartsAt(league) + QUICK_JOIN_WINDOW_MS);
+
 /** Whole weeks between start and end (for the playoff week / report cadence). */
-export const weeksBetween = (from: number, to: number): number => Math.max(4, Math.ceil((to - from) / (7 * DAY)));
+export const weeksBetween = (from: number, to: number): number => Math.max(1, Math.ceil((to - from) / (7 * DAY)));
 export const durationWeeks = (d: FixedDuration): number => DURATIONS[d] / 7;
 
 // ---------------------------------------------------------------------------

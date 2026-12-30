@@ -12,6 +12,13 @@ export const FLASH_PAID_ODDS = 1.91;
 export const FLASH_MIN_STAKE = 10;
 export const FLASH_MAX_STAKE = 5_000;
 
+/**
+ * Paid live picks are off: scores are sampled every few minutes, so someone watching the
+ * game could stake credits on a score that already happened. Turn on
+ * (FLASH_PAID_ENABLED=1) only with a play-by-play feed.
+ */
+export const flashPaidEnabled = (): boolean => process.env.FLASH_PAID_ENABLED === "1";
+
 export type FlashSide = "home" | "away";
 export type FlashOutcome = "won" | "lost" | "push";
 

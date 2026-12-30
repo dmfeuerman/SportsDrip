@@ -5,6 +5,7 @@ import TrophyDetailModal, { pieceFromTrophy, useAchievementStats, type TrophyPie
 import * as api from "@/lib/api";
 import { haptic as buzz } from "@/lib/motion";
 import { router } from "expo-router";
+import { FEATURES } from "@/constants/features";
 import React, { useMemo, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/fx/Tap";
@@ -334,7 +335,7 @@ function Body({
               <View style={styles.primaryActionsRow}>
                 <Button label="Send Clothes" icon="tshirt-crew-outline" variant="secondary" size="sm" style={{ flex: 1 }} onPress={() => setSendTab("gift")} />
                 <Button label="Credits" icon="cash-fast" variant="secondary" size="sm" style={{ flex: 1 }} onPress={() => setSendTab("credits")} />
-                <Button label="Loan" icon="hand-coin-outline" variant="secondary" size="sm" style={{ flex: 1 }} onPress={() => setSendTab("loan")} />
+                {FEATURES.friendLoans ? <Button label="Loan" icon="hand-coin-outline" variant="secondary" size="sm" style={{ flex: 1 }} onPress={() => setSendTab("loan")} /> : null}
               </View>
             ) : null}
 

@@ -20,6 +20,7 @@ const CARD_META: Record<
   climber: { icon: "trending-up", badge: "BIGGEST CLIMBER", tone: "positive" },
   faller: { icon: "trending-down", badge: "BIGGEST FALLER", tone: "negative" },
   best_tail: { icon: "account-multiple-plus", badge: "CROWD PLEASER", tone: "league" },
+  next_matchup: { icon: "sword-cross", badge: "MATCHUP TO WATCH", tone: "league" },
   coldest_streak: { icon: "snowflake", badge: "ICE COLD", tone: "accent" },
 };
 
@@ -103,7 +104,7 @@ export default function LeagueRecapScreen() {
             <EmptyState
               icon="newspaper-variant-outline"
               title="No Weekly Report Yet"
-              body="Every Tuesday morning, House Money compiles the biggest hits, worst bad beats, climbers, fallers, and streaks from your league."
+              body="Every Tuesday morning, your league gets its biggest hit, worst beat, top climber and the matchup to watch."
             />
           ) : (
             <>
@@ -149,7 +150,7 @@ function StoryCard({
         : meta.tone === "accent"
           ? c.accent
           : c.league;
-  const statLabel = card.value >= 0 ? `+${card.value.toLocaleString()}` : card.value.toLocaleString();
+  const statLabel = card.kind === "next_matchup" ? "This week" : card.value >= 0 ? `+${card.value.toLocaleString()}` : card.value.toLocaleString();
 
   return (
     <View ref={cardRef} collapsable={false}>

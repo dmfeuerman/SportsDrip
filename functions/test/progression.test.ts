@@ -150,7 +150,8 @@ test("invite codes: both players get credits, become friends, and a code can't b
   assert.equal(db.read("users/ref")!.referralCount, 1);
   assert.ok(db.read("friendships/newbie_ref"));
   assert.ok(notifications("ref").some((n) => n.type === "referral_bonus"));
-  assert.ok(!db.read("users/ref")!.xp, "XP comes only from level challenges");
+  // Making a friend can finish the "Add a friend" challenge; nothing else here gives XP.
+  assert.match(String((db.read("users/ref")!.xpLast as { reason?: string } | undefined)?.reason ?? "quest"), /quest/, "XP comes only from level challenges");
   assert.ok(db.read("users/newbie")!.referralCode, "new players get a code of their own");
 });
 

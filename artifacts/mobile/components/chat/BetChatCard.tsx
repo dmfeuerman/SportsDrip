@@ -42,7 +42,7 @@ export default function BetChatCard({
   if (m.hidden) {
     return (
       <View style={[styles.card, { borderColor: c.border, backgroundColor: c.secondary }]}>
-        <Pill label={upcoming ? "Locked until kickoff" : "Hidden pick"} icon="lock" tone="neutral" />
+        <Pill label={upcoming ? "Sealed until kickoff" : "Sealed pick"} icon="lock" tone="neutral" />
         {m.startsAt ? (
           <Text style={[styles.meta, { color: c.mutedForeground }]}>Kickoff {kickoffLabel(m.startsAt, now)}</Text>
         ) : null}
@@ -59,6 +59,7 @@ export default function BetChatCard({
         <Text style={[styles.pick, { color: c.foreground }]} numberOfLines={1}>
           {pick} <Text style={{ color: c.mutedForeground }}>vs {m.opponentAbbr}</Text>
         </Text>
+        {m.revealed ? <Pill label="Revealed" icon="lock-open-variant" tone="accent" /> : null}
         {m.odds ? <Pill label={formatOdds(m.odds, fmt)} tone="league" /> : null}
       </View>
       {m.startsAt ? (

@@ -25,13 +25,13 @@ export function usePublicProfiles(uids: string[]): Record<string, PublicUser> {
       .slice(0, 50)
       .map((uid) =>
         onSnapshot(
-          doc(db, "users", uid),
+          doc(db, "publicProfiles", uid),
           (snap) => {
             const d = snap.data() as Partial<PublicUser> | undefined;
             cache.set(uid, {
               at: Date.now(),
               user: d
-                ? { uid, username: d.username ?? "", displayName: d.displayName ?? "", avatar: d.avatar!, equipped: d.equipped ?? {}, stats: d.stats, favoriteTeams: d.favoriteTeams ?? [] }
+                ? { uid, username: d.username ?? "", displayName: d.displayName ?? "", avatar: d.avatar!, equipped: d.equipped ?? {}, stats: d.stats, favoriteTeams: d.favoriteTeams ?? [], arenaTier: (d as { arena?: { tier?: string } }).arena?.tier }
                 : null,
             });
             bump((n) => n + 1);

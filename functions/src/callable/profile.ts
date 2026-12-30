@@ -20,8 +20,16 @@ import { writeNotification } from "../lib/notify";
 import { simpleNotification } from "../lib/notifyModel";
 import { normalizeReferralCode, REFERRAL } from "../lib/progression";
 import { pickFreeCode, ReferralInput, referralCodeRef } from "./referrals";
+import { publicProfileRef } from "../lib/publicProfile";
 import { TERMS_VERSION } from "../lib/legal";
 import { birthdayRef } from "../scheduled/birthdays";
+
+/** "(555) 123-4567" / "1 555 123 4567" -> "+15551234567"; null when it isn't a 10-digit US number. */
+export function normalizePhone(raw: string | null | undefined): string | null {
+  const digits = (raw ?? "").replace(/\D/g, "");
+  const ten = digits.length === 11 && digits.startsWith("1") ? digits.slice(1) : digits;
+  return ten.length === 10 ? `+1${ten}` : null;
+}
 
 const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
 
@@ -35,6 +43,7 @@ const CreateProfileInput = z.object({
   birthMonth: z.number().int().min(1).max(12),
   /** Must be true: Terms of Service + Community Guidelines (zero tolerance). */
   acceptedTerms: z.literal(true, { errorMap: () => ({ message: "Accept the Terms of Service to continue." }) }),
+  /** US number, saved as +1XXXXXXXXXX in the owner-only contact doc. Older app builds may omit it. */
   phoneNumber: z.string().trim().max(24).optional(),
   /** A friend's invite code (callable/referrals.ts). Optional; an unknown code is rejected so it can be fixed. */
   referralCode: ReferralInput,
@@ -61,6 +70,9 @@ export const createProfile = onCall({ region: "us-central1" }, async (req) => {
       "Usernames are 3–20 characters: lowercase letters, numbers and underscores."
     );
   }
+
+  const phoneNumber = normalizePhone(input.phoneNumber);
+  if (input.phoneNumber && !phoneNumber) throw new HttpsError("invalid-argument", "Enter a 10-digit US phone number.");
 
   const userRef = db.collection("users").doc(uid);
   const nameRef = db.collection("usernames").doc(input.username);
@@ -103,20 +115,22 @@ export const createProfile = onCall({ region: "us-central1" }, async (req) => {
     // made every account's email address public.
     tx.set(userRef.collection("private").doc("contact"), {
       email: req.auth?.token.email ?? null,
-      phoneNumber: input.phoneNumber ?? null,
+      phoneNumber,
       age: input.age,
       ageRecordedAt: FieldValue.serverTimestamp(),
       birthMonth: input.birthMonth,
       createdAt: FieldValue.serverTimestamp(),
     });
 
+    const avatar = input.avatar ? withoutTattoos(input.avatar) : DEFAULT_AVATAR;
+    tx.set(publicProfileRef(uid), { uid, username: input.username, displayName: input.displayName, avatar, equipped: {}, level: 1 });
     tx.set(userRef, {
       uid,
       username: input.username,
       displayName: input.displayName,
       balance: openingBalance,
       // Tattoos are bought (callable/tattoos.ts): a new profile starts without any.
-      avatar: input.avatar ? withoutTattoos(input.avatar) : DEFAULT_AVATAR,
+      avatar,
       xp: 0,
       level: 1,
       ...(myCode ? { referralCode: myCode } : {}),

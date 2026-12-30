@@ -13,8 +13,7 @@ export type Tx = Transaction;
 // burns credits. Nothing here is readable or writable by the client.
 // ---------------------------------------------------------------------------
 
-// export const STARTING_BALANCE = 10_000; // TEMP QA: uncomment to restore
-export const STARTING_BALANCE = 10_000_000; // TEMP QA: 10 million for testing
+export const STARTING_BALANCE = 10_000;
 
 /** Items granted free at signup so a new user is never staring at a bare avatar. */
 export const STARTER_ITEMS = ["tee_basic_white", "shorts_basic_navy", "shoes_basic_white"];
@@ -27,38 +26,42 @@ export interface PrizeBoxDef {
   segments: Array<{ credits: number; weight: number }>;
 }
 
+/**
+ * Boxes are a small daily extra, about a quarter of what they first paid: credits should
+ * come from picks, league finishes and friend challenges, not from waiting on timers.
+ */
 export const PRIZE_BOXES: Record<BoxTier, PrizeBoxDef> = {
   bronze: {
     tier: "bronze",
     waitHours: 1,
     segments: [
-      { credits: 500, weight: 9 },
-      { credits: 750, weight: 4 },
-      { credits: 1000, weight: 2 },
-      { credits: 1250, weight: 1 },
-      { credits: 2000, weight: 1 },
+      { credits: 100, weight: 9 },
+      { credits: 200, weight: 4 },
+      { credits: 250, weight: 2 },
+      { credits: 350, weight: 1 },
+      { credits: 500, weight: 1 },
     ],
   },
   silver: {
     tier: "silver",
     waitHours: 4,
     segments: [
-      { credits: 1500, weight: 9 },
-      { credits: 2000, weight: 4 },
-      { credits: 2500, weight: 2 },
-      { credits: 3500, weight: 1 },
-      { credits: 5000, weight: 1 },
+      { credits: 350, weight: 9 },
+      { credits: 500, weight: 4 },
+      { credits: 650, weight: 2 },
+      { credits: 900, weight: 1 },
+      { credits: 1250, weight: 1 },
     ],
   },
   gold: {
     tier: "gold",
     waitHours: 12,
     segments: [
-      { credits: 4000, weight: 9 },
-      { credits: 6000, weight: 4 },
-      { credits: 8000, weight: 2 },
-      { credits: 12000, weight: 1 },
-      { credits: 20000, weight: 1 },
+      { credits: 1000, weight: 9 },
+      { credits: 1500, weight: 4 },
+      { credits: 2000, weight: 2 },
+      { credits: 3000, weight: 1 },
+      { credits: 5000, weight: 1 },
     ],
   },
 };
@@ -121,7 +124,11 @@ export type LedgerType =
   | "birthday_gift"
   | "flash_pick"
   | "streak_wager"
-  | "tail_bonus";
+  | "tail_bonus"
+  | "league_finish"
+  | "challenge_bonus"
+  | "arena_prize"
+  | "clan_war";
 
 export interface LedgerEntry {
   type: LedgerType;

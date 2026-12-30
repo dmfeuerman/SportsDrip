@@ -12,7 +12,7 @@ export interface StreakState {
   count: number;
   longest: number;
   lastDay: string;
-  /** Retired (freezes were removed 2026-11). Always written as 0; never read. */
+  /** Banked freezes (0-2). Each covers one missed day; one is earned every 7 days of streak. */
   freezes?: number;
   /**
    * One missed day: two qualifying actions on `day` restore the
@@ -22,6 +22,9 @@ export interface StreakState {
 }
 
 export const REPAIR_ACTIONS = 2;
+export const MAX_FREEZES = 2;
+/** Streak days per freeze earned. */
+export const FREEZE_EVERY = 7;
 
 export const STREAK_MILESTONES = [7, 30, 100] as const;
 
@@ -52,6 +55,12 @@ export function daysBetween(a: string, b: string): string[] {
   return out;
 }
 
+/** Freezes banked. Players who have never had the field start with one. */
+export function freezesOf(s: Partial<StreakState> | null | undefined): number {
+  const n = s?.freezes;
+  return typeof n === "number" && Number.isFinite(n) ? Math.max(0, Math.min(MAX_FREEZES, Math.floor(n))) : 1;
+}
+
 /**
  * Advances a user's daily pick streak when a qualifying action happens at `now`.
  * Multiple actions on the same ET day keep `count` unchanged, except while a
@@ -67,7 +76,7 @@ export function advanceStreak(
   const prevDay = current?.lastDay ?? "";
   const prevCount = Math.max(0, Math.floor(current?.count ?? 0));
   const prevLongest = Math.max(prevCount, Math.floor(current?.longest ?? 0));
-  const freezes = 0;
+  let freezes = freezesOf(current);
   const repair = current?.repairPending ?? null;
 
   if (prevDay === today && prevCount > 0) {
@@ -87,19 +96,85 @@ export function advanceStreak(
   const diff = prevDay ? dayNumber(today) - dayNumber(prevDay) - skipped : 999;
   let count: number;
   let repairPending: StreakState["repairPending"] = null;
+  const missed = diff - 1;
   if (diff === 1 && prevCount > 0) count = prevCount + 1;
+  else if (missed > 0 && prevCount > 0 && missed <= freezes) {
+    // Banked freezes cover the gap: the streak carries on as if nothing was missed.
+    freezes -= missed;
+    count = prevCount + 1;
+  }
   else if (diff === 2 && prevCount > 0) {
     // One missed day: start at 1, but a second action today restores the old streak.
     count = 1;
     repairPending = { day: today, needed: REPAIR_ACTIONS, done: 1, from: prevCount };
   } else count = 1;
   const longest = Math.max(prevLongest, count);
+  if (count > 1 && count % FREEZE_EVERY === 0) freezes = Math.min(MAX_FREEZES, freezes + 1);
   return { count, longest, lastDay: today, freezes, repairPending };
 }
 
 /**
- * Returns the active streak length at `now` (0 if the user missed yesterday
- * and hasn't bet today).
+ * Qualifying actions per day, kept beside the streak so a cancelled pick can give its
+ * credit back. `prev` is the streak just before the first action of `day`.
+ */
+export interface StreakLog {
+  day: string;
+  prev: Partial<StreakState> | null;
+  /** NY day -> qualifying actions still standing (last LOG_DAYS days). */
+  counts: Record<string, number>;
+}
+const LOG_DAYS = 8;
+
+/** advanceStreak plus the log update. Write both: { streak, streakLog }. */
+export function recordStreakAction(
+  current: Partial<StreakState> | null | undefined,
+  log: Partial<StreakLog> | null | undefined,
+  now: number,
+  opts: { emptyDays?: ReadonlySet<string> } = {}
+): { streak: StreakState; streakLog: StreakLog } {
+  const day = nyDay(now);
+  const streak = advanceStreak(current, now, opts);
+  const counts = Object.fromEntries(Object.entries(log?.counts ?? {}).filter(([d]) => dayNumber(day) - dayNumber(d) < LOG_DAYS));
+  const first = log?.day !== day;
+  counts[day] = (first ? 0 : (counts[day] ?? 0)) + 1;
+  return { streak, streakLog: { day, prev: first ? (current ?? null) : (log?.prev ?? null), counts } };
+}
+
+/**
+ * Takes one action on `day` back (its pick was cancelled), so placing and cancelling
+ * can't keep a streak going. Null when there is nothing to undo (older than the log).
+ */
+export function undoStreakAction(
+  current: Partial<StreakState> | null | undefined,
+  log: Partial<StreakLog> | null | undefined,
+  day: string,
+  opts: { emptyDays?: ReadonlySet<string> } = {}
+): { streak: StreakState; streakLog: StreakLog } | null {
+  const had = log?.counts?.[day] ?? 0;
+  if (!current || !log?.day || had <= 0) return null;
+  const left = had - 1;
+  const counts = { ...log.counts, [day]: left };
+  const base = (s: Partial<StreakState> | null | undefined): StreakState => ({
+    count: Math.max(0, Math.floor(s?.count ?? 0)),
+    longest: Math.max(0, Math.floor(s?.longest ?? 0)),
+    lastDay: s?.lastDay ?? "",
+    freezes: freezesOf(s),
+    repairPending: s?.repairPending ?? null,
+  });
+  if (log.day === day) {
+    // Replay the day from where it started, without the cancelled action.
+    let s: Partial<StreakState> | null = log.prev ?? null;
+    for (let i = 0; i < left; i++) s = advanceStreak(s, Date.parse(`${day}T17:00:00Z`), opts);
+    return { streak: base(s), streakLog: { day: left > 0 ? day : "", prev: left > 0 ? (log.prev ?? null) : null, counts } };
+  }
+  // An earlier day of a run that has moved on: that day no longer counts toward the length.
+  const s = base(current);
+  return { streak: left > 0 ? s : { ...s, count: Math.max(1, s.count - 1) }, streakLog: { day: log.day, prev: log.prev ?? null, counts } };
+}
+
+/**
+ * Returns the active streak length at `now` (0 once more days were missed than
+ * the player's freezes cover).
  */
 export function activeStreakCount(
   current: Partial<StreakState> | null | undefined,
@@ -107,13 +182,12 @@ export function activeStreakCount(
 ): number {
   if (!current?.lastDay || !(current.count && current.count > 0)) return 0;
   const diff = dayNumber(nyDay(now)) - dayNumber(current.lastDay);
-  return diff === 0 || diff === 1 ? Math.floor(current.count) : 0;
+  return diff >= 0 && diff - 1 <= freezesOf(current) ? Math.floor(current.count) : 0;
 }
 
 /**
  * Small streak bonus added to a prize box claim.
- * Capped at 7 days (+350 bronze, +700 silver, +1,050 gold) so store prices stay
- * out of reach of box openings.
+ * Capped at 7 days (+70 bronze, +175 silver, +350 gold), in step with the box payouts.
  */
 /** Free-bet stake bonus per active streak day, capped like the box bonus. */
 export const FREE_BET_STREAK_PER_DAY = 100;
@@ -124,6 +198,6 @@ export function freeBetStreakBonus(streakDays: number): number {
 export function streakBonusFor(tier: BoxTier, streakDays: number): number {
   if (streakDays < 1) return 0;
   const capped = Math.min(streakDays, 7);
-  const perDay = tier === "gold" ? 150 : tier === "silver" ? 100 : 50;
+  const perDay = tier === "gold" ? 50 : tier === "silver" ? 25 : 10;
   return capped * perDay;
 }

@@ -10,10 +10,17 @@ export async function anyoneOnline(): Promise<boolean> {
   return !snap.empty;
 }
 
-/** Dev-mode drop-in for onSchedule: skips the run unless a user is online. */
+/**
+ * Launch switch. Set JOBS_ALWAYS_ON=1 in functions/.env and redeploy before launch, so
+ * settlement, reminders and daily jobs run whether or not anyone has the app open.
+ * Unset (development): jobs only run while someone is online, which keeps costs low.
+ */
+export const jobsAlwaysOn = (): boolean => process.env.JOBS_ALWAYS_ON === "1";
+
+/** Drop-in for onSchedule: until the launch switch is on, skips the run unless a user is online. */
 export function onSchedule(opts: ScheduleOptions, handler: (event: ScheduledEvent) => void | Promise<void>) {
   return realOnSchedule(opts, async (event) => {
-    if (!(await anyoneOnline())) {
+    if (!jobsAlwaysOn() && !(await anyoneOnline())) {
       logger.debug("skipped: no users online");
       return;
     }

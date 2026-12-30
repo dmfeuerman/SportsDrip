@@ -85,7 +85,11 @@ export interface AppNotification {
     | "gift_received"
     | "credits_received"
     | "birthday_gift"
-    | "win_back";
+    | "win_back"
+    | "arena_result"
+    | "clan_war"
+    | "clan_invite"
+    | "clan_nudge";
   title: string;
   body: string;
   delta: number;
@@ -149,6 +153,10 @@ export const SOCIAL_TYPES: ReadonlySet<AppNotification["type"]> = new Set([
   "gift_received",
   "credits_received",
   "birthday_gift",
+  "arena_result",
+  "clan_war",
+  "clan_invite",
+  "clan_nudge",
 ]);
 
 /** A settled head-to-head carries a `bet` from the player's side, so it renders like a bet result. */

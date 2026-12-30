@@ -1,3 +1,4 @@
+import { publicFields, publicProfileRef } from "../lib/publicProfile";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions";
 import { z } from "zod";
@@ -100,6 +101,8 @@ async function ensureBot(me: string, kind: "f" | "r", i: number) {
       batch.set(ref.collection("inventory").doc(itemId), { itemId, source: "dev", acquiredAt: FieldValue.serverTimestamp() });
     }
     await batch.commit();
+    const made = await ref.get();
+    await publicProfileRef(uid).set({ uid, dev: true, ...publicFields(made.data() ?? {}) });
   }
   return {
     uid,

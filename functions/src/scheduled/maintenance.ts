@@ -6,11 +6,9 @@ import { computeAchievementStats } from "./achievementStats";
 import { sendWinBacks } from "./winBack";
 import { sendBirthdayGifts } from "./birthdays";
 import { runLiveOps } from "./liveOps";
-import { closeLadderWeek, openLadderWeek } from "./ladder";
 import { runLeagueMatchupJobs, runMondayLeagueJobs, runTuesdayLeagueReport } from "./weekly";
 import { runYearWrapped } from "./wrapped";
 
-const DAY_MS = 86_400_000;
 
 /** Calendar components in America/New_York (weekday: 0=Sun..6=Sat, month: 1..12, day: 1..31). */
 export function nyCalendarParts(now = Date.now()): { year: number; month: number; day: number; weekday: number } {
@@ -58,12 +56,10 @@ export async function runDailyMaintenance(now = Date.now()): Promise<Record<stri
   await step("winBack", () => sendWinBacks(now));
   await step("leagueMatchupJobs", () => runLeagueMatchupJobs(now));
 
-  // Monday jobs (weekly live-ops, survivor sweep, close last week's ladder, open this week's ladder)
+  // Monday jobs (weekly live-ops, survivor sweep; the Global League and clan wars run in leagueSweep)
   if (weekday === 1) {
     await step("weeklyLiveOps", () => runLiveOps(now));
     await step("mondayLeagueJobs", () => runMondayLeagueJobs(now));
-    await step("ladderClose", () => closeLadderWeek(now - DAY_MS));
-    await step("ladderOpen", () => openLadderWeek(now));
   }
 
   // Tuesday jobs

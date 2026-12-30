@@ -26,6 +26,7 @@ import { nyDayOf } from "@/lib/streakGrid";
 import type { Game, TeamSide } from "@/types/game";
 
 import { PREMIUM } from "@/constants/colors";
+import { FEATURES } from "@/constants/features";
 /** Mirrors functions/src/lib/flash.ts. */
 export const FLASH_FREE_PER_DAY = 3;
 export const FLASH_REWARD = 200;
@@ -108,6 +109,8 @@ function LiveFlashCard({
 
   const freeLeft = freeFlashLeftToday(profile?.flashToday);
   const isFree = freeLeft > 0;
+  // Paid live picks are off for launch: once the free ones are used, that's it for today.
+  const spent = !isFree && !FEATURES.paidFlashPicks;
   const last = picks.find((p) => p.status !== "pending");
 
   const activeStake = customMode ? Number.parseInt(customText, 10) || 0 : stake;
@@ -230,7 +233,7 @@ function LiveFlashCard({
             ]}
           >
             <Text style={styles.tierText}>
-              {isFree ? `FREE · ${freeLeft} LEFT` : `${FLASH_PAID_ODDS}x LIVE`}
+              {isFree ? `FREE · ${freeLeft} LEFT` : spent ? "BACK TOMORROW" : `${FLASH_PAID_ODDS}x LIVE`}
             </Text>
           </View>
         </View>
@@ -325,7 +328,7 @@ function LiveFlashCard({
         </Pressable>
 
         {/* Quick-Action Stake Chips (State 2: shown after the 3 free daily picks are used) */}
-        {!isFree && !riding && live ? (
+        {!isFree && !spent && !riding && live ? (
           <View style={styles.stakeBlock}>
             <View style={styles.chipRow}>
               {QUICK_STAKES.map((val) => {
@@ -428,6 +431,10 @@ function LiveFlashCard({
               </Pressable>
             ) : null}
           </View>
+        ) : live && spent ? (
+          <Text style={[styles.doneText, { color: c.mutedForeground }]}>
+            You've used today's {FLASH_FREE_PER_DAY} free Flash Picks. More tomorrow.
+          </Text>
         ) : live && armedSide && armedTeam ? (
           <View style={styles.pickBlock}>
             <Text style={[styles.promptLabel, { color: c.mutedForeground }]}>

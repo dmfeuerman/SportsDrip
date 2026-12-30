@@ -9,7 +9,7 @@ import { trackEvent } from "@/lib/analytics";
 export async function shareViewOrText(args: {
   viewRef?: { current: unknown } | null;
   message: string;
-  kind: "bet_ticket" | "result_popup" | "league_report" | "purchase" | "streak" | "streak_week" | "wrapped";
+  kind: "bet_ticket" | "result_popup" | "league_report" | "purchase" | "streak" | "streak_week" | "wrapped" | "arena_result";
   id?: string;
 }): Promise<void> {
   trackEvent("share_card_tapped", { kind: args.kind, id: args.id ?? null });

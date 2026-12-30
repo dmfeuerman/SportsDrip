@@ -1,7 +1,7 @@
 import "./setup";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { advanceStreak, daysBetween } from "../src/lib/streak";
+import { advanceStreak, daysBetween, recordStreakAction, undoStreakAction } from "../src/lib/streak";
 
 const at = (ymd: string) => Date.parse(`${ymd}T17:00:00Z`); // midday ET
 
@@ -24,11 +24,33 @@ test("repair lapses if the second action isn't the same day", () => {
   assert.equal(next.repairPending, null);
 });
 
-test("freezes are retired: an old banked freeze no longer covers a miss", () => {
+test("a banked freeze covers a missed day and is spent", () => {
   const s = advanceStreak({ count: 8, longest: 8, lastDay: "2026-10-10", freezes: 1 }, at("2026-10-12"));
-  assert.equal(s.count, 1);
+  assert.equal(s.count, 9);
   assert.equal(s.freezes, 0);
-  assert.equal(s.repairPending?.from, 8);
+  assert.equal(s.repairPending, null);
+  // Two missed days need two.
+  assert.equal(advanceStreak({ count: 8, longest: 8, lastDay: "2026-10-10", freezes: 1 }, at("2026-10-13")).count, 1);
+  assert.equal(advanceStreak({ count: 8, longest: 8, lastDay: "2026-10-10", freezes: 2 }, at("2026-10-13")).count, 9);
+});
+
+test("a freeze is earned every seven days, two at most", () => {
+  assert.equal(advanceStreak({ count: 6, longest: 6, lastDay: "2026-10-10", freezes: 0 }, at("2026-10-11")).freezes, 1);
+  assert.equal(advanceStreak({ count: 13, longest: 13, lastDay: "2026-10-10", freezes: 2 }, at("2026-10-11")).freezes, 2);
+});
+
+test("cancelling the day's only pick gives its streak day and freeze back", () => {
+  const before = { count: 4, longest: 4, lastDay: "2026-10-10", freezes: 1, repairPending: null };
+  const one = recordStreakAction(before, null, at("2026-10-12"));
+  assert.equal(one.streak.count, 5);
+  assert.equal(one.streak.freezes, 0);
+  const undone = undoStreakAction(one.streak, one.streakLog, "2026-10-12")!;
+  assert.deepEqual(undone.streak, before);
+  // With a second pick still standing, the day still counts.
+  const two = recordStreakAction(one.streak, one.streakLog, at("2026-10-12") + 60_000);
+  assert.equal(undoStreakAction(two.streak, two.streakLog, "2026-10-12")!.streak.count, 5);
+  // Nothing left to take back.
+  assert.equal(undoStreakAction(undone.streak, undone.streakLog, "2026-10-12"), null);
 });
 
 test("no-game days are neutral", () => {
@@ -36,6 +58,6 @@ test("no-game days are neutral", () => {
   const empty = new Set(["2026-10-11"]);
   assert.equal(advanceStreak({ count: 3, longest: 3, lastDay: "2026-10-10" }, at("2026-10-12"), { emptyDays: empty }).count, 4);
   // Two missed days, one empty → counts as one miss → repair offered.
-  const s = advanceStreak({ count: 3, longest: 3, lastDay: "2026-10-10" }, at("2026-10-13"), { emptyDays: empty });
+  const s = advanceStreak({ count: 3, longest: 3, lastDay: "2026-10-10", freezes: 0 }, at("2026-10-13"), { emptyDays: empty });
   assert.equal(s.repairPending?.from, 3);
 });

@@ -91,9 +91,8 @@ test("placeLeagueBet refuses an unpriced game and leaves league tokens alone", a
 // One-month minimum
 // ---------------------------------------------------------------------------
 
-test("leagues run at least a month, in whole weeks", async () => {
+test("league lengths: quick leagues, then a month and up in whole weeks", async () => {
   seedUser("ann", 1000);
-  await rejects(league("ann", { duration: "1 Week" }), /Invalid enum value|invalid/i);
   await rejects(league("ann", { duration: "2 Weeks" }), /Invalid enum value|invalid/i);
   const { leagueId } = await league("ann");
   const l = leagueDoc(leagueId);

@@ -24,6 +24,9 @@ const ENGAGEMENT: ReadonlySet<NotificationType> = new Set<NotificationType>([
   "bet_faded",
   "league_report",
   "win_back",
+  "arena_result",
+  "clan_war",
+  "clan_nudge",
 ]);
 
 /** Types whose copy invites a new pick. Never sent after a recent loss. */

@@ -4,7 +4,7 @@ import { logger } from "firebase-functions";
 import { z } from "zod";
 import { db, FieldValue, requireAuth } from "../lib/economy";
 import { decide } from "../lib/settlement";
-import { advanceStreak, type StreakState } from "../lib/streak";
+import { recordStreakAction, type StreakLog, type StreakState } from "../lib/streak";
 import { recentEmptyDays } from "../lib/streakDays";
 import { weekKey } from "../lib/weekly";
 
@@ -139,9 +139,10 @@ export const makePick = onCall({ region: "us-central1" }, async (req) => {
       settledAt: null,
     });
 
-    if (userSnap.exists) {
+    // Changing a pick isn't a second qualifying action.
+    if (userSnap.exists && !existingPick.exists) {
       const prevStreak = userSnap.get("streak") as Partial<StreakState> | undefined;
-      tx.update(userRef, { streak: advanceStreak(prevStreak, now, { emptyDays }) });
+      tx.update(userRef, recordStreakAction(prevStreak, userSnap.get("streakLog") as StreakLog | undefined, now, { emptyDays }) as never);
     }
 
     return { ok: true, pickId, week: wk, teamAbbr: picked.abbreviation };

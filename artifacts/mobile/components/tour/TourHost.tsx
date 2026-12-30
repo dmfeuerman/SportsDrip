@@ -22,12 +22,8 @@ import AvatarDisplay from "@/components/AvatarDisplay";
 import { coldStageSize, placeColdStage, stopColdStage, useColdStage } from "@/components/avatar/ColdStageHost";
 import { useHomeHeroReady } from "@/lib/avatar3d/stageHold";
 import { useCatalog } from "@/hooks/useCatalog";
-import { getFirstPick, setFirstPick } from "@/lib/settings";
-import { FIRST_BET_TOUR, STARTER_ITEMS, STARTER_TOUR } from "@/lib/tour/tours";
+import { FIRST_PICK_TOUR, STARTER_ITEMS, STARTER_TOUR } from "@/lib/tour/tours";
 import { nyDayOf } from "@/lib/streakGrid";
-import { useGames } from "@/hooks/useGames";
-import { quoteMarket } from "@/lib/markets";
-import { useToast } from "@/context/ToastContext";
 
 type Rect = { x: number; y: number; w: number; h: number };
 const TABS = ["index", "games", "leagues", "avatar"];
@@ -42,20 +38,8 @@ const SETTLE_MS = 500;
  * spotlit control, makes it glow, and shows the explaining popup. On a
  * "press" step only the control itself can be touched.
  */
-/** The free 10-credit prize box is only for players who have never placed a bet (the server checks too). */
+/** The first pick tutorial is only for players who have never placed a bet. */
 const neverBet = (p: { stats?: { betsPlaced?: number } }, betCount: number) => betCount === 0 && (p.stats?.betsPlaced ?? 0) === 0;
-
-/**
- * A player who isn't new (account over a day old, or past level 1) but hasn't
- * done the first-run tutorials, e.g. after a reinstall: they may skip them.
- * Brand-new players can't.
- */
-function useReturningPlayer() {
-  const { profile } = useApp();
-  const created = (profile as { createdAt?: { seconds?: number } } | null)?.createdAt?.seconds;
-  const old = !!created && Date.now() / 1000 - created > 24 * 3600;
-  return old || (profile?.level ?? 1) > 1;
-}
 
 function SkipLink({ color }: { color: string }) {
   return (
@@ -80,10 +64,8 @@ export default function TourHost() {
   const s = tour?.steps[step];
   const myTurn = useOverlayTurn("tour", !!tour, 100);
 
-  // First-run only. Until the starter kit is bought, opening Home starts its
-  // tutorial (once per app launch, so ending it doesn't loop). Once the kit is
-  // bought, the first-bet tutorial follows — but only for an account that
-  // hasn't had its tutorial prize box yet. Waits for the inventory to land.
+  // First run, once each: a real pick with today's free bet, then the free starter kit.
+  // Either can be skipped, and skipping one never brings it back.
   const autoChecked = useRef(false);
   const heroUp = useHomeHeroReady();
   const [heroWait, setHeroWait] = useState(0);
@@ -92,44 +74,33 @@ export default function TourHost() {
   latest.current = { ctx, profile };
   useEffect(() => {
     if (autoChecked.current || tour || !profile?.uid || !inventoryLoaded || path !== "/") return;
-    // No starter kit yet (a new player): the BRRRRR card goes up as soon as Home's own
-    // character has drawn (or after 10s, so it can never be held up for good).
     const fresh = !STARTER_ITEMS.every((id) => ctx.owned.has(id));
+    // A new player's Home settles first (or 10s pass, so it can never be held up for good).
     if (fresh && !heroUp && Date.now() - homeSince.current < 10_000) {
       const retry = setTimeout(() => setHeroWait((n) => n + 1), 500);
       return () => clearTimeout(retry);
     }
     const t = setTimeout(() => {
       autoChecked.current = true;
-      const { ctx: now, profile: p } = latest.current;
-      if (!STARTER_ITEMS.every((id) => now.owned.has(id))) return startTour(STARTER_TOUR, "/");
-      if (p && !p.tutorialGiftAt && neverBet(p, now.betCount)) {
-        void tourDone(STARTER_TOUR.id).then((starterRan) => {
-          if (!starterRan) return;
-          // A call made during sign-up is placed for them; otherwise the first-bet tutorial runs.
-          if (getFirstPick()) setAutoBet(true);
-          else startTour(FIRST_BET_TOUR, "/");
-        });
-      }
-    }, fresh ? 3000 : 2500);
+      void Promise.all([tourDone(FIRST_PICK_TOUR.id), tourDone(STARTER_TOUR.id)]).then(([picked, kitted]) => {
+        const { ctx: now, profile: p } = latest.current;
+        if (p && !picked && neverBet(p, now.betCount)) startTour(FIRST_PICK_TOUR, "/");
+        else if (!kitted && !STARTER_ITEMS.every((id) => now.owned.has(id))) startTour(STARTER_TOUR, "/");
+      });
+    }, 1500);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tour, profile?.uid, inventoryLoaded, path, heroUp, heroWait]);
 
-  // The starter kit tutorial hands straight on to the first bet.
-  // Ending the first-bet tutorial before betting places the 10-credit bet for the player.
-  const [autoBet, setAutoBet] = useState(false);
+  // Finishing the first pick leads on to the free kit; skipping it doesn't.
   const chained = useRef(0);
   useEffect(() => {
     if (!ended || ended.n === chained.current) return;
     chained.current = ended.n;
-    if (ended.skipped) return;
-    if (ended.id === FIRST_BET_TOUR.id && !ended.finished && profile && neverBet(profile, ctx.betCount)) setAutoBet(true);
-    if (ended.id === STARTER_TOUR.id && STARTER_ITEMS.every((id) => ctx.owned.has(id)) && profile && !profile.tutorialGiftAt && neverBet(profile, ctx.betCount)) {
-      if (getFirstPick()) setTimeout(() => setAutoBet(true), 900);
-      else setTimeout(() => startTour(FIRST_BET_TOUR, "/"), 900);
-    }
-  }, [ended, ctx.owned, ctx.betCount, profile]);
+    if (ended.id !== FIRST_PICK_TOUR.id || !ended.finished) return;
+    if (STARTER_ITEMS.every((id) => ctx.owned.has(id))) return;
+    setTimeout(() => startTour(STARTER_TOUR, "/"), 900);
+  }, [ended, ctx.owned]);
 
   // Already satisfied / just satisfied: move on.
   useEffect(() => {
@@ -149,104 +120,11 @@ export default function TourHost() {
   }, [s]);
 
   const layer = useTopTourLayer();
-  const auto = tour?.id === FIRST_BET_TOUR.id || autoBet ? <AutoFirstBet run={autoBet} onDone={() => setAutoBet(false)} /> : null;
-  if (!tour || !s) return <>{auto}{menu ? <TourMenu /> : null}</>;
+  if (!tour || !s) return menu ? <TourMenu /> : null;
   // A step can show the ? menu itself; its spotlight then draws inside the menu's modal.
   const tourMenu = s.showMenu ? <TourMenu inTour /> : null;
-  if (!myTurn || layer) return <>{auto}{tourMenu}</>;
-  return <>{auto}{tourMenu}{tourMenu ? null : <TourOverlay />}</>;
-}
-
-/**
- * The first-bet tutorial was ended early: open the prize box if it wasn't,
- * put 10 credits on the soonest open game's favourite, say so, remind them
- * about the free daily bet, and go Home.
- */
-function AutoFirstBet({ run, onDone }: { run: boolean; onDone: () => void }) {
-  const { upcoming } = useGames(["upcoming"]);
-  const { profile, placeBet, bets } = useApp();
-  const { show } = useToast();
-  const latest = useRef({ upcoming, balance: profile?.balance ?? 0, paidBets: 0 });
-  latest.current = { upcoming, balance: profile?.balance ?? 0, paidBets: bets.filter((b) => !b.freeBet && b.status !== "cancelled").length };
-  const started = useRef(false);
-  const [popup, setPopup] = useState<{ auto: boolean; close: () => void } | null>(null);
-  useEffect(() => {
-    if (!run || started.current) return;
-    started.current = true;
-    const stake = FIRST_BET_TOUR.stake ?? 100;
-    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-    void (async () => {
-      try {
-        if (!profile?.tutorialGiftAt) await api.claimTutorialGift({}).catch(() => {});
-        // Wait for the board and the prize credits to land.
-        for (let i = 0; i < 40 && (latest.current.balance < stake || !latest.current.upcoming.length); i++) await wait(250);
-        const now = Date.now() + 5 * 60_000;
-        // The side they called during sign-up, if that game is still open; else the soonest game's favourite.
-        const called = getFirstPick();
-        setFirstPick(null);
-        const calledGame = called ? latest.current.upcoming.find((g) => g.id === called.gameId && g.priced && !g.disrupted && g.startsAt > now) : undefined;
-        const game = calledGame ?? latest.current.upcoming.find((g) => g.priced && !g.disrupted && g.startsAt > now);
-        const qs = game ? (["home", "away"] as const).map((sd) => quoteMarket(game, "ml", sd)).filter((q) => q.odds) : [];
-        const q = (calledGame && called ? qs.find((x) => x.side === called.side) : undefined) ?? qs.sort((a, b) => (a.odds ?? 99) - (b.odds ?? 99))[0];
-        // Never on top of a bet the player placed themselves.
-        const ok =
-          !!game && !!q && latest.current.paidBets === 0 && latest.current.balance >= stake
-            ? await placeBet({
-                gameId: game.id,
-                side: q.side ?? undefined,
-                market: "ml",
-                selection: q.selection,
-                stake,
-                idempotencyKey: api.newIdempotencyKey(),
-                expectedOdds: q.odds!,
-                preview: {
-                  gameId: game.id,
-                  sport: game.sport,
-                  side: q.side ?? "home",
-                  market: "ml",
-                  selection: q.selection,
-                  line: null,
-                  label: q.label,
-                  startsAt: game.startsAt,
-                  voidReason: null,
-                  teamName: q.teamName,
-                  teamAbbr: q.teamAbbr,
-                  teamColor: q.teamColor,
-                  opponentAbbr: q.opponentAbbr,
-                  odds: q.odds!,
-                  potentialPayout: Math.round(stake * q.odds!),
-                  opponentUid: null,
-                },
-              })
-            : false;
-        router.navigate("/" as never);
-        if (ok && game && q) {
-          buzz.success();
-          await new Promise<void>((resolve) => setPopup({ auto: true, close: resolve }));
-          setPopup(null);
-        }
-        show({
-          id: "tour_freebet_reminder",
-          kind: "info",
-          icon: "gift-outline",
-          title: "Don't forget your free bet",
-          body: "You get a free 100-credit bet every day. Tap to use it now.",
-          cta: "Open",
-          onPress: () => router.navigate({ pathname: "/", params: { vault: "freeBet" } } as never),
-          durationMs: 8000,
-        });
-      } finally {
-        onDone();
-      }
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [run]);
-  if (!popup) return null;
-  return (
-    <View style={[StyleSheet.absoluteFill, styles.sceneWrap, { backgroundColor: "rgba(4,10,24,0.92)" }]}>
-      <PlacedScene auto onDone={popup.close} />
-    </View>
-  );
+  if (!myTurn || layer) return tourMenu;
+  return tourMenu ?? <TourOverlay />;
 }
 
 /** Full-screen "first bet placed" card: the ticket, what it pays, and a big button on. */
@@ -312,7 +190,6 @@ export function TourModalLayer() {
 
 /** The spotlight, glow and popup for the current step. */
 function TourOverlay() {
-  const returning = useReturningPlayer();
   const c = useColors();
   const { width: W, height: H } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -513,7 +390,7 @@ function TourOverlay() {
             {tour.title.toUpperCase()} · {step + 1}/{tour.steps.length}
           </Text>
           {tour.hidden ? (
-            returning ? <SkipLink color={c.mutedForeground} /> : null
+            <SkipLink color={c.mutedForeground} />
           ) : (
             <Pressable accessibilityRole="button" accessibilityLabel="End tutorial" hitSlop={10} onPress={() => endTour()}>
               <Text style={[styles.end, { color: c.mutedForeground }]}>End tutorial</Text>
@@ -606,7 +483,6 @@ function PressHint({ hole, below, color, fg, label }: { hole: Rect; below: boole
 
 function Scene({ scene, tourTitle, step, total }: { scene: "cold" | "prize" | "placed"; tourTitle: string; step: number; total: number }) {
   const firstRun = !!useTourState().tour?.hidden;
-  const returning = useReturningPlayer();
   const c = useColors();
   // A card with a live character stays hidden (still loading underneath) until the character
   // is drawn and already moving, so it never appears loading or mid-blend.
@@ -640,7 +516,7 @@ function Scene({ scene, tourTitle, step, total }: { scene: "cold" | "prize" | "p
             {tourTitle.toUpperCase()} · {step + 1}/{total}
           </Text>
           {firstRun ? (
-            returning ? <SkipLink color={c.mutedForeground} /> : null
+            <SkipLink color={c.mutedForeground} />
           ) : (
             <Pressable accessibilityRole="button" accessibilityLabel="End tutorial" hitSlop={10} onPress={() => endTour()}>
               <Text style={[styles.end, { color: c.mutedForeground }]}>End tutorial</Text>

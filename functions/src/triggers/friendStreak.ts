@@ -1,6 +1,7 @@
 import { onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { logger } from "firebase-functions";
 import { db } from "../lib/economy";
+import { publicChanged, publicFields, publicProfileRef } from "../lib/publicProfile";
 import { advanceFriendStreak, type FriendStreakState } from "../lib/friendStreak";
 
 const MAX_FRIENDS = 500;
@@ -13,10 +14,16 @@ const MAX_FRIENDS = 500;
 export const friendStreakOnPick = onDocumentUpdated(
   { document: "users/{uid}", region: "us-central1", timeoutSeconds: 60 },
   async (event) => {
+    const uid = event.params.uid;
+    // Shares this trigger so it adds no function calls: what other players see follows the profile.
+    const next = event.data?.after.data();
+    if (next && publicChanged(event.data?.before.data(), next)) {
+      await publicProfileRef(uid).set({ uid, ...publicFields(next) }).catch((err) => logger.warn("public profile", { uid, error: String(err) }));
+    }
+
     const before = event.data?.before.get("streak.lastDay") as string | undefined;
     const day = event.data?.after.get("streak.lastDay") as string | undefined;
     if (!day || day === before) return;
-    const uid = event.params.uid;
 
     const pairs = await db.collection("friendships").where("users", "array-contains", uid).limit(MAX_FRIENDS).get();
     if (pairs.empty) return;

@@ -70,7 +70,7 @@ for (const mode of ["bankroll", "matchups"]) for (const cadence of ["weekly", "t
 test("QA LG03/MONEY05 invalid picker boundaries cannot charge a wallet", async () => {
   for (const change of [
     { startingLeagueTokens: 9_999 }, { startingLeagueTokens: 500_001 },
-    { buyIn: 1 }, { buyIn: 2_499 }, { duration: "1 Week" },
+    { buyIn: 1 }, { buyIn: 2_499 }, { duration: "2 Weeks" },
     { duration: "Full Season", sports: ["NFL", "NBA"] },
     { bankInterestRate: 0.49 }, { bankInterestRate: 50.01 },
     { bankInterestIntervalHours: 0 }, { bankInterestIntervalHours: 169 },

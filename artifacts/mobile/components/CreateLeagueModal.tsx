@@ -26,7 +26,8 @@ import {
   DEFAULT_DURATION,
   DURATION_DAYS,
   DURATION_OPTIONS,
-  LEAGUE_MODES,
+  LEAGUE_MODE_OPTIONS,
+  isQuickDuration,
   MATCHUP_CADENCES,
   type LeagueMode,
   type MatchupCadence,
@@ -95,6 +96,20 @@ interface Template {
 }
 
 const TEMPLATES: Template[] = [
+  {
+    id: "weekend",
+    label: "Weekend League",
+    icon: "flash",
+    desc: "Three days, starting as soon as a friend joins. Everyone gets 100K tokens and bets at real odds; highest net worth wins. Friends can still jump in during the first day. Free to join.",
+    mode: "bankroll",
+    tokens: 100_000,
+    buyIn: 0,
+    duration: "3 Days",
+    bankLoanEnabled: false,
+    matchupsEnabled: false,
+    matchupCadence: "daily",
+    stimulusEnabled: false,
+  },
   {
     id: "sweat",
     label: "Season Sweat",
@@ -222,6 +237,13 @@ export default function CreateLeagueModal({
   const [startDays, setStartDays] = useState(1);
   const startsAt = scheduledStart(startDays);
   const fullSeason = duration === "Full Season";
+  const quick = isQuickDuration(duration);
+  // Survivor is one pick a week, so it needs a longer league; quick leagues pair people up daily.
+  useEffect(() => {
+    if (!quick) return;
+    if (mode === "survivor" || mode === "bracket") setDuration("1 Month");
+    else setMatchupCadence("daily");
+  }, [quick, mode]);
   // A full-season league follows exactly one sport's calendar.
   useEffect(() => {
     if (fullSeason && sports.length > 1) setSports((prev) => prev.slice(0, 1));
@@ -311,7 +333,7 @@ export default function CreateLeagueModal({
       matchupCadence,
       stimulusEnabled,
       mode === "bracket" ? bracketTemplateId ?? undefined : undefined,
-      scheduledStart(startDays),
+      quick ? undefined : scheduledStart(startDays),
     );
     setSubmitting(false);
     // Keep the form on failure so nothing the user typed is lost.
@@ -448,7 +470,7 @@ export default function CreateLeagueModal({
             LEAGUE FORMAT
           </Text>
           <View style={styles.presetList}>
-            {LEAGUE_MODES.map((m) => {
+            {LEAGUE_MODE_OPTIONS.map((m) => {
               const active = mode === m.value;
               return (
                 <TouchableOpacity
@@ -775,6 +797,16 @@ export default function CreateLeagueModal({
           <Text style={[styles.label, { color: colors.mutedForeground }]}>
             LEAGUE START
           </Text>
+          {quick ? (
+            <View style={[styles.startCard, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+              <View style={{ flex: 1, alignItems: "center" }}>
+                <Text style={[styles.startWhen, { color: colors.foreground }]}>As soon as a friend joins</Text>
+                <Text style={[styles.durationHint, { color: colors.subtleForeground, marginTop: 2 }]}>
+                  Others can still join during the first day
+                </Text>
+              </View>
+            </View>
+          ) : (
           <View style={[styles.startCard, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
             <TouchableOpacity
               accessibilityRole="button"
@@ -801,6 +833,7 @@ export default function CreateLeagueModal({
               <MaterialCommunityIcons name="plus" size={18} color={colors.foreground} />
             </TouchableOpacity>
           </View>
+          )}
 
           </TourTarget>
           <TourTarget id="league.duration">
@@ -884,9 +917,9 @@ export default function CreateLeagueModal({
             </View>
           ) : (
             <Text style={[styles.durationHint, { color: colors.subtleForeground }]}>
-              {DURATION_DAYS[duration as Exclude<LeagueDuration, "Full Season">] / 7} weeks · ends{" "}
-              {fmtDate(startsAt + DURATION_DAYS[duration as Exclude<LeagueDuration, "Full Season">] * 86_400_000, false)}
-              . Leagues run at least a month so the table has time to mean something. Pick Full Season to follow your sports' calendars.
+              {quick
+                ? `Runs ${duration === "3 Days" ? "three days" : "a week"} from when it starts. When it ends, anyone can start a rematch in one tap.`
+                : `${DURATION_DAYS[duration as Exclude<LeagueDuration, "Full Season">] / 7} weeks · ends ${fmtDate(startsAt + DURATION_DAYS[duration as Exclude<LeagueDuration, "Full Season">] * 86_400_000, false)}. Pick Full Season to follow your sports' calendars.`}
             </Text>
           )}
 
@@ -929,7 +962,7 @@ export default function CreateLeagueModal({
               <View style={[styles.bankOptions, { borderTopColor: colors.border, marginTop: 12 }]}>
                 <Text style={[styles.label, { color: colors.mutedForeground, marginTop: 12 }]}>HOW OFTEN</Text>
                 <View style={styles.optionRow}>
-                  {MATCHUP_CADENCES.map((m) => {
+                  {MATCHUP_CADENCES.filter((m) => !quick || m.value === "daily").map((m) => {
                     const on = matchupCadence === m.value;
                     return (
                       <TouchableOpacity

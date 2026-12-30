@@ -24,8 +24,10 @@ export interface PublicUser {
   balance?: number;
   stats?: UserStats;
   favoriteTeams?: FavoriteTeam[];
+  /** Global League tier: the colour of their avatar frame. */
+  arenaTier?: string;
   /** Days in a row you and this friend both made a pick (listFriends only). */
-  friendStreak?: { count: number; longest: number };
+  friendStreak?: { count: number; longest: number; lastDay?: string };
 }
 
 /** A team someone follows. Stored on users/{uid}.favoriteTeams (max 5). */
@@ -49,7 +51,7 @@ export interface StreakInfo {
   count: number;
   longest: number;
   lastDay: string;
-  /** Banked streak freezes (0–1); one covers a single missed day. */
+  /** Banked streak freezes (0–2); each covers one missed day. Absent = one (new players). */
   freezes?: number;
   /** A missed day without a freeze: `needed` actions on `day` restore `from` + 1. */
   repairPending?: { day: string; needed: number; done: number; from: number } | null;
@@ -85,7 +87,7 @@ export const deleteAccount = callable<{ confirm: "DELETE" }, { ok: true }>("dele
 export const blockUser = callable<{ otherUid: string }, { ok: true }>("blockUser");
 export const unblockUser = (args: { otherUid: string }) =>
   onDevice().then((m) => m.unblockUser(args));
-export type ReportKind = "user" | "league_message" | "dm" | "bet_comment";
+export type ReportKind = "user" | "league_message" | "dm" | "bet_comment" | "clan_message" | "clan";
 export type ReportReason = "harassment" | "hate" | "sexual" | "spam" | "threat" | "other";
 export const reportContent = callable<
   { kind: ReportKind; targetUid: string; reason: ReportReason; path?: string; text?: string; details?: string },
@@ -168,9 +170,9 @@ export const placeParlay = callable<
 >("placeParlay");
 export const cancelParlay = callable<{ parlayId: string }, { ok: true; balance: number | null }>("cancelParlay");
 
-/** Today's free 100-credit moneyline bet on any upcoming game (functions/src/callable/dailyPick.ts). */
+/** Today's free bet on any upcoming game (functions/src/callable/dailyPick.ts). */
 export const placeFreeBet = callable<
-  { gameId: string; side?: "home" | "away"; market?: Market; selection?: Selection; idempotencyKey: string },
+  { gameId: string; side?: "home" | "away"; market?: Market; selection?: Selection; target?: string; idempotencyKey: string },
   { ok: true; betId: string; day: string; winnings: number; duplicate: boolean; streak: number | null; milestone: number | null }
 >("placeFreeBet");
 
@@ -290,6 +292,8 @@ export interface PlaceBetArgs {
   /** Spread or total line the user was shown. */
   expectedLine?: number;
   opponentUid?: string;
+  /** Clan war: who this pick attacks. */
+  target?: string;
 }
 export interface PlaceBetResult {
   ok: true;
@@ -567,6 +571,26 @@ export const doublePrizeBox = callable<
   { result: "granted" | "duplicate" | "capped" | "too_soon" | "no_user" | "not_claimed" | "already_doubled"; credits: number }
 >("doublePrizeBox");
 
+// ── global league & clans ──────────────────────────────────────────────────
+export const arenaCheckIn = callable<Record<string, never>, { ok: true; week: string; rank: number; players: number }>("arenaCheckIn");
+interface ClanLook {
+  icon: string;
+  color: string;
+  about: string;
+  open: boolean;
+}
+export const createClan = callable<ClanLook & { name: string; tag: string }, { ok: true; clanId: string; code: string }>("createClan");
+export const joinClan = callable<{ clanId?: string; code?: string; quick?: boolean }, { ok: true; clanId: string; duplicate: boolean }>("joinClan");
+export const leaveClan = callable<Record<string, never>, { ok: true }>("leaveClan");
+export const manageClan = callable<
+  | { action: "kick" | "invite" | "nudge"; uid: string }
+  | { action: "house"; scene: string; banner: string }
+  | { action: "role"; uid: string; role: "leader" | "coleader" | "member" }
+  | ({ action: "settings" } & ClanLook),
+  { ok: true; already?: boolean }
+>("manageClan");
+export const sendClanMessage = callable<{ text?: string; id: string; pick?: { gameId: string; selection: "home" | "away" } }, { ok: true }>("sendClanMessage");
+
 // ── leagues ────────────────────────────────────────────────────────────────
 export const createLeague = callable<
   {
@@ -596,6 +620,9 @@ export const submitBracket = callable<{ leagueId: string; picks: Record<string, 
 export const joinLeague = callable<{ code: string }, { ok: true; leagueId: string; duplicate: boolean; league?: League }>(
   "joinLeague"
 );
+
+/** Runs a finished league back with the same rules; `member` is false when someone else already did and you still need to join. */
+export const rematchLeague = callable<{ leagueId: string }, { ok: true; leagueId: string; code: string; duplicate: boolean; member: boolean }>("rematchLeague");
 
 export const leaveLeague = callable<{ leagueId: string }, { ok: true }>("leaveLeague");
 

@@ -467,6 +467,16 @@ function ResultPopup({
                   </>
                 )}
 
+                {/* What this did to your place in the league */}
+                {n.data?.moment ? (
+                  <View style={[styles.nextPill, { backgroundColor: c.alpha(c.league, 0.14), borderColor: c.alpha(c.league, 0.45) }]}>
+                    <MaterialCommunityIcons name="podium" size={16} color={c.league} />
+                    <Text style={[styles.nextPillText, { color: c.foreground, flex: 1 }]} numberOfLines={3}>
+                      {n.data.moment}
+                    </Text>
+                  </View>
+                ) : null}
+
                 {/* Subtle Next Game Glass Pill */}
                 {nextUp ? (
                   <Pressable

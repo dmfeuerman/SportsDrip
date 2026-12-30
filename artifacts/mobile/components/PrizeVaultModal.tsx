@@ -50,7 +50,7 @@ import { useBreathe } from "@/hooks/useMotion";
 import type { BoxTier } from "@/lib/api";
 import { haptic } from "@/lib/motion";
 import { useOverlayBusy } from "@/lib/overlayTurns";
-import { nyDayOf } from "@/lib/streakGrid";
+import { nyDayOf, streakAliveAt } from "@/lib/streakGrid";
 
 import { PREMIUM } from "@/constants/colors";
 interface Props {
@@ -347,9 +347,7 @@ export default function PrizeVaultModal({ visible, initialView = "boxes", onClos
   const activeTheme = PRIZE_BOX_THEME[activeTier];
 
   const today = nyDayOf(now);
-  const streakAlive =
-    (profile?.streak?.count ?? 0) > 0 &&
-    (profile?.streak?.lastDay === today || profile?.streak?.lastDay === nyDayOf(now - 86_400_000));
+  const streakAlive = streakAliveAt(profile?.streak, now);
   const streakDays = streakAlive ? Math.min(STREAK_BONUS_MAX_DAYS, profile?.streak?.count ?? 0) : 0;
 
   const freeBetReady = !bets.some((b) => b.freeBet && b.freeDay === today && b.status !== "cancelled");

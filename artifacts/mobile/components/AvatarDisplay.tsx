@@ -31,6 +31,8 @@ interface Props {
   onGesture?: (active: boolean) => void;
   autoRotate?: boolean;
   focus?: Focus;
+  /** lg only. Change it to turn the character back to face the camera. */
+  faceSignal?: number;
   /** lg only. Increment to play the celebrate animation. */
   cheerSignal?: number;
   /** lg only. Bet-result reaction, played once per new id. */
@@ -57,7 +59,7 @@ interface Props {
  * falls back to a flat silhouette rather than taking the screen down.
  */
 const AvatarDisplay = forwardRef<AvatarStageHandle, Props>(function AvatarDisplay(
-  { avatar, equipped, catalog, size = "lg", interactive = true, controls, onGesture, autoRotate = false, focus, cheerSignal, reaction, move, active, backdropCam, insets, onTap, loadingSpinner, onReady },
+  { avatar, equipped, catalog, size = "lg", interactive = true, controls, onGesture, autoRotate = false, focus, faceSignal, cheerSignal, reaction, move, active, backdropCam, insets, onTap, loadingSpinner, onReady },
   ref
 ) {
   // By content: the server's copy of the same look arriving after a local change isn't a new look.
@@ -98,6 +100,7 @@ const AvatarDisplay = forwardRef<AvatarStageHandle, Props>(function AvatarDispla
           onGesture={onGesture}
           autoRotate={autoRotate}
           focus={focus}
+          faceSignal={faceSignal}
           cheerSignal={cheerSignal}
           reaction={reaction}
           move={move}

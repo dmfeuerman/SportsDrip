@@ -2,6 +2,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { z } from "zod";
 import { db, FieldValue, requireAuth, type Tx } from "../lib/economy";
 import { levelFromXp, normalizeReferralCode, randomReferralCode, REFERRAL, XP } from "../lib/progression";
+import { publicFields, publicProfileRef } from "../lib/publicProfile";
 import { readLevelUnlocks } from "../lib/xp";
 
 /**
@@ -85,7 +86,7 @@ export const syncProgression = onCall({ region: "us-central1" }, async (req) => 
   const uid = requireAuth(req.auth);
   const userRef = db.collection("users").doc(uid);
   return db.runTransaction(async (tx) => {
-    const user = await tx.get(userRef);
+    const [user, mirror] = await Promise.all([tx.get(userRef), tx.get(publicProfileRef(uid))]);
     if (!user.exists) throw new HttpsError("failed-precondition", "Create your profile first.");
     const stored = user.get("xp") as number | undefined;
     const stats = (user.get("stats") as { betsWon?: number; betsPlaced?: number } | undefined) ?? {};
@@ -96,6 +97,8 @@ export const syncProgression = onCall({ region: "us-central1" }, async (req) => 
     const code = needsCode ? await pickFreeCode(tx) : (user.get("referralCode") as string);
 
     pending.write();
+    // Accounts from before publicProfiles existed get their copy on the next app open.
+    if (!mirror.exists) tx.set(publicProfileRef(uid), { uid, ...publicFields(user.data() ?? {}) });
     const update: Record<string, unknown> = {};
     if (typeof stored !== "number") update.xp = xp;
     if (user.get("level") !== level) update.level = level;

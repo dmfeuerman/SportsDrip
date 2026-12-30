@@ -1,5 +1,6 @@
 import { FREE_PER_DAY } from "@/components/StreakBanner";
-import { nyDayOf } from "@/lib/streakGrid";
+import { FREE_BET_STAKE } from "@/constants/prizeTypes";
+import { nyDayOf, streakAliveAt } from "@/lib/streakGrid";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { trackEvent } from "@/lib/analytics";
@@ -85,7 +86,7 @@ const same = (a: Choice | null, b: Choice | null) => !!a && !!b && a.market === 
 
 /**
  * Golden VIP Ticket — 2026 Liquid Glass Daily Free Bet card.
- * Every day you get a zero-risk free bet (1,000 + 100 per active streak day, max 7).
+ * Every day you get a zero-risk free bet (2,500 + 100 per active streak day, max 7).
  * Uses existing TeamCrest badges, warm gold dome glow, side ticket notches,
  * horizontal game pills, and a full-width shimmering gold lock-in button.
  */
@@ -178,10 +179,10 @@ export default function DailyPickCard({ onLeave }: { onLeave?: () => void } = {}
   const streak = profile?.streak;
   const alive = !!streak?.count;
   const activeDays =
-    streak?.count && (streak.lastDay === nyDayOf(Date.now()) || streak.lastDay === nyDayOf(Date.now() - 86_400_000))
+    streak?.count && streakAliveAt(streak, now)
       ? Math.min(7, streak.count)
       : 0;
-  const freeStake = 1000 + activeDays * FREE_PER_DAY;
+  const freeStake = FREE_BET_STAKE + activeDays * FREE_PER_DAY;
 
   const lockIn = async () => {
     if (!game || !current || !open) return;

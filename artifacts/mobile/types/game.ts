@@ -94,6 +94,7 @@ export interface Game {
 
   venue?: string | null;
   city?: string | null;
+  region?: string | null;
   neutralSite?: boolean | null;
   /** "ESPN", "Sky Sports" — the answer to "can I actually watch this?". */
   broadcast?: string | null;

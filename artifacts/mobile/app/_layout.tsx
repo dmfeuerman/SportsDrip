@@ -34,7 +34,7 @@ import { ChallengeProvider } from "@/context/ChallengeContext";
 import { ChatProvider } from "@/context/ChatContext";
 import DevFlagsRunner from "@/components/DevFlagsRunner";
 import { hasDevFlags } from "@/lib/devFlags";
-import { flushAnalytics } from "@/lib/analytics";
+import { flushAnalytics, trackAppOpen } from "@/lib/analytics";
 import { normalizeInviteCode, savePendingInvite, takePendingInvite } from "@/lib/invites";
 import { normalizeReferralCode, savePendingReferral } from "@/lib/referrals";
 import { startStallWatch, trace } from "@/lib/devtrace";
@@ -118,7 +118,9 @@ function AppShell() {
 
   const signedInUid = profile?.uid ?? null;
   useEffect(() => {
-    if (signedInUid) void flushAnalytics();
+    if (!signedInUid) return;
+    trackAppOpen();
+    void flushAnalytics();
   }, [signedInUid]);
 
   if (!ready) return <Splash />;
@@ -165,6 +167,8 @@ function AppShell() {
                     <Stack.Screen name="game/[id]" dangerouslySingular options={{ animation: "slide_from_right" }} />
                     <Stack.Screen name="league/[id]/recap" dangerouslySingular />
                     <Stack.Screen name="wrapped/[id]" dangerouslySingular />
+                    <Stack.Screen name="global" dangerouslySingular options={{ animation: "slide_from_right" }} />
+                    <Stack.Screen name="clan" dangerouslySingular options={{ animation: "slide_from_right" }} />
                     <Stack.Screen name="ladder" dangerouslySingular />
                     <Stack.Screen name="season" dangerouslySingular />
                   </Stack>

@@ -55,6 +55,8 @@ export const demoProfile: Profile = {
     { sport: "NBA", abbr: "BOS", name: "Boston Celtics", color: "#007A33" },
     { sport: "NFL", abbr: "NE", name: "New England Patriots", color: "#002244" },
   ],
+  arena: { tier: "bronze", last: { week: "", rank: 4, of: 14, points: 820, result: "promoted", prize: 0 } },
+  clan: { id: "c1", name: "Night Owls", tag: "OWL", icon: "owl", color: "#8B5CF6" },
   onboarded: true,
 };
 

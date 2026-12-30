@@ -13,6 +13,7 @@ import {
   MIN_PARLAY_LEGS,
   type ParlayLeg,
 } from "../lib/parlay";
+import { checkPlayLimits } from "../lib/playLimits";
 import { requirePricedMarket } from "../lib/pricing";
 import { decide } from "../lib/settlement";
 
@@ -103,10 +104,11 @@ export const createGroupParlay = onCall({ region: "us-central1" }, async (req) =
   const parlayRef = leagueRef.collection("parlays").doc(parlayId);
 
   return db.runTransaction(async (tx) => {
-    const [existing, league, game] = await Promise.all([
+    const [existing, league, game, user] = await Promise.all([
       tx.get(parlayRef),
       tx.get(leagueRef),
       input.leg ? tx.get(db.collection("games").doc(input.leg.gameId)) : Promise.resolve(null),
+      tx.get(db.collection("users").doc(uid)),
     ]);
     if (existing.exists) return { ok: true, parlayId, duplicate: true };
 
@@ -131,6 +133,8 @@ export const createGroupParlay = onCall({ region: "us-central1" }, async (req) =
       if (input.stake > me.leagueTokens) {
         throw new HttpsError("failed-precondition", "Not enough league tokens.");
       }
+      // A stake is a pick: daily limits and breaks apply to group tickets too.
+      if (user.exists) tx.update(user.ref, checkPlayLimits(user, now));
       riders[uid] = { uid, name: me.displayName, stake: input.stake };
       tx.update(leagueRef, {
         [`members.${uid}.leagueTokens`]: me.leagueTokens - input.stake,
@@ -189,10 +193,11 @@ export const addParlayLeg = onCall({ region: "us-central1" }, async (req) => {
   const gameRef = db.collection("games").doc(input.gameId);
 
   return db.runTransaction(async (tx) => {
-    const [league, parlay, game] = await Promise.all([
+    const [league, parlay, game, user] = await Promise.all([
       tx.get(leagueRef),
       tx.get(parlayRef),
       tx.get(gameRef),
+      tx.get(db.collection("users").doc(uid)),
     ]);
     const now = Date.now();
     if (!league.exists || league.get("status") !== "active") {
@@ -229,6 +234,8 @@ export const addParlayLeg = onCall({ region: "us-central1" }, async (req) => {
       if (input.stake > me.leagueTokens) {
         throw new HttpsError("failed-precondition", "Not enough league tokens.");
       }
+      // A stake is a pick: daily limits and breaks apply to group tickets too.
+      if (user.exists) tx.update(user.ref, checkPlayLimits(user, now));
       riders[uid] = { uid, name: me.displayName, stake: input.stake };
       tx.update(leagueRef, {
         [`members.${uid}.leagueTokens`]: me.leagueTokens - input.stake,
@@ -255,7 +262,7 @@ export const rideParlay = onCall({ region: "us-central1" }, async (req) => {
   const parlayRef = leagueRef.collection("parlays").doc(input.parlayId);
 
   return db.runTransaction(async (tx) => {
-    const [league, parlay] = await Promise.all([tx.get(leagueRef), tx.get(parlayRef)]);
+    const [league, parlay, user] = await Promise.all([tx.get(leagueRef), tx.get(parlayRef), tx.get(db.collection("users").doc(uid))]);
     const now = Date.now();
     if (!league.exists || league.get("status") !== "active") {
       throw new HttpsError("failed-precondition", "That league is not active.");
@@ -285,6 +292,8 @@ export const rideParlay = onCall({ region: "us-central1" }, async (req) => {
       throw new HttpsError("failed-precondition", "Not enough league tokens.");
     }
 
+    // A stake is a pick: daily limits and breaks apply to group tickets too.
+    if (user.exists) tx.update(user.ref, checkPlayLimits(user, now));
     riders[uid] = { uid, name: me.displayName, stake: input.stake };
     tx.update(leagueRef, {
       [`members.${uid}.leagueTokens`]: me.leagueTokens - input.stake,

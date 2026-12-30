@@ -41,6 +41,7 @@ import { useNow } from "@/hooks/useNow";
 import { chatText } from "@/lib/chatText";
 import { DEMO, demoFriends } from "@/lib/demo";
 import { markChatSeen, useAllChatSeen } from "@/lib/settings";
+import { useFailedDraft } from "@/lib/failedDrafts";
 import { deleteField, doc, updateDoc } from "firebase/firestore";
 import { getDb } from "@/lib/firebase";
 import * as api from "@/lib/api";
@@ -403,6 +404,11 @@ export default function MessagesScreen() {
     }
     return base.sort((a, b) => a.at - b.at);
   }, [mode, leagueDetail.messages, leagueDetail.loans]);
+
+  // A message the server refused comes back into the box.
+  useFailedDraft(mode === "dm" ? (activeFriend ? threadIdFor(activeFriend.uid) : null) : activeLeague?.id, (t) =>
+    setText((cur) => (cur.trim() ? `${t}\n${cur}` : t))
+  );
 
   const handleSend = async () => {
     const body = text.trim();

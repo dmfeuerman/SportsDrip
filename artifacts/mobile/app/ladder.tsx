@@ -1,6 +1,8 @@
+import { Redirect } from "expo-router";
 import BannerSlot from "@/components/ads/BannerSlot";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { doc, onSnapshot } from "firebase/firestore";
+import { FEATURES } from "@/constants/features";
 import React, { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Card, EmptyState, LoadingState, Pill, ScreenHeader, useBottomPad } from "@/components/ui";
@@ -16,7 +18,12 @@ import { getDb } from "@/lib/firebase";
 export const TIER_LABEL: Record<string, string> = { bronze: "Bronze", silver: "Silver", gold: "Gold", platinum: "Platinum", diamond: "Diamond" };
 
 /** This week's ladder cohort, framed as "players like you". Experimental (ladder_v1). */
-export default function LadderScreen() {
+/** Held back for launch (constants/features.ts). */
+export default function LadderScreenGate() {
+  return FEATURES.ladder ? <LadderScreen /> : <Redirect href="/(tabs)" />;
+}
+
+function LadderScreen() {
   const c = useColors();
   const bottom = useBottomPad(false);
   const ready = useDeferredMount();

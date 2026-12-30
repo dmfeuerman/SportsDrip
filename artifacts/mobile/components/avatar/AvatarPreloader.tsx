@@ -26,16 +26,16 @@ export default function AvatarPreloader() {
     if (!avatar) return;
     const look = normalizeAvatar(avatar);
     // Body and hair don't need the catalog: start them right away.
-    const sig = `${look.base ?? ""}|${look.hairStyle}|${look.facialHair ?? ""}|${catalogReady ? JSON.stringify(equipped ?? {}) : "-"}`;
+    const sig = `${look.base ?? ""}|${look.bodyFrame ?? ""}|${look.hairStyle}|${look.facialHair ?? ""}|${catalogReady ? JSON.stringify(equipped ?? {}) : "-"}`;
     if (done.current === sig) return;
     // A beat after the render that delivered the profile, so the screen paints first.
     const task = setTimeout(() => {
       done.current = sig;
-      void loadAsset({ key: baseEntry(look.base).key }).catch(() => {});
+      void loadAsset({ key: baseEntry(look.base, look.bodyFrame).key }).catch(() => {});
       void loadParts(look);
       if (catalogReady) {
         const outfit = resolveOutfit(equipped ?? {}, byId);
-        void loadGarments(outfit.pieces);
+        void loadGarments(outfit.pieces, look.bodyFrame);
         // The bet-result popup shows your character as a large still: have it drawn before a result
         // arrives, so it never opens on the flat stand-in.
         requestPortrait(avatarJob(look, outfit, "hero"));

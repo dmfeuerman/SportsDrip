@@ -1,3 +1,4 @@
+import type { ArenaLast } from "@/lib/arena";
 import {
   collection,
   doc,
@@ -32,6 +33,8 @@ import { recordXpReason } from "@/components/XpGainPopup";
 
 export interface Bet {
   id: string;
+  /** Clan war: who this pick attacks. */
+  arenaTarget?: string;
   uid: string;
   gameId: string;
   sport: string;
@@ -110,6 +113,11 @@ export interface Profile {
   achievementCount?: number;
   seasonXp?: Record<string, number>;
   ladder?: { tier: string; cohortId: string | null; week: string; lastResult?: "promoted" | "relegated" | "stayed"; lastRank?: number } | null;
+  /** Global League tier and last week's finish (functions/src/scheduled/arena.ts). */
+  arena?: { tier: string; last?: ArenaLast } | null;
+  /** Games whose pick scores in the Global League, by ET day. */
+  arenaPicks?: Record<string, string[]>;
+  clan?: { id: string; name: string; tag: string; icon: string; color: string } | null;
   /** Player-set play limits (setPlayLimits). */
   limits?: { dailyPicks?: number | null; breakUntil?: number | null };
   /** Picks placed today, for the daily limit and the reality check. */
@@ -184,6 +192,8 @@ interface AppContextType {
     expectedOdds?: number;
     expectedLine?: number;
     opponentUid?: string;
+    /** Clan war: who this pick attacks. */
+    target?: string;
     /** Shown in My Bets straight away, until the server's copy arrives. */
     preview?: BetPreview;
   }) => Promise<boolean>;
@@ -254,6 +264,8 @@ export interface FreeBetArgs {
   market: Market;
   selection: Selection;
   day: string;
+  /** Clan war: who this pick attacks. */
+  target?: string;
   preview: BetPreview;
 }
 
@@ -649,7 +661,7 @@ export function AppProvider({ children, uid }: { children: React.ReactNode; uid:
         return false;
       }
       const id = `${uid}_${args.idempotencyKey}`;
-      if (args.preview) patchOpt((o) => ({ ...o, bets: { ...o.bets, [id]: { ...args.preview!, id, uid, stake: args.stake, status: "pending", placedAt: { seconds: Math.floor(Date.now() / 1000) }, settledAt: null } } }));
+      if (args.preview) patchOpt((o) => ({ ...o, bets: { ...o.bets, [id]: { ...args.preview!, id, uid, stake: args.stake, ...(args.target ? { arenaTarget: args.target } : {}), status: "pending", placedAt: { seconds: Math.floor(Date.now() / 1000) }, settledAt: null } } }));
       const { preview: _preview, ...call } = args;
       enqueue(() => api.placeBet(call)).catch((err) => {
         patchOpt((o) => {
@@ -665,7 +677,7 @@ export function AppProvider({ children, uid }: { children: React.ReactNode; uid:
   );
 
   const placeFreeBet = useCallback<AppContextType["placeFreeBet"]>(
-    async ({ gameId, side, market, selection, day, preview }) => {
+    async ({ gameId, side, market, selection, day, target, preview }) => {
       const used = [...serverBetsRef.current, ...Object.values(optBetsRef.current)].some(
         (b) => b.freeBet && b.freeDay === day && b.status !== "cancelled" && !optCancelledRef.current[b.id]
       );
@@ -678,9 +690,9 @@ export function AppProvider({ children, uid }: { children: React.ReactNode; uid:
       recordXpReason("Locked in Today's Daily Free Bet", "calendar-check-outline");
       patchOpt((o) => ({
         ...o,
-        bets: { ...o.bets, [id]: { ...preview, id, uid, stake: 0, freeBet: true, freeStake: 100, freeDay: day, status: "pending", placedAt: { seconds: Math.floor(Date.now() / 1000) }, settledAt: null } },
+        bets: { ...o.bets, [id]: { ...preview, id, uid, stake: 0, ...(target ? { arenaTarget: target } : {}), freeBet: true, freeStake: 100, freeDay: day, status: "pending", placedAt: { seconds: Math.floor(Date.now() / 1000) }, settledAt: null } },
       }));
-      enqueue(() => api.placeFreeBet({ gameId, side, market, selection, idempotencyKey: key })).catch((err) => {
+      enqueue(() => api.placeFreeBet({ gameId, side, market, selection, target, idempotencyKey: key })).catch((err) => {
         patchOpt((o) => {
           const next = { ...o.bets };
           delete next[id];

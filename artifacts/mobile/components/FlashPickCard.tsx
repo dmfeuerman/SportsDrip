@@ -19,6 +19,7 @@ import { haptic } from "@/lib/motion";
 import type { Game } from "@/types/game";
 
 import { PREMIUM } from "@/constants/colors";
+import { FEATURES } from "@/constants/features";
 const QUICK_STAKES = [100, 250, 500, 1000] as const;
 
 /**
@@ -50,6 +51,8 @@ export default function FlashPickCard({ game, onPlaced }: { game: Game; onPlaced
 
   const freeLeft = freeFlashLeftToday(profile?.flashToday);
   const isFree = freeLeft > 0;
+  // Paid live picks are off for launch: once the free ones are used, that's it for today.
+  const spent = !isFree && !FEATURES.paidFlashPicks;
   const activeStake = customMode ? Number.parseInt(customText, 10) || 0 : stake;
   const payout = isFree ? FLASH_REWARD : Math.round(activeStake * FLASH_PAID_ODDS);
 
@@ -131,7 +134,7 @@ export default function FlashPickCard({ game, onPlaced }: { game: Game; onPlaced
         <MaterialCommunityIcons name="flash" size={18} color={c.live} />
         <Text style={[styles.title, { color: c.foreground }]}>Flash Pick</Text>
         <Pill
-          label={isFree ? `Free · ${freeLeft} left · +${FLASH_REWARD}` : `${FLASH_PAID_ODDS}x Live`}
+          label={isFree ? `Free · ${freeLeft} left · +${FLASH_REWARD}` : spent ? "Back tomorrow" : `${FLASH_PAID_ODDS}x Live`}
           tone="money"
         />
       </View>
@@ -140,6 +143,8 @@ export default function FlashPickCard({ game, onPlaced }: { game: Game; onPlaced
         <Text style={[styles.body, { color: c.foreground }]}>
           You called <Text style={{ color: c.primary, fontFamily: "Inter_700Bold" }}>{ridingAbbr}</Text> to score next (win +{ridingReward.toLocaleString()}). Settles when the scoreboard moves.
         </Text>
+      ) : live && spent ? (
+        <Text style={[styles.body, { color: c.mutedForeground }]}>You've used today's free Flash Picks. More tomorrow.</Text>
       ) : live ? (
         <>
           {!isFree ? (

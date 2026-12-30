@@ -1,4 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { FEATURES } from "@/constants/features";
 import React, { useEffect, useMemo, useState } from "react";
 import { FlatList, StyleSheet, Text, TextInput, View } from "react-native";
 import ItemIcon from "@/components/avatar/ItemIcon";
@@ -126,7 +127,7 @@ export default function FriendSendSheet({
             options={[
               { value: "gift", label: "Clothes" },
               { value: "credits", label: "Credits" },
-              { value: "loan", label: "Loan" },
+              ...(FEATURES.friendLoans ? [{ value: "loan" as const, label: "Loan" }] : []),
             ]}
           />
 

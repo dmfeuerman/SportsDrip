@@ -218,9 +218,10 @@ export default function CharacterDesigner({ avatar, onChange, catalog, displayNa
               onPress={() => advance(phase.i)}
             />
             <Button
-              label="Randomize & finish"
+              // The quick way out: keeps what you've picked and fills in the rest.
+              label="Finish It for Me"
               icon="dice-multiple-outline"
-              variant="ghost"
+              variant="secondary"
               onPress={() => {
                 clearTimer();
                 buzz.success();

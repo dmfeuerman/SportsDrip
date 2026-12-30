@@ -50,14 +50,14 @@ export async function listFriends(): Promise<{ friends: PublicUser[] }> {
   const { db, uid } = ctx();
   const pairs = await getDocs(query(collection(db, "friendships"), where("users", "array-contains", uid), limit(MAX_FRIENDS)));
   const now = Date.now();
-  const streaks = new Map<string, { count: number; longest: number }>();
+  const streaks = new Map<string, { count: number; longest: number; lastDay: string }>();
   for (const p of pairs.docs) {
     const other = ((p.get("users") as string[] | undefined) ?? []).find((u) => u !== uid);
     if (!other) continue;
     const s = p.get("streak") as { count?: number; longest?: number; lastDay?: string } | undefined;
-    streaks.set(other, { count: activeFriendStreak(s, now), longest: Math.floor(s?.longest ?? 0) });
+    streaks.set(other, { count: activeFriendStreak(s, now), longest: Math.floor(s?.longest ?? 0), lastDay: s?.lastDay ?? "" });
   }
-  const users = await Promise.all([...streaks.keys()].map((id) => getDoc(doc(db, "users", id))));
+  const users = await Promise.all([...streaks.keys()].map((id) => getDoc(doc(db, "publicProfiles", id))));
   return {
     friends: users
       .filter((u) => u.exists())
@@ -69,10 +69,10 @@ export async function listFriends(): Promise<{ friends: PublicUser[] }> {
             displayName: u.get("displayName"),
             avatar: u.get("avatar"),
             equipped: u.get("equipped"),
-            balance: u.get("balance"),
             stats: u.get("stats"),
             favoriteTeams: u.get("favoriteTeams") ?? [],
-            friendStreak: streaks.get(u.id) ?? { count: 0, longest: 0 },
+            arenaTier: u.get("arena.tier"),
+            friendStreak: streaks.get(u.id) ?? { count: 0, longest: 0, lastDay: "" },
           }) as PublicUser
       ),
   };

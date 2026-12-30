@@ -134,6 +134,8 @@ export default function CustomizeScreen() {
   });
   const [avatar, setAvatar] = useState<AvatarConfig>(resume?.avatar ?? saved.avatar);
   const [equipped, setEquipped] = useState<Equipped>(resume?.equipped ?? saved.equipped);
+  /** Bumped on every category tap, so the character turns back to face the camera. */
+  const [faceN, setFaceN] = useState(0);
   const [cat, setCat] = useState<CatId>(() => {
     const want = params.category ?? (params.tab ? TAB_CAT[params.tab] : undefined);
     return CATS.some((x) => x.id === want) ? (want as CatId) : "hat";
@@ -169,33 +171,13 @@ export default function CustomizeScreen() {
 
   // ── cart ─────────────────────────────────────────────────────────────────
   // Trying on a store item doesn't touch the cart: the player adds it with the + button.
+  // Try-ons (and slots set to None) stay as they are when switching categories.
   const wasInCart = useRef(new Set<string>(cart.ids));
   const triedOn = useRef(new Set<string>(resume ? Object.values(resume.equipped).filter((id): id is string => !!id && !owned.has(id)) : []));
   const notInCart = unowned.filter((id) => !cart.has(id));
   const addTriedOn = () => {
     buzz.tick();
     for (const id of notInCart) cart.add(id);
-  };
-  // Leaving a category: anything tried on there but not added to the cart comes off
-  // (back to what's saved for that slot, if owned).
-  const dropUncarted = () => {
-    if (!notInCart.length) return;
-    const drop = new Set(notInCart);
-    takeOffTattoos(drop);
-    setEquipped((e) => {
-      let next: Equipped = { ...e };
-      for (const slot of Object.keys(next) as Slot[]) {
-        if (next[slot] && drop.has(next[slot]!)) next[slot] = undefined;
-      }
-      // Put the saved look back in every slot that's now empty, including ones a dropped item
-      // knocked off, unless it would knock off something still worn.
-      for (const [slot, id] of Object.entries(saved.equipped) as [Slot, string | undefined][]) {
-        if (!id || next[slot] || !owned.has(id)) continue;
-        const r = applyEquip(next, slot, id, (x) => byId.get(x));
-        if (!r.removed.length) next = r.equipped;
-      }
-      return next;
-    });
   };
   /** Tattoos whose design (cart id) is in `ids` go back to what's saved on that spot. */
   function takeOffTattoos(ids: Set<string>) {
@@ -485,7 +467,7 @@ export default function CustomizeScreen() {
     })),
   ];
   const setTattoo = (t: Tattoo | null) => edit({ tattoos: cleanTattoos({ ...(avatar.tattoos ?? {}), [tatSpot]: t ?? undefined }) });
-  const stageH = Math.max(300, Math.min(winH * 0.5, 540));
+  const stageH = Math.max(300, Math.min(winH * 0.44, 480));
   const cols = winW >= 700 ? 5 : winW >= 420 ? 4 : 3;
   const stageInsets = useRef<StageInsets>({ top: 0, bottom: 0 });
   if (cat === "scenes") {
@@ -563,7 +545,7 @@ export default function CustomizeScreen() {
         ) : (
           <View style={[styles.floor, { backgroundColor: c.secondary }]} />
         )}
-        <AvatarDisplay avatar={avatar} equipped={equipped} catalog={byId} size="lg" focus={focus} cheerSignal={cheer} move={play} active={focused} insets={stageInsets} loadingSpinner />
+        <AvatarDisplay avatar={avatar} equipped={equipped} catalog={byId} size="lg" focus={focus} faceSignal={faceN} cheerSignal={cheer} move={play} active={focused} insets={stageInsets} loadingSpinner />
         {demoLabel && (cat === "scenes" || cat === "moves") ? (
           <View pointerEvents="none" style={[styles.demoPill, { backgroundColor: c.alpha(c.background, 0.85), borderColor: c.border }]}>
             <MaterialCommunityIcons name={cat === "scenes" ? "image-filter-hdr" : "music-note"} size={13} color={c.primary} />
@@ -611,8 +593,8 @@ export default function CustomizeScreen() {
               accessibilityLabel={x.label}
               onPress={() => {
                 buzz.tick();
-                if (x.id !== cat) dropUncarted();
                 setCat(x.id);
+                setFaceN((n) => n + 1);
                 setDemoBg(null);
                 setDemoLabel(null);
                 if (x.id === "moves" || x.id === "scenes") tourEvent(`shop:${x.id}`);
@@ -636,7 +618,7 @@ export default function CustomizeScreen() {
 
       {/* panel */}
       <TourTarget id="shop.list" style={styles.fill}>
-      <ScrollView ref={panelScroll} onScroll={panelTour.onScroll} scrollEventThrottle={panelTour.scrollEventThrottle} style={styles.fill} contentContainerStyle={[styles.panel, { paddingBottom: insets.bottom + (unowned.length ? 96 : 28) }]} showsVerticalScrollIndicator={false}>
+      <ScrollView ref={panelScroll} onScroll={panelTour.onScroll} scrollEventThrottle={panelTour.scrollEventThrottle} style={styles.fill} contentContainerStyle={[styles.panel, { paddingBottom: unowned.length ? 20 : insets.bottom + 28 }]} showsVerticalScrollIndicator={false}>
         <panelTour.Provider>
         {activeCat === "body" && (
           <>
@@ -782,13 +764,15 @@ export default function CustomizeScreen() {
       </TourTarget>
 
       {unowned.length > 0 ? (
-        <LiquidGlass
-          variant="hero"
-          radius={22}
-          borderColor={c.alpha(c.primary, 0.55)}
-          borderWidth={1.25}
-          style={[styles.cartBarWrap, { bottom: insets.bottom + 12 }]}
-          contentStyle={styles.cartBar}
+        <View
+          style={[
+            styles.cartBar,
+            {
+              backgroundColor: c.elevated,
+              borderTopColor: c.alpha(c.primary, 0.45),
+              paddingBottom: Math.max(insets.bottom - 8, 8),
+            },
+          ]}
         >
           <View style={{ flex: 1 }}>
             <Text style={[styles.buyName, { color: c.foreground }]} numberOfLines={1}>
@@ -796,7 +780,13 @@ export default function CustomizeScreen() {
                 ? `Trying on ${notInCart.length} new ${notInCart.length === 1 ? "item" : "items"}`
                 : `${cartView.count} ${cartView.count === 1 ? "item" : "items"} in your cart · ${cartView.total.toLocaleString()}`}
             </Text>
-            <Text style={[styles.buySub, { color: balance < cartView.total ? c.negative : c.mutedForeground }]} numberOfLines={1}>
+            <Text
+              style={[
+                styles.buySub,
+                { color: !notInCart.length && balance < cartView.total ? c.negative : c.mutedForeground },
+              ]}
+              numberOfLines={1}
+            >
               {notInCart.length ? "Tap + to add to your cart" : !cartView.count ? "" : balance < cartView.total ? `You have ${balance.toLocaleString()} credits` : unowned.length ? "Buy them to save this look" : "Ready when you are"}
             </Text>
           </View>
@@ -809,14 +799,14 @@ export default function CustomizeScreen() {
           >
             {notInCart.length ? (
               <>
-                <MaterialCommunityIcons name="plus" size={16} color={c.primaryForeground} />
-                <MaterialCommunityIcons name="cart" size={18} color={c.primaryForeground} />
+                <MaterialCommunityIcons name="plus" size={17} color={c.primaryForeground} />
+                <MaterialCommunityIcons name="cart" size={19} color={c.primaryForeground} />
               </>
             ) : (
               <Text style={styles.removeText}>Remove</Text>
             )}
           </Pressable>
-        </LiquidGlass>
+        </View>
       ) : null}
 
       <CartExitDialog
@@ -1032,20 +1022,16 @@ const styles = StyleSheet.create({
   badge: { position: "absolute", top: 7, right: 7, width: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center" },
   price: { position: "absolute", top: 7, right: 6, flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8 },
   priceText: { fontSize: 12, fontFamily: "Inter_700Bold" },
-  cartBarWrap: {
-    position: "absolute",
-    left: 12,
-    right: 12,
-  },
   cartBar: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
+    gap: 12,
+    borderTopWidth: 1,
+    paddingTop: 9,
+    paddingHorizontal: 18,
   },
-  addCart: { flexDirection: "row", alignItems: "center", gap: 2, paddingHorizontal: 14, minHeight: 38, borderRadius: 999 },
+  addCart: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, paddingHorizontal: 15, minHeight: 36, borderRadius: 999 },
   removeText: { color: "#ffffff", fontSize: 14, fontFamily: "Inter_700Bold" },
   buyName: { fontSize: 14, fontFamily: "Inter_700Bold" },
-  buySub: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  buySub: { fontSize: 12, fontFamily: "Inter_500Medium", marginTop: 1 },
 });

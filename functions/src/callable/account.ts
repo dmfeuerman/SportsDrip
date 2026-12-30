@@ -4,6 +4,9 @@ import { logger } from "firebase-functions";
 import { z } from "zod";
 import { db, FieldValue, pairId, requireAuth } from "../lib/economy";
 import { TERMS_VERSION } from "../lib/legal";
+import { publicProfileRef } from "../lib/publicProfile";
+import { arenaPlayerRef, weekKey } from "../lib/arena";
+import { leaveClanFor } from "./clans";
 import { birthdayRef } from "../scheduled/birthdays";
 
 /**
@@ -43,7 +46,7 @@ export const unblockUser = onCall({ region: "us-central1" }, async (req) => {
 });
 
 const ReportInput = z.object({
-  kind: z.enum(["user", "league_message", "dm", "bet_comment"]),
+  kind: z.enum(["user", "league_message", "dm", "bet_comment", "clan_message", "clan"]),
   targetUid: z.string().min(1).max(128),
   reason: z.enum(["harassment", "hate", "sexual", "spam", "threat", "other"]),
   /** The reported item: leagues/{id}/messages/{id}, directMessages/{t}/messages/{id}, betComments/{b}/comments/{id}. */
@@ -161,6 +164,12 @@ export const deleteAccount = onCall({ region: "us-central1", timeoutSeconds: 300
     });
   }
 
+  await leaveClanFor(uid);
+  const thisWeek = Date.parse(`${weekKey(Date.now())}T12:00:00Z`);
+  const weeks = db.batch();
+  for (let i = -2; i <= 10; i++) weeks.delete(arenaPlayerRef(new Date(thisWeek - i * 7 * 86_400_000).toISOString().slice(0, 10), uid));
+  await weeks.commit();
+
   // Chat and comments, wherever they live.
   await deleteMatching(db.collectionGroup("messages").where("uid", "==", uid));
   await deleteMatching(db.collectionGroup("messages").where("senderUid", "==", uid));
@@ -182,6 +191,7 @@ export const deleteAccount = onCall({ region: "us-central1", timeoutSeconds: 300
   if (referralCode) singles.delete(db.collection("referralCodes").doc(referralCode));
   singles.delete(birthdayRef(uid));
   singles.delete(db.collection("presence").doc(uid));
+  singles.delete(publicProfileRef(uid));
   await singles.commit();
 
   // Profile + every subcollection (inventory, ledger, notifications, private, blocks…).

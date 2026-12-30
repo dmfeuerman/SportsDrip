@@ -95,6 +95,17 @@ export class Skeleton {
     if (prev) bend.add(prev.clone().sub(dir.clone().multiplyScalar(prev.dot(dir))).multiplyScalar(0.2));
     if (bend.lengthSq() < 1e-8) bend.set(0, -1, 0);
     bend.normalize();
+    // The elbow may swing round the reach line only so fast (~5 rad/s at 30 fps): a pole that
+    // jumps, or a reach that passes through the pole, would otherwise flip the whole arm
+    // round in a frame and spin the hand and fingers with it.
+    if (prev) {
+      const p0 = prev.clone().sub(dir.clone().multiplyScalar(prev.dot(dir)));
+      if (p0.lengthSq() > 1e-8) {
+        p0.normalize();
+        const ang = Math.atan2(p0.clone().cross(bend).dot(dir), p0.dot(bend));
+        if (Math.abs(ang) > MAX_ELBOW_STEP) bend.copy(p0.applyAxisAngle(dir, Math.sign(ang) * MAX_ELBOW_STEP));
+      }
+    }
     this.lastBend[side] = bend.clone();
     const E = S.p.clone().add(dir.clone().multiplyScalar(along)).add(bend.clone().multiplyScalar(h));
     const T = S.p.clone().add(dir.clone().multiplyScalar(d));
@@ -128,6 +139,8 @@ export class Skeleton {
         const last = this.lastTwist[side];
         if (last !== undefined) ang += Math.round((last - ang) / (Math.PI * 2)) * Math.PI * 2;
         ang = THREE.MathUtils.clamp(ang, -1.8, 1.8) * defined * palmW;
+        // Forearm turns no faster than ~4.5 rad/s, so the hand rotates rather than snaps.
+        if (last !== undefined) ang = last + THREE.MathUtils.clamp(ang - last, -MAX_TWIST_STEP, MAX_TWIST_STEP);
         this.lastTwist[side] = ang;
         const rollBone = `${side}ForeArmRoll`;
         if (this.has(rollBone)) {
@@ -195,7 +208,49 @@ export function onHead(sk: Skeleton, pose: Pose, restPoint: THREE.Vector3) {
   return restPoint.clone().sub(sk.restWorld.get("Head")!).applyQuaternion(head.q).add(head.p);
 }
 
-export function sample(sk: Skeleton, name: string, dur: number, fps: number, poseAt: (t: number) => Pose) {
+/**
+ * Zero-phase Gaussian smoothing of a sampled channel (no lag): rounds off
+ * single-frame corners and snaps so motion stays fluid. `loop` wraps the ends
+ * (seamless loops); otherwise the first and last keys are held, so a clip still
+ * starts and ends exactly in its idle pose.
+ */
+function smoothKeys(vals: number[], stride: number, sigma: number, loop: boolean) {
+  const n = vals.length / stride;
+  if (sigma <= 0 || n < 3) return vals;
+  const r = Math.ceil(sigma * 2.5);
+  const w: number[] = [];
+  for (let k = -r; k <= r; k++) w.push(Math.exp(-(k * k) / (2 * sigma * sigma)));
+  const out = vals.slice();
+  // A looping clip's last key repeats its first.
+  const period = loop ? n - 1 : n;
+  for (let i = loop ? 0 : 1; i < (loop ? n : n - 1); i++) {
+    for (let c = 0; c < stride; c++) {
+      let acc = 0, ws = 0;
+      for (let k = -r; k <= r; k++) {
+        let j = i + k;
+        if (loop) j = ((j % period) + period) % period;
+        else j = Math.min(n - 1, Math.max(0, j));
+        acc += vals[j * stride + c]! * w[k + r]!;
+        ws += w[k + r]!;
+      }
+      out[i * stride + c] = acc / ws;
+    }
+  }
+  if (stride === 4) {
+    for (let i = 0; i < n; i++) {
+      const o = i * 4;
+      const len = Math.hypot(out[o]!, out[o + 1]!, out[o + 2]!, out[o + 3]!) || 1;
+      for (let c = 0; c < 4; c++) out[o + c] = out[o + c]! / len;
+    }
+  }
+  return out;
+}
+
+/** Smoothing per channel, in frames: fingers the most (they read as twitchy fastest), body a little. */
+const SMOOTH_FRAMES = { fingers: 3, body: 1 };
+const FINGER_BONE = /Hand(Index|Middle|Ring|Pinky|Thumb)\d$/;
+
+export function sample(sk: Skeleton, name: string, dur: number, fps: number, poseAt: (t: number) => Pose, opts: { loop?: boolean; smooth?: boolean } = {}) {
   const times: number[] = [];
   const poses: Pose[] = [];
   const n = Math.round(dur * fps);
@@ -227,9 +282,11 @@ export function sample(sk: Skeleton, name: string, dur: number, fps: number, pos
       vals.push(q.x, q.y, q.z, q.w);
       prev = q;
     }
-    tracks.push(new THREE.QuaternionKeyframeTrack(`${b}.quaternion`, times, vals));
+    const sigma = opts.smooth === false ? 0 : FINGER_BONE.test(b) ? SMOOTH_FRAMES.fingers : SMOOTH_FRAMES.body;
+    tracks.push(new THREE.QuaternionKeyframeTrack(`${b}.quaternion`, times, smoothKeys(vals, 4, sigma, !!opts.loop)));
   }
-  tracks.push(new THREE.VectorKeyframeTrack("Hips.position", times, poses.flatMap((p) => [p.hips.x, p.hips.y, p.hips.z])));
+  const hips = poses.flatMap((p) => [p.hips.x, p.hips.y, p.hips.z]);
+  tracks.push(new THREE.VectorKeyframeTrack("Hips.position", times, smoothKeys(hips, 3, opts.smooth === false ? 0 : SMOOTH_FRAMES.body, !!opts.loop)));
   return new THREE.AnimationClip(name, dur, tracks);
 }
 
@@ -237,6 +294,10 @@ export function sample(sk: Skeleton, name: string, dur: number, fps: number, pos
  * Relaxed arm (close to the idle): hanging from the shoulder along its rest
  * line, almost straight, a touch forward. Pole: elbow back.
  */
+/** Per-sample limits (clips sample at 30 fps) on how fast the IK may turn the elbow and the forearm. */
+const MAX_ELBOW_STEP = 0.18;
+const MAX_TWIST_STEP = 0.15;
+
 export const RELAXED_POLE = V(0, 0.2, -1);
 export function restHand(sk: Skeleton, side: "Left" | "Right", pose: Pose) {
   const sh = sk.world(`${side}Arm`, pose.local, pose.hips).p;
@@ -246,6 +307,86 @@ export function restHand(sk: Skeleton, side: "Left" | "Right", pose: Pose) {
   return sh.clone().add(dir.multiplyScalar(reach * 0.975));
 }
 
+export type FingerStyle = "relaxed" | "open" | "fist" | "point";
+
+type FingerChain = readonly [number, number, number];
+/** Thumb joint rotation (radians, XYZ, left hand; mirrored for the right): x tips the thumb back across the palm, z toward it. */
+type ThumbRot = readonly [number, number, number];
+const FINGER_POSES: Record<
+  FingerStyle,
+  { index: FingerChain; middle: FingerChain; ring: FingerChain; pinky: FingerChain; thumb1: ThumbRot; thumb2: ThumbRot; thumb3: ThumbRot }
+> = {
+  // A tight closed fist: knuckles bent ~88°, fingertips tucked firmly into the palm, and the thumb
+  // wrapped snugly across the front of the index and middle fingers.
+  fist: {
+    index: [1.52, 1.55, 1.05],
+    middle: [1.56, 1.6, 1.1],
+    ring: [1.6, 1.6, 1.1],
+    pinky: [1.62, 1.55, 1.05],
+    thumb1: [0.45, 0.12, -0.16],
+    thumb2: [0.62, 0, -0.05],
+    thumb3: [0.55, 0, 0],
+  },
+  open: {
+    index: [-0.06, -0.04, -0.02],
+    middle: [-0.06, -0.04, -0.02],
+    ring: [-0.06, -0.04, -0.02],
+    pinky: [-0.06, -0.04, -0.02],
+    thumb1: [0.02, -0.04, -0.04],
+    thumb2: [0.02, 0, 0],
+    thumb3: [0, 0, 0],
+  },
+  // Index out, the rest folded tightly as in the fist, thumb resting snugly across the middle finger.
+  point: {
+    index: [-0.08, -0.04, -0.02],
+    middle: [1.56, 1.6, 1.1],
+    ring: [1.6, 1.6, 1.1],
+    pinky: [1.62, 1.55, 1.05],
+    thumb1: [0.45, 0.12, -0.16],
+    thumb2: [0.62, 0, -0.05],
+    thumb3: [0.55, 0, 0],
+  },
+  relaxed: {
+    index: [0.08, 0.12, 0.08],
+    middle: [0.10, 0.15, 0.10],
+    ring: [0.13, 0.18, 0.12],
+    pinky: [0.16, 0.20, 0.14],
+    thumb1: [0.06, 0.04, -0.05],
+    thumb2: [0.08, 0, -0.03],
+    thumb3: [0.06, 0, 0],
+  },
+};
+
+/**
+ * Poses all 5 fingers across all 3 knuckles (Index/Middle/Ring/Pinky/Thumb 1..3),
+ * composing onto existing local bone rotations. Safely skips any bone absent on legacy rigs.
+ */
+export function poseFingers(sk: Skeleton, pose: Pose, s: "Left" | "Right", style: FingerStyle, w = 1) {
+  if (w <= 0 || !sk.has(`${s}HandIndex1`)) return;
+  const g = s === "Left" ? 1 : -1;
+  const spec = FINGER_POSES[style];
+  const mul = (bone: string, x: number, y: number, z: number) => {
+    if (!sk.has(bone)) return;
+    const q = pose.local.get(bone) ?? Q();
+    pose.local.set(bone, q.multiply(qe(x, y, z)));
+  };
+  const chains: Array<readonly [string, FingerChain]> = [
+    ["Index", spec.index],
+    ["Middle", spec.middle],
+    ["Ring", spec.ring],
+    ["Pinky", spec.pinky],
+  ];
+  for (const [finger, [k1, k2, k3]] of chains) {
+    mul(`${s}Hand${finger}1`, 0, 0, -g * k1 * w);
+    mul(`${s}Hand${finger}2`, 0, 0, -g * k2 * w);
+    mul(`${s}Hand${finger}3`, 0, 0, -g * k3 * w);
+  }
+  // Mirrored for the right hand: x stays, y and z flip.
+  ([["Thumb1", spec.thumb1], ["Thumb2", spec.thumb2], ["Thumb3", spec.thumb3]] as const).forEach(([b, [tx, ty, tz]]) =>
+    mul(`${s}Hand${b}`, tx * w, g * ty * w, -g * tz * w)
+  );
+}
+
 export function buildReactionClips(rest: Rest, parents: Parents): Record<ReactionKind, THREE.AnimationClip> | null {
   for (const b of [...CHAIN, "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand", "LeftShoulder", "RightShoulder"]) {
     if (!rest.has(b)) return null; // not on our rig
@@ -253,16 +394,7 @@ export function buildReactionClips(rest: Rest, parents: Parents): Record<Reactio
   const sk = new Skeleton(rest, parents);
   const hips0 = rest.get("Hips")!.clone();
 
-  const curlFingers = (pose: Pose, s: "Left" | "Right", g: number, style: "fist" | "open" | "relaxed", w: number) => {
-    if (w <= 0 || !sk.has(`${s}HandIndex1`)) return;
-    const [idx, rng, thm] =
-      style === "fist" ? [0.85, 0.95, 0.45]
-      : style === "open" ? [-0.24, -0.28, -0.18]
-      : [0.1, 0.16, 0.08];
-    pose.local.set(`${s}HandIndex1`, qe(0, 0, -g * idx * w));
-    pose.local.set(`${s}HandRing1`, qe(0, 0, -g * rng * w));
-    pose.local.set(`${s}HandThumb1`, qe(-0.18 * thm * w, 0, -g * thm * 0.75 * w));
-  };
+
 
   /* ── cheer: natural athletic celebration — light bounce, raised bent arms,
    *    natural shoulder elevation, enthusiastic double fist pump (no stretch) */
@@ -286,7 +418,7 @@ export function buildReactionClips(rest: Rest, parents: Parents): Record<Reactio
     }
     const pumpWave = Math.sin(Math.PI * 2 * THREE.MathUtils.clamp((t - 0.75) / 1.2, 0, 1) * 2);
     const pumping = env(t, 0.72, 0.92, 1.92, 2.2);
-    const raise = env(t, 0.1, 0.32, 1.95, 2.32);
+    const raise = env(t, 0.05, 0.62, 1.92, 2.34);
 
     pose.local.set("Spine", qe(-0.03 * on, 0.04 * pumpWave * pumping, 0));
     pose.local.set("Spine1", qe(-0.035 * on + 0.03 * groove, 0.05 * pumpWave * pumping, 0));
@@ -306,13 +438,15 @@ export function buildReactionClips(rest: Rest, parents: Parents): Record<Reactio
       const target = relaxed.clone().lerp(cheerUp.clone().add(pumpOff.multiplyScalar(pumping)), raise);
       const pole = RELAXED_POLE.clone().lerp(V(g * 0.9, -0.3, -0.45), raise);
       pose.hands[s] = { target, pole, palm: V(-0.6 * g, -0.2, 0.7), palmW: raise };
-      curlFingers(pose, s, g, "fist", raise);
+      const fistW = env(t, 0.05, 0.38, 1.98, 2.34);
+      poseFingers(sk, pose, s, "relaxed", 1 - fistW);
+      poseFingers(sk, pose, s, "fist", fistW);
     }
     return pose;
   });
 
   /* ── win: hop + V, then fist pumps ─────────────────────────────────────── */
-  const WIN = 2.7;
+  const WIN = 3.0;
   const win = sample(sk, "react_win", WIN, 30, (t) => {
     const pose: Pose = { local: new Map(), hips: hips0.clone(), hands: {}, feet: {} };
     const on = env(t, 0.05, 0.25, 2.3, 2.65);
@@ -338,8 +472,8 @@ export function buildReactionClips(rest: Rest, parents: Parents): Record<Reactio
     pose.local.set("Spine2", qe(-0.035 * on + 0.045 * pump * env(t, 0.9, 1.0, 2.1, 2.3)));
     pose.local.set("Neck", qe(-0.06 * on));
     pose.local.set("Head", qe(-0.14 * on + 0.07 * pump * env(t, 0.9, 1.0, 2.1, 2.3), 0, 0.05 * Math.sin(t * 9) * env(t, 0.3, 0.5, 0.7, 0.9)));
-    const vUp = env(t, 0.1, 0.32, 0.72, 0.95);
-    const pumping = env(t, 0.75, 0.95, 2.15, 2.5);
+    const vUp = env(t, 0.05, 0.6, 0.7, 1.2);
+    const pumping = env(t, 0.75, 1.25, 2.12, 2.55);
     for (const { s, g } of SIDES) {
       pose.local.set(`${s}Shoulder`, qe(-0.05 * vUp, 0, g * 0.36 * vUp));
       const sh = sk.world(`${s}Arm`, pose.local, pose.hips).p;
@@ -359,7 +493,11 @@ export function buildReactionClips(rest: Rest, parents: Parents): Record<Reactio
         pose.local.set("LeftHand", qe(0, 0, 0.35 * pumping));
       }
       pose.hands[s] = { target, pole };
-      curlFingers(pose, s, g, "fist", Math.max(vUp, pumping));
+      // Clench into a tight fist quickly as the arms go up, stay fully clenched through the V
+      // and all three fist pumps, and only relax once the arms are back down.
+      const fistW = env(t, 0.05, 0.4, 2.45, 2.92);
+      poseFingers(sk, pose, s, "relaxed", 1 - fistW);
+      poseFingers(sk, pose, s, "fist", fistW);
     }
     return pose;
   });
@@ -383,6 +521,7 @@ export function buildReactionClips(rest: Rest, parents: Parents): Record<Reactio
       const face = onHead(sk, pose, faceRest.clone().add(V(0.04 * g, -0.06, 0.07)));
       const relaxed = restHand(sk, s, pose);
       pose.hands[s] = { target: relaxed.lerp(face, hands), pole: RELAXED_POLE.clone().lerp(V(g * 0.9, -1, -0.15), hands) };
+      poseFingers(sk, pose, s, "relaxed", 1);
     }
     return pose;
   });

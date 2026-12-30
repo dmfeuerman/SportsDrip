@@ -1,6 +1,8 @@
+import { Redirect } from "expo-router";
 import BannerSlot from "@/components/ads/BannerSlot";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { collection, getDocs, limit, orderBy, query, where } from "firebase/firestore";
+import { FEATURES } from "@/constants/features";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { ActionChip, Card, EmptyState, LoadingState, Pill, ScreenHeader, useBottomPad } from "@/components/ui";
@@ -28,7 +30,12 @@ interface Season {
 const rewardLabel = (r: Tier["reward"]) => (r.kind === "credits" ? `${r.amount.toLocaleString()} credits` : `${r.kind}: ${r.id.replace(/_/g, " ")}`);
 
 /** Season pass, free track. Season XP comes from quests and Daily Picks; lifetime levels are separate. */
-export default function SeasonScreen() {
+/** Held back for launch (constants/features.ts). */
+export default function SeasonScreenGate() {
+  return FEATURES.seasonPass ? <SeasonScreen /> : <Redirect href="/(tabs)" />;
+}
+
+function SeasonScreen() {
   const c = useColors();
   const bottom = useBottomPad(false);
   const ready = useDeferredMount();

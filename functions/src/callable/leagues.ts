@@ -32,6 +32,8 @@ import {
   STIMULUS_TTL_MS,
   TOKEN_START_OPTIONS,
   randomCode,
+  QUICK_DURATIONS,
+  rosterOpen,
   weeksBetween,
   type LeagueMode,
 } from "../lib/leagueConfig";
@@ -47,8 +49,9 @@ import { writeNotification } from "../lib/notify";
 import { followNotification, simpleNotification } from "../lib/notifyModel";
 import { payoutFor, type Market, type Selection } from "../lib/settlement";
 import { requirePricedMarket, type PricedMarketSelection } from "../lib/pricing";
+import { pickFieldsOf, SEALED_FIELDS, sealedRef } from "../lib/sealedPicks";
 import { finalizeLeague, payoutLeague } from "../lib/leagueLifecycle";
-import { advanceStreak, type StreakState } from "../lib/streak";
+import { recordStreakAction, type StreakLog, type StreakState } from "../lib/streak";
 import { recentEmptyDays } from "../lib/streakDays";
 import { checkPlayLimits } from "../lib/playLimits";
 import { weekKey } from "../lib/weekly";
@@ -141,6 +144,13 @@ function requireStarted(league: FirebaseFirestore.DocumentSnapshot, now: number)
 function requireOneSportForSeason(duration: string, sports: readonly string[]) {
   if (duration === FULL_SEASON && sports.length !== 1) {
     throw new HttpsError("invalid-argument", "A full-season league covers one sport. Pick a single sport.");
+  }
+}
+
+/** Survivor is one team a week, and a tournament or weekly matchups need weeks: too long for a quick league. */
+function requireFitsDuration(duration: string, mode: string) {
+  if (QUICK_DURATIONS.includes(duration) && (mode === "survivor" || mode === "bracket")) {
+    throw new HttpsError("invalid-argument", "That format needs at least a month. Pick a longer league.");
   }
 }
 
@@ -254,6 +264,9 @@ export const createLeague = onCall({ region: "us-central1" }, async (req) => {
   const uid = requireAuth(req.auth);
   const input = CreateInput.parse(req.data);
   requireOneSportForSeason(input.duration, input.sports);
+  requireFitsDuration(input.duration, input.mode);
+  // Quick leagues turn matchups over daily: a weekly round would never finish.
+  if (QUICK_DURATIONS.includes(input.duration)) input.matchupCadence = "daily";
   const created = Date.now();
   if (!input.startNow) {
     const at = input.startsAt ?? 0;
@@ -271,6 +284,13 @@ export const createLeague = onCall({ region: "us-central1" }, async (req) => {
     if (existing.exists) {
       return { ok: true, leagueId, code: existing.get("code") as string, duplicate: true };
     }
+    return openLeague(tx, uid, leagueId, input);
+  });
+});
+
+/** Charges the buy-in and writes a new league with its creator in it. Reads happen first; the caller must not have written yet. */
+async function openLeague(tx: Tx, uid: string, leagueId: string, input: z.infer<typeof CreateInput>, extra: Record<string, unknown> = {}) {
+    const ref = leagueRef(leagueId);
     const name = await profileName(tx, uid);
 
     let code: string | null = null;
@@ -353,6 +373,7 @@ export const createLeague = onCall({ region: "us-central1" }, async (req) => {
       endVotes: [],
       lastActivityAt: now,
       payoutStatus: "none",
+      ...extra,
     });
     tx.set(db.collection("leagueInvites").doc(code), {
       code,
@@ -365,6 +386,75 @@ export const createLeague = onCall({ region: "us-central1" }, async (req) => {
     activity(tx, leagueId, "created", { type: "created", uid, name, text: `${name} started the league` });
 
     return { ok: true, leagueId, code, duplicate: false };
+}
+
+/** "Sunday Crew" -> "Sunday Crew 2" -> "Sunday Crew 3". */
+export function rematchName(name: string): string {
+  const m = /^(.*?)\s+(\d{1,3})$/.exec(name);
+  const next = m ? `${m[1]} ${Number(m[2]) + 1}` : `${name} 2`;
+  return next.length <= 40 ? next : `${name.slice(0, 36).trim()} 2`;
+}
+
+/**
+ * Runs a finished league back with the same settings and invites everyone who was in it.
+ * One rematch per league: whoever taps second is sent to join the one that exists. Quick
+ * leagues start as soon as a second player joins; longer ones start in a day.
+ */
+export const rematchLeague = onCall({ region: "us-central1" }, async (req) => {
+  const uid = requireAuth(req.auth);
+  const { leagueId } = z.object({ leagueId: z.string().min(1) }).parse(req.data);
+  const newId = `rm_${leagueId}`.slice(0, 120);
+  return db.runTransaction(async (tx) => {
+    const [old, existing] = await Promise.all([tx.get(leagueRef(leagueId)), tx.get(leagueRef(newId))]);
+    const me = requireMember(old, uid);
+    if (old.get("status") !== "ended" || old.get("cancelled") === true) {
+      throw new HttpsError("failed-precondition", "You can run it back once this league is over.");
+    }
+    if (existing.exists) {
+      return { ok: true, leagueId: newId, code: existing.get("code") as string, duplicate: true, member: !!member(existing, uid) };
+    }
+    const now = Date.now();
+    const duration = old.get("duration") as string;
+    const preset = (old.get("prizeDistribution.preset") as string | undefined) ?? "winner-all";
+    const input = CreateInput.parse({
+      idempotencyKey: newId.slice(0, 64),
+      name: rematchName(old.get("name") as string),
+      startingLeagueTokens: old.get("startingLeagueTokens"),
+      duration,
+      sports: old.get("allowedSports"),
+      buyIn: old.get("buyIn") ?? 0,
+      prizePreset: preset in PRIZE_PRESETS ? preset : "winner-all",
+      bankLoanEnabled: !!old.get("bankLoanEnabled"),
+      bankInterestRate: old.get("bankInterestRate") ?? 10,
+      bankInterestIntervalHours: old.get("bankInterestIntervalHours") ?? 24,
+      mode: old.get("mode") ?? "bankroll",
+      matchupsEnabled: !!old.get("matchupsEnabled"),
+      matchupCadence: old.get("matchupCadence") ?? "weekly",
+      stimulusEnabled: !!old.get("stimulusEnabled"),
+      ...(QUICK_DURATIONS.includes(duration) ? { startNow: true } : { startNow: false, startsAt: now + MIN_START_LEAD_MS }),
+    });
+    if (input.mode === "bracket") throw new HttpsError("failed-precondition", "Start a new bracket from the Leagues tab.");
+    const res = await openLeague(tx, uid, newId, input, { rematchOf: leagueId });
+    tx.update(leagueRef(leagueId), { rematchId: newId, rematchCode: res.code, lastActivityAt: now });
+    for (const other of (old.get("memberIds") as string[] | undefined) ?? []) {
+      if (other === uid) continue;
+      writeNotification(
+        tx,
+        other,
+        simpleNotification({
+          id: `invite_${newId}_${uid}`,
+          type: "league_invite",
+          title: `${me.displayName} wants a rematch`,
+          body: input.buyIn > 0 ? `${input.name} is open. Buy-in ${input.buyIn.toLocaleString("en-US")} credits.` : `${input.name} is open and free to join.`,
+          now,
+          leagueId: newId,
+          leagueName: input.name,
+          popup: true,
+          data: { code: res.code, leagueId: newId, fromUid: uid },
+        })
+      );
+    }
+    return { ...res, member: true };
   });
 });
 
@@ -373,7 +463,7 @@ function restartSeason(league: FirebaseFirestore.DocumentSnapshot, now: number):
   const duration = league.get("duration") as string | undefined;
   const update: Record<string, unknown> = { startsAt: now };
   if (duration && duration !== "Full Season") {
-    const endsAt = endsAtFor(duration as never, (league.get("sports") as never) ?? [], now);
+    const endsAt = endsAtFor(duration as never, ((league.get("allowedSports") ?? league.get("sports")) as never) ?? [], now);
     update.endsAt = endsAt;
     update.durationWeeks = weeksBetween(now, endsAt);
   }
@@ -395,10 +485,10 @@ export const joinLeague = onCall({ region: "us-central1" }, async (req) => {
     // show it at once instead of waiting for its listener to notice the membership.
     if (member(league, uid)) return { ok: true, leagueId, duplicate: true, league: { ...league.data(), id: leagueId } };
     requireActiveLeague(league, now);
-    if (leagueStarted(league, now)) {
+    if (!rosterOpen(league, now)) {
       throw new HttpsError("failed-precondition", "This league has already started, so new players can't join.");
     }
-    if (league.get("scheduledStart") === true && leagueStartsAt(league) <= now) {
+    if (league.get("scheduledStart") === true && leagueStartsAt(league) <= now && !leagueStarted(league, now)) {
       throw new HttpsError("failed-precondition", "This league was cancelled: nobody joined before its start date.");
     }
 
@@ -449,7 +539,7 @@ export const joinLeague = onCall({ region: "us-central1" }, async (req) => {
       h2h: { w: 0, l: 0, t: 0 },
     };
     // The second player into a league whose start time has passed starts it now, with its full season.
-    const restart = memberIds.length + 1 >= MIN_LEAGUE_PLAYERS && leagueStartsAt(league) <= now ? restartSeason(league, now) : {};
+    const restart = !leagueStarted(league, now) && memberIds.length + 1 >= MIN_LEAGUE_PLAYERS && leagueStartsAt(league) <= now ? restartSeason(league, now) : {};
     tx.update(leagueRef(leagueId), {
       [`members.${uid}`]: me,
       memberIds: FieldValue.arrayUnion(uid),
@@ -700,7 +790,7 @@ export const inviteToLeague = onCall({ region: "us-central1" }, async (req) => {
       tx.get(db.collection("friendships").doc(pairId(uid, friendUid))),
     ]);
     requireActiveLeague(league, Date.now());
-    if (leagueStarted(league, Date.now())) throw new HttpsError("failed-precondition", "This league has already started, so new players can't be added.");
+    if (!rosterOpen(league, Date.now())) throw new HttpsError("failed-precondition", "This league has already started, so new players can't be added.");
     const me = requireMember(league, uid);
     if (!friendship.exists) throw new HttpsError("permission-denied", "You can only invite friends.");
     if (member(league, friendUid)) return { ok: true, status: "already_member" as const };
@@ -1090,6 +1180,9 @@ function followSource(
   if (source.get("status") !== "pending") {
     throw new HttpsError("failed-precondition", `That bet has already settled — too late to ${verb} it.`);
   }
+  if (source.get("sealed") === true) {
+    throw new HttpsError("failed-precondition", `That pick is sealed until kickoff, so you can't ${verb} it.`);
+  }
   if (source.get("uid") === uid) {
     throw new HttpsError("failed-precondition", `You can't ${verb} your own bet.`);
   }
@@ -1178,6 +1271,10 @@ export const placeLeagueBet = onCall({ region: "us-central1" }, async (req) => {
 
     const isHidden = Boolean(input.hidden);
     const potentialPayout = payoutFor(input.stake, priced.odds);
+    // The bet itself is readable by the whole league, so a sealed pick's side, line and
+    // price live in an owner-only doc until kickoff (lib/sealedPicks.ts).
+    const pickFields = pickFieldsOf(priced, potentialPayout);
+    if (isHidden) tx.set(sealedRef(input.leagueId, betId), { uid, betId, gameId: input.gameId, startsAt: startsAt || null, ...pickFields });
     tx.set(betRef, {
       id: betId,
       leagueId: input.leagueId,
@@ -1185,18 +1282,9 @@ export const placeLeagueBet = onCall({ region: "us-central1" }, async (req) => {
       displayName: me.displayName,
       gameId: input.gameId,
       sport: game.get("sport"),
-      market: priced.market,
-      selection: priced.selection,
-      side: priced.side,
-      line: priced.line,
-      label: priced.label,
-      teamName: priced.teamName,
-      teamAbbr: priced.teamAbbr,
-      teamColor: priced.teamColor,
-      opponentAbbr: priced.opponentAbbr,
+      ...(isHidden ? SEALED_FIELDS : pickFields),
+      sealed: isHidden,
       stake: input.stake,
-      odds: priced.odds,
-      potentialPayout,
       status: "pending",
       startsAt: startsAt || null,
       lock: isLock,
@@ -1227,7 +1315,7 @@ export const placeLeagueBet = onCall({ region: "us-central1" }, async (req) => {
 
     if (uSnap.exists) {
       const prevStreak = uSnap.get("streak") as Partial<StreakState> | undefined;
-      tx.update(userRef(uid), { streak: advanceStreak(prevStreak, now, { emptyDays }), ...limitUpdate });
+      tx.update(userRef(uid), { ...recordStreakAction(prevStreak, uSnap.get("streakLog") as StreakLog | undefined, now, { emptyDays }), ...limitUpdate });
     }
 
     // Update sweat tracker aggregate when not hidden before kickoff.

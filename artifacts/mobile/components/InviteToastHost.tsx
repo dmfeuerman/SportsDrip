@@ -14,6 +14,12 @@ export function openSocialNotification(n: AppNotification) {
   } else if (n.type === "league_invite" && n.data?.code) {
     // t forces the join sheet to reopen even when this same code was opened before.
     router.navigate({ pathname: "/(tabs)/leagues", params: { code: n.data.code, via: "notification", t: String(Date.now()) } });
+  } else if (n.type === "arena_result") {
+    router.navigate("/global" as never);
+  } else if (n.type === "clan_war" || n.type === "clan_nudge") {
+    router.navigate({ pathname: "/clan", params: { tab: "battle" } } as never);
+  } else if (n.type === "clan_invite") {
+    router.navigate({ pathname: "/clan", params: n.data?.code ? { code: n.data.code } : {} } as never);
   } else if (n.type === "level_up") {
     router.navigate("/levels" as never);
   } else if (n.type === "friend_request" || n.type === "friend_accepted" || n.type === "referral_bonus") {
@@ -47,6 +53,13 @@ function toToast(n: AppNotification): ToastInput {
   switch (n.type) {
     case "league_invite":
       return { ...base, kind: "league", icon: "trophy-outline", cta: "View", durationMs: 8000 };
+    case "arena_result":
+    case "clan_war":
+      return { ...base, kind: n.delta ? "win" : "league", icon: n.type === "clan_war" ? "sword-cross" : "earth", cta: "See", durationMs: 8000, amount: n.delta ? { value: n.delta, currency: "credits" } : undefined };
+    case "clan_nudge":
+      return { ...base, kind: "league", icon: "sword", cta: "Attack", durationMs: 8000 };
+    case "clan_invite":
+      return { ...base, kind: "league", icon: "shield-star", cta: "View", durationMs: 8000 };
     case "friend_request":
       return { ...base, kind: "social", icon: "account-plus", cta: "Respond", durationMs: 8000 };
     case "friend_accepted":

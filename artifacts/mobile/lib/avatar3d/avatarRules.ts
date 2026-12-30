@@ -140,9 +140,11 @@ export type Equipped = Partial<Record<Slot, string>>;
  * written before them must still pass validation) and render as their
  * replacement — see LEGACY_BASE.
  */
-export const BASE_MODELS = ["superhero_male", "sd_base_v3", "sd_base_v2", "sd_base_v1"];
+export const BASE_MODELS = ["superhero_male", "superhero_female", "sd_base_v3", "sd_base_v2", "sd_base_v1"];
 /** Superhero_Male_FullBody on the hero rig (sd_rig_hero) — every bundled wearable is fitted to it. */
 export const DEFAULT_BASE = "superhero_male";
+/** Superhero_Female_FullBody on the hero rig (sd_rig_hero) — used when bodyFrame is "fem". */
+export const FEMALE_BASE = "superhero_female";
 /** Earlier bases (v1 mannequin, v2 procedural body, v3 stylised body) all render as the current one. */
 export const LEGACY_BASE: Record<string, string> = { sd_base_v1: "superhero_male", sd_base_v2: "superhero_male", sd_base_v3: "superhero_male" };
 

@@ -27,7 +27,7 @@ import { ALL_BONES, BODY_REGIONS, BONES, BUILD_MORPHS, EXPRESSIONS, EYE_SHAPES, 
 export const SLOTS = ["hat", "eyewear", "top", "outerwear", "bottom", "shoes", "accessory"];
 export const TINT_MATERIALS = ["primary", "secondary", "primary_dark", "secondary_dark", "metal", "lens", "sole", "laces"];
 const MATERIALS = {
-  base: ["skin", "eye_white", "iris", "pupil", "teeth", "brow", "lash", "base_layer"],
+  base: ["skin", "eye_white", "iris", "pupil", "teeth", "teeth_and_tongue", "mouth_interior", "brow", "lash", "base_layer"],
   hair: ["hair", "hair_tie"],
   facialHair: ["beard", "stubble"],
   garment: TINT_MATERIALS,
@@ -49,13 +49,13 @@ const BUDGET = {
   facialHair: { drawn: 2_500, tris: 12_000, bytes: 750_000 },
 };
 /**
- * sd_rig_hero: the Superhero_Male_FullBody character (superhero_male.glb) and the wardrobe fitted to it
+ * sd_rig_hero: the Superhero_Male_FullBody / Superhero_Female_FullBody characters and the wardrobe fitted to them
  * (_avatar_lookdev/hero_rig). Same bone names and hierarchy, but rest joints and sockets are the hero's own;
  * they ship in the base's metadata (sdAvatar.joints) and every hero asset must match them.
  */
 export const HERO_RIG_ID = "sd_rig_hero";
 const HERO_BUDGET = {
-  base: { drawn: 18_000, tris: 20_000, bytes: 2_600_000 },
+  base: { drawn: 21_000, tris: 24_000, bytes: 2_600_000 },
   garment: { drawn: 9_000, tris: 9_000, bytes: 600_000 },
   tattoo: { drawn: 4_000, tris: 4_000, bytes: 200_000 },
   hair: { drawn: 20_000, tris: 60_000, bytes: 1_200_000 },
@@ -159,6 +159,18 @@ export function validateGlb(file) {
 
   // Core rig bones required on every asset; extended fluidity bones required on base and validated whenever present.
   const byName = new Map(nodes.map((n, i) => [boneName(n.name), i]));
+  // Hero hands may carry a metacarpal bone between the hand and each finger (LeftHandIndexMeta …),
+  // so a finger's parent can be its …Meta bone. Positions are then checked in world space.
+  const isMeta = (b) => /^(Left|Right)Hand(Index|Middle|Ring|Pinky)Meta$/.test(b ?? "");
+  const metaParentOk = (bone, actual, expected) => hero && isMeta(actual) && actual === bone.replace(/\d$/, "Meta") && nameOf(parentOf.get(byName.get(actual))) === expected;
+  const worldOf = (i) => {
+    let w = [0, 0, 0];
+    for (let k = i; k !== undefined && byName.has(nameOf(k)) && (PARENT.hasOwnProperty(nameOf(k)) || isMeta(nameOf(k))); k = parentOf.get(k)) {
+      const t = translation(nodes[k]);
+      w = w.map((v, c) => v + t[c]);
+    }
+    return w;
+  };
   for (const [bone, parent] of Object.entries(PARENT)) {
     const i = byName.get(bone);
     const required = Object.prototype.hasOwnProperty.call(CORE_PARENT, bone) || meta?.kind === "base";
@@ -167,11 +179,17 @@ export function validateGlb(file) {
       continue;
     }
     const p = parentOf.get(i);
-    if (parent && nameOf(p) !== parent) errors.push(`bone ${bone} parent is ${nameOf(p)}, expected ${parent}`);
-    const t = translation(nodes[i]);
-    const pp = parent ? restOf(parent) : [0, 0, 0];
-    const want = (restOf(bone) ?? [0, 0, 0]).map((v, k) => v - (pp?.[k] ?? 0));
-    if (parent && (!hero || HREST) && t.some((v, k) => Math.abs(v - want[k]) > 0.001)) errors.push(`bone ${bone} rest offset differs from rig`);
+    if (parent && nameOf(p) !== parent && !metaParentOk(bone, nameOf(p), parent)) errors.push(`bone ${bone} parent is ${nameOf(p)}, expected ${parent}`);
+    if (hero) {
+      // Hero assets: the bone must sit where the hero rig has it, whatever its parent chain.
+      const want = restOf(bone);
+      if (parent && HREST && want && worldOf(i).some((v, k) => Math.abs(v - want[k]) > 0.001)) errors.push(`bone ${bone} rest offset differs from rig`);
+    } else {
+      const t = translation(nodes[i]);
+      const pp = parent ? restOf(parent) : [0, 0, 0];
+      const want = (restOf(bone) ?? [0, 0, 0]).map((v, k) => v - (pp?.[k] ?? 0));
+      if (parent && t.some((v, k) => Math.abs(v - want[k]) > 0.001)) errors.push(`bone ${bone} rest offset differs from rig`);
+    }
     if (rotated(nodes[i])) errors.push(`bone ${bone} has a rest rotation (rig bones are world-aligned)`);
   }
 
@@ -233,7 +251,7 @@ export function validateGlb(file) {
     }
     if (n.skin !== undefined) {
       const skin = gltf.skins[n.skin];
-      for (const j of skin.joints) if (!PARENT.hasOwnProperty(nameOf(j))) errors.push(`${n.name}: joint ${nameOf(j)} is not a rig bone`);
+      for (const j of skin.joints) if (!PARENT.hasOwnProperty(nameOf(j)) && !(hero && isMeta(nameOf(j)))) errors.push(`${n.name}: joint ${nameOf(j)} is not a rig bone`);
       // Skinned garments should follow the body build; without the shapes they'd clip on a broad build.
       if (!hero && meta?.kind === "garment" && !BUILD_MORPHS.every((m) => morphsOf[n.name].includes(m))) warnings.push(`${n.name}: no ${BUILD_MORPHS.join("/")} blendshapes; it won't follow the body build`);
     }

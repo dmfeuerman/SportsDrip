@@ -48,6 +48,8 @@ export interface AvatarStageProps {
   outfit: ResolvedOutfit;
   /** Camera framing; changes animate and clear any manual zoom. */
   focus?: Focus;
+  /** Change it to turn the character back to face the camera (e.g. a category tap). */
+  faceSignal?: number;
   /** Drag to turn, pinch / wheel to zoom. */
   interactive?: boolean;
   /** Built-in zoom buttons (bottom right). Off when the screen draws its own. */
@@ -90,6 +92,8 @@ interface ViewState {
   pinch: Pinch | null;
   /** Camera left by a pinch: zoomed toward whatever was between the fingers. */
   free: { x: number; y: number; d: number } | null;
+  /** Turning back to face the camera (after a new item or framing); a drag cancels it. */
+  home: boolean;
 }
 
 interface Pinch {
@@ -126,7 +130,7 @@ const touchMid = (e: GestureResponderEvent): [number, number] => {
  * AvatarPortrait, which is rendered from the same rig offscreen.
  */
 const AvatarStage = forwardRef<AvatarStageHandle, AvatarStageProps>(function AvatarStage(
-  { avatar, outfit, focus = "full", interactive = true, controls, onGesture, autoRotate = false, cheerSignal = 0, reaction = null, move = null, active = true, insets, style, backdropCam, onTap, waiting = false, onReady },
+  { avatar, outfit, focus = "full", faceSignal = 0, interactive = true, controls, onGesture, autoRotate = false, cheerSignal = 0, reaction = null, move = null, active = true, insets, style, backdropCam, onTap, waiting = false, onReady },
   ref
 ) {
   const assets = useAvatarAssets(avatar, outfit);
@@ -140,13 +144,19 @@ const AvatarStage = forwardRef<AvatarStageHandle, AvatarStageProps>(function Ava
   useEffect(() => {
     if (assets.status !== "loading") trace("avatar", `stage assets ${assets.status} (${assets.garments.length} garments)`);
   }, [assets.status, assets.garments.length]);
-  const view = useRef<ViewState>({ angle: 0, velocity: 0, dragging: false, lastDx: 0, zoom: 0, manual: false, pinch: null, free: null });
+  const view = useRef<ViewState>({ angle: 0, velocity: 0, dragging: false, lastDx: 0, zoom: 0, manual: false, pinch: null, free: null, home: false });
   const focusRef = useRef(focus);
   focusRef.current = focus;
   useEffect(() => {
     view.current.manual = false;
     view.current.free = null;
   }, [focus]);
+  // Trying on something new, a new framing or a category tap turns the character back to face the camera.
+  const lookKey = useMemo(() => JSON.stringify([avatar, outfit]), [avatar, outfit]);
+  useEffect(() => {
+    view.current.home = true;
+    view.current.velocity = 0;
+  }, [lookKey, focus, faceSignal]);
 
   const zoomBy = (dz: number, snap: boolean) => {
     const v = view.current;
@@ -180,6 +190,7 @@ const AvatarStage = forwardRef<AvatarStageHandle, AvatarStageProps>(function Ava
         onPanResponderGrant: (_e, g) => {
           const v = view.current;
           v.dragging = true;
+          v.home = false;
           v.velocity = 0;
           v.lastDx = g.dx;
           v.pinch = null;
@@ -608,7 +619,17 @@ function StageScene({
     if (settling && ++frames.current === 3) onFirstFrame?.();
 
     const v = view.current;
-    if (!v.dragging) {
+    if (!v.dragging && v.home) {
+      // Spin the short way round to face the camera, easing in over ~0.6s.
+      const TAU = Math.PI * 2;
+      const goal = Math.round(v.angle / TAU) * TAU;
+      v.velocity = 0;
+      v.angle += (goal - v.angle) * (settling ? 1 : 1 - Math.pow(0.0005, Math.min(dt, 0.5)));
+      if (Math.abs(goal - v.angle) < 0.002) {
+        v.angle = 0;
+        v.home = false;
+      }
+    } else if (!v.dragging) {
       const d = Math.min(dt, 0.05);
       v.angle += v.velocity * d * 4;
       v.velocity *= Math.pow(0.04, d);

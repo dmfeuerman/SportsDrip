@@ -27,6 +27,10 @@ const ICON: Record<AppNotification["type"], React.ComponentProps<typeof Material
   credits_received: "cash-fast",
   birthday_gift: "cake-variant",
   win_back: "hand-wave-outline",
+  arena_result: "earth",
+  clan_war: "sword-cross",
+  clan_invite: "shield-star",
+  clan_nudge: "sword",
   bet_lost: "arrow-down-bold-circle",
   bet_push: "minus-circle",
   bet_refunded: "undo-variant",
@@ -138,7 +142,7 @@ export default function ActivityScreen() {
                 return;
               }
               const gameId = n.data?.gameId;
-              if ((n.type === "league_invite" && n.data?.code) || n.type === "friend_request" || n.type === "friend_accepted" || n.type === "referral_bonus" || n.type === "level_up" || isChallenge(n)) openSocialNotification(n);
+              if (n.type === "arena_result" || n.type === "clan_war" || n.type === "clan_invite" || n.type === "clan_nudge" || (n.type === "league_invite" && n.data?.code) || n.type === "friend_request" || n.type === "friend_accepted" || n.type === "referral_bonus" || n.type === "level_up" || isChallenge(n)) openSocialNotification(n);
               else if (n.type === "achievement") router.push("/trophies" as never);
               else if ((n.type === "team_reminder" || n.type === "sweat_alert") && gameId) setQuickGame(gameId);
               else if (n.leagueId && (n.type.startsWith("loan") || n.type.startsWith("stimulus"))) router.push({ pathname: "/league/[id]", params: { id: n.leagueId, tab: "bank" } });

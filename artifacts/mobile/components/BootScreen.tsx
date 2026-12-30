@@ -8,12 +8,12 @@ import { bootElapsed, evaluateBoot, isBootReady, useBootDone } from "@/lib/bootG
 
 const TIPS = [
   "Every bet is on the house — no real money, ever.",
-  "Open the app daily for a free 100-credit bet.",
+  "Open the app daily for a free 2,500-credit bet.",
   "Watch a short video any time for bonus credits.",
   "Stack picks into a parlay for bigger payouts — one miss sinks the slip.",
   "Invite a friend with your code for a bonus.",
   "Prize boxes refill — check Home after every win.",
-  "Your birthday month brings a 500-credit gift.",
+  "Your birthday month brings a 5,000-credit gift.",
 ];
 const TIP_MS = 3_500;
 

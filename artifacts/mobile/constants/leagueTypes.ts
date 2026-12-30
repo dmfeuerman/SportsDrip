@@ -1,3 +1,4 @@
+import { FEATURES } from "@/constants/features";
 import type { LoanKind, LoanStatus, LoanTerms } from "@/lib/loanMath";
 import type { Market, Selection } from "@/lib/markets";
 
@@ -7,8 +8,8 @@ import type { Market, Selection } from "@/lib/markets";
  * subcollections and calls the league callables to change them.
  */
 
-/** Must match DURATIONS in functions/src/lib/leagueConfig.ts. One month (4 weeks) is the minimum. */
-export type FixedLeagueDuration = "1 Month" | "6 Weeks" | "2 Months" | "3 Months";
+/** Must match DURATIONS in functions/src/lib/leagueConfig.ts. The first two are quick leagues: they start right away. */
+export type FixedLeagueDuration = "3 Days" | "1 Week" | "1 Month" | "6 Weeks" | "2 Months" | "3 Months";
 /** "Full Season": runs until the last chosen sport's season ends (constants/seasons.ts). */
 export type LeagueDuration = FixedLeagueDuration | "Full Season";
 export type Sport = "NFL" | "NBA" | "MLB" | "NHL" | "NCAAF" | "NCAAB" | "Soccer";
@@ -159,6 +160,9 @@ export interface League {
   endVotes?: string[];
   results?: LeagueResult[];
   payoutStatus?: "none" | "pending" | "paid";
+  /** The league this one was run back into, and its invite code. */
+  rematchId?: string;
+  rematchCode?: string;
   lastActivityAt?: number;
 }
 
@@ -212,6 +216,8 @@ export interface LeagueBet {
   lock?: boolean;
   lockWeek?: string | null;
   hidden?: boolean;
+  /** Side and price are withheld until kickoff (`label` reads "Sealed pick"). */
+  sealed?: boolean;
   disputed?: boolean;
   disputeReason?: string | null;
   disputedBy?: string | null;
@@ -276,6 +282,8 @@ export interface LeagueMessage {
   startsAt?: number | null;
   /** Hidden pick: the doc carries no side/pick until kickoff. */
   hidden?: boolean;
+  /** Was sealed, opened at kickoff. */
+  revealed?: boolean;
   replyTo?: {
     id: string;
     kind: "message" | "bet_result";
@@ -336,7 +344,7 @@ export interface LeagueRivalry {
 }
 
 export interface LeagueReportCard {
-  kind: "biggest_hit" | "bad_beat" | "climber" | "faller" | "best_tail" | "coldest_streak";
+  kind: "biggest_hit" | "bad_beat" | "climber" | "faller" | "best_tail" | "coldest_streak" | "next_matchup";
   title: string;
   uid: string;
   displayName: string;
@@ -467,12 +475,14 @@ export interface TrophyItem {
 
 /** Whole weeks, so weekly head-to-head matchups divide the season evenly. */
 export const DURATION_DAYS: Record<FixedLeagueDuration, number> = {
+  "3 Days": 3,
+  "1 Week": 7,
   "1 Month": 28,
   "6 Weeks": 42,
   "2 Months": 56,
   "3 Months": 91,
 };
-export const DURATION_OPTIONS: LeagueDuration[] = ["1 Month", "6 Weeks", "2 Months", "3 Months", "Full Season"];
+export const DURATION_OPTIONS: LeagueDuration[] = ["3 Days", "1 Week", "1 Month", "6 Weeks", "2 Months", "3 Months", "Full Season"];
 export const DEFAULT_DURATION: LeagueDuration = "1 Month";
 
 export const SPORT_ICONS: Record<Sport, string> = {
@@ -512,7 +522,17 @@ export const MIN_LEAGUE_PLAYERS = 2;
 export const isLeagueStarted = (league: Pick<League, "startsAt" | "createdAt"> & { memberIds?: string[] }, now: number = Date.now()): boolean =>
   now >= leagueStartsAt(league) && (league.memberIds?.length ?? MIN_LEAGUE_PLAYERS) >= MIN_LEAGUE_PLAYERS;
 
+/** Quick leagues start with the second player and take friends through their first day. Must match functions/src/lib/leagueConfig.ts. */
+export const isQuickDuration = (d: string | undefined): boolean => d === "3 Days" || d === "1 Week";
+export const QUICK_JOIN_WINDOW_MS = 86_400_000;
+/** Whether new players can still join. */
+export const isRosterOpen = (league: Pick<League, "startsAt" | "createdAt" | "duration"> & { memberIds?: string[] }, now: number = Date.now()): boolean =>
+  !isLeagueStarted(league, now) || (isQuickDuration(league.duration) && now < leagueStartsAt(league) + QUICK_JOIN_WINDOW_MS);
+
 export const LEAGUE_CLOSED_MESSAGE = "This league is closed. It's read-only now.";
+
+/** Formats offered when creating a league. */
+export const LEAGUE_MODE_OPTIONS = LEAGUE_MODES.filter((m) => FEATURES.brackets || m.value !== "bracket");
 
 /** Peer loan requests are on. Must match functions/src/lib/leagueConfig.ts. */
 export const PEER_LOAN_REQUESTS_ENABLED = true;

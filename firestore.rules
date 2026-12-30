@@ -91,7 +91,9 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow get: if signedIn();
+      // Owner only: this document holds the balance, play limits and breaks. Everyone
+      // else reads publicProfiles/{uid}.
+      allow get: if isSelf(uid);
       allow list: if false;
       allow create, delete: if false;
       // Direct self-updates for non-economy preferences and owned cosmetics.
@@ -239,6 +241,13 @@ service cloud.firestore {
       }
     }
 
+    // publicProfiles/{uid}: name, character, outfit and record. Server-written copy.
+    match /publicProfiles/{uid} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow write: if false;
+    }
+
     // ---------------------------------------------------------------------
     // usernames/{usernameLower} -> { uid }
     // ---------------------------------------------------------------------
@@ -258,6 +267,54 @@ service cloud.firestore {
     match /bracketTemplates/{templateId} {
       allow read: if signedIn();
       allow write: if false;
+    }
+
+    // Global League (lib/arena.ts) and clans (lib/clans.ts). Everything is server-written.
+    match /arenaWeeks/{week} {
+      allow get: if signedIn();
+      allow list, write: if false;
+      match /players/{uid} {
+        allow get: if signedIn();
+        allow list: if signedIn() && request.query.limit <= 100;
+        allow write: if false;
+      }
+    }
+    match /clans/{clanId} {
+      function inClan() {
+        return signedIn() && request.auth.uid in get(/databases/$(database)/documents/clans/$(clanId)).data.memberIds;
+      }
+      allow get: if signedIn();
+      allow list: if signedIn() && request.query.limit <= 100;
+      allow write: if false;
+      match /messages/{messageId} {
+        allow read: if inClan();
+        // One reaction per player, on their own key. Everything else is server-written.
+        allow update: if inClan() &&
+                      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactors']) &&
+                      request.resource.data.reactors is map &&
+                      request.resource.data.reactors.diff(resource.data.get('reactors', {})).affectedKeys().hasOnly([request.auth.uid]) &&
+                      (!(request.auth.uid in request.resource.data.reactors) ||
+                       request.resource.data.reactors[request.auth.uid] in ['fire', 'clap', 'laugh', 'back']);
+        allow create, delete: if false;
+      }
+      match /private/invite {
+        allow get: if inClan();
+        allow write: if false;
+      }
+    }
+    // Stadium control (lib/stadiums.ts).
+    match /maps/{mapId} {
+      allow get: if signedIn();
+      allow list, write: if false;
+    }
+    match /stadiums/{key}/holders/{id} {
+      allow get: if signedIn();
+      allow list: if signedIn() && request.query.limit <= 20;
+      allow write: if false;
+    }
+    match /clanWars/{warId} {
+      allow get: if signedIn();
+      allow list, write: if false;
     }
 
     // Weekly ladder cohorts (scheduled/ladder.ts). Signed-in read; server-only writes.
@@ -457,6 +514,11 @@ service cloud.firestore {
         allow read: if isLeagueMember(leagueId);
         allow write: if false;
       }
+      // A sealed pick's side and price, owner-only until kickoff (lib/sealedPicks.ts).
+      match /sealedPicks/{betId} {
+        allow get: if signedIn() && resource.data.uid == request.auth.uid;
+        allow list, write: if false;
+      }
       match /loans/{loanId} {
         allow read: if isLeagueMember(leagueId);
         allow write: if false;
@@ -597,7 +659,7 @@ service cloud.firestore {
                       'slip_opened', 'slip_stake_set', 'slip_confirmed', 'slip_error',
                       'share_completed', 'reaction_sent', 'prompt_shown', 'prompt_accepted',
                       'prompt_declined', 'daily_pick_made', 'quest_claimed', 'feed_item_tapped',
-                      'tail_from_chat', 'activation_reached'
+                      'tail_from_chat', 'activation_reached', 'app_open', 'league_rematch'
                     ] &&
                     request.resource.data.params is map &&
                     request.resource.data.params.size() <= 12 &&

@@ -4,7 +4,8 @@ import { z } from "zod";
 import { applyCredits, db, FieldValue, requireAuth } from "../lib/economy";
 import { requirePricedMarket } from "../lib/pricing";
 import { checkPlayLimits } from "../lib/playLimits";
-import { advanceStreak, type StreakState } from "../lib/streak";
+import { nyDay, recordStreakAction, undoStreakAction, type StreakLog, type StreakState } from "../lib/streak";
+import { arenaPlacement, arenaRelease } from "../lib/arena";
 import { recentEmptyDays } from "../lib/streakDays";
 import { fetchGames, type Sport } from "../lib/sportsProvider";
 import { writeChangedGamesWithTransitions } from "../scheduled/syncGames";
@@ -30,6 +31,8 @@ const PlaceBetInput = z
     expectedLine: z.number().finite().optional(),
     /** Optional head-to-head challenge against a friend. */
     opponentUid: z.string().min(1).optional(),
+    /** Clan war: who this pick attacks (a member of the other clan, or a CPU player). */
+    target: z.string().min(1).max(128).optional(),
   })
   .refine((v) => !!(v.selection || v.side), {
     message: "Pick a side or selection.",
@@ -96,6 +99,8 @@ export const placeBet = onCall({ region: "us-central1" }, async (req) => {
       }
     }
 
+    const slot = await arenaPlacement(tx, userSnap, { uid, betId, game: gameSnap, startsAt, odds: priced.odds, target: input.target, now });
+
     const balance = await applyCredits(tx, uid, {
       delta: -input.stake,
       type: "bet_stake",
@@ -105,9 +110,10 @@ export const placeBet = onCall({ region: "us-central1" }, async (req) => {
     });
 
     const prevStreak = userSnap.get("streak") as Partial<StreakState> | undefined;
-    const streak = advanceStreak(prevStreak, now, { emptyDays });
+    const { streak, streakLog } = recordStreakAction(prevStreak, userSnap.get("streakLog") as StreakLog | undefined, now, { emptyDays });
 
     tx.set(betRef, {
+      ...slot?.bet,
       id: betId,
       uid,
       gameId: input.gameId,
@@ -135,12 +141,23 @@ export const placeBet = onCall({ region: "us-central1" }, async (req) => {
       "stats.betsPlaced": FieldValue.increment(1),
       "stats.creditsStaked": FieldValue.increment(input.stake),
       streak,
+      streakLog,
       ...limitUpdate,
+      ...slot?.user,
     });
+    slot?.write();
 
-    return { ok: true, betId, duplicate: false, balance, streak: streak.count };
+    return { ok: true, betId, duplicate: false, balance, streak: streak.count, arena: !!slot };
   });
 });
+
+/** Update fields that take a cancelled pick's streak credit back. */
+export function undoFor(user: FirebaseFirestore.DocumentSnapshot, placedAt: unknown, emptyDays: ReadonlySet<string>): Record<string, unknown> {
+  const at = typeof placedAt === "number" ? placedAt : ((placedAt as { toMillis?: () => number } | null)?.toMillis?.() ?? null);
+  if (at === null) return {};
+  const undone = undoStreakAction(user.get("streak") as Partial<StreakState> | undefined, user.get("streakLog") as StreakLog | undefined, nyDay(at), { emptyDays });
+  return undone ? { streak: undone.streak, streakLog: undone.streakLog } : {};
+}
 
 /**
  * Cancels a still-unsettled bet on a game that hasn't started, refunding the
@@ -151,9 +168,10 @@ export const cancelBet = onCall({ region: "us-central1" }, async (req) => {
   const betId = z.string().min(1).parse(req.data?.betId);
 
   const betRef = db.collection("bets").doc(betId);
+  const emptyDays = await recentEmptyDays();
 
   return db.runTransaction(async (tx) => {
-    const bet = await tx.get(betRef);
+    const [bet, user] = await Promise.all([tx.get(betRef), tx.get(db.collection("users").doc(uid))]);
     if (!bet.exists) throw new HttpsError("not-found", "Bet not found.");
     if (bet.get("uid") !== uid) throw new HttpsError("permission-denied", "Not your bet.");
     if (bet.get("status") !== "pending") {
@@ -170,6 +188,7 @@ export const cancelBet = onCall({ region: "us-central1" }, async (req) => {
     }
 
     const stake = bet.get("stake") as number;
+    const arena = await arenaRelease(tx, user, bet);
     const balance = await applyCredits(tx, uid, {
       delta: stake,
       type: "bet_refund",
@@ -185,7 +204,10 @@ export const cancelBet = onCall({ region: "us-central1" }, async (req) => {
     tx.update(db.collection("users").doc(uid), {
       "stats.betsPlaced": FieldValue.increment(-1),
       "stats.creditsStaked": FieldValue.increment(-stake),
+      ...undoFor(user, bet.get("placedAt"), emptyDays),
+      ...arena.user,
     });
+    arena.write();
 
     return { ok: true, balance };
   });

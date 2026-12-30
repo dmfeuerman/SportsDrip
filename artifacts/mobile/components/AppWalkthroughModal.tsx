@@ -35,7 +35,7 @@ const SLIDES: Slide[] = [
       {
         icon: "gift-outline",
         title: "Free Daily Bet",
-        desc: "Every day you open the app you get a free 100-credit bet on any upcoming game. On Home, tap Use Now on the Daily Free Bet strip (or open the Prize Vault → Free Bet), pick a side and press Lock In Free Bet. You keep the winnings; it costs you nothing.",
+        desc: "Every day you get a free 2,500-credit bet on any upcoming game. On Home, tap Use Now on the Daily Free Bet strip (or open the Prize Vault → Free Bet), pick a side and press Lock In Free Bet. You keep the winnings; it costs you nothing.",
       },
       {
         icon: "scoreboard-outline",
@@ -76,21 +76,21 @@ const SLIDES: Slide[] = [
   },
   {
     key: "progress",
-    badge: "LEVELS & LADDER",
+    badge: "LEVELS & STREAKS",
     icon: "star-circle",
     tone: "positive",
     title: "Level Up & Climb",
-    subtitle: "Complete level challenges to earn XP. Levels unlock exclusive gear, and your weekly results move you up the ladder.",
+    subtitle: "Complete level challenges to earn XP. Levels unlock exclusive gear, and a daily pick keeps your streak going.",
     bullets: [
       {
-        icon: "stairs-up",
-        title: "Weekly Ladder",
-        desc: "Compete against a group of similar players each week — finish high to promote from Bronze toward Diamond.",
+        icon: "fire",
+        title: "Pick Streaks & Freezes",
+        desc: "Make a pick each day to build a streak. A freeze covers a day you miss, and you earn another every seven days.",
       },
       {
-        icon: "ticket-percent-outline",
-        title: "Season Pass",
-        desc: "Season XP fills your pass track. Claim each tier's reward as you reach it.",
+        icon: "account-multiple",
+        title: "Friend Streaks",
+        desc: "When you and a friend both pick on the same day, you build a shared streak. Miss a day and it ends for both of you.",
       },
       {
         icon: "trophy-award",
@@ -109,8 +109,8 @@ const SLIDES: Slide[] = [
     bullets: [
       {
         icon: "podium",
-        title: "Bankroll, H2H, Pick'em, Survivor & Bracket",
-        desc: "Pick the format: classic bankroll, weekly head-to-head matchups, Pick'em, Survivor, or a Bracket challenge.",
+        title: "Bankroll, H2H, Pick'em & Survivor",
+        desc: "Pick the format: classic bankroll, head-to-head matchups, Pick'em or Survivor. Run it for a weekend or a whole season.",
       },
       {
         icon: "sword-cross",

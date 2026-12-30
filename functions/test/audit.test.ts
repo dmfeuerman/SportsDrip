@@ -142,8 +142,8 @@ test("daily pick streak counts consecutive ET days and adds a small bonus to pri
     { tier: "bronze" }
   );
   assert.equal(claim.streakDays, 2);
-  assert.equal(claim.streakBonus, 100);
-  assert.equal(claim.rewardCredits, claim.baseCredits + 100);
+  assert.equal(claim.streakBonus, 20);
+  assert.equal(claim.rewardCredits, claim.baseCredits + 20);
 });
 
 // ---------------------------------------------------------------------------

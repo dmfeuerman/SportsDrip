@@ -18,17 +18,28 @@ export function useResolvedOutfit(equipped: Equipped, catalog: Map<string, Catal
   return useMemo(() => resolveOutfit(equipped, catalog), [sig, catalog]);
 }
 
-export const pieceRef = (p: Pick<OutfitPiece, "template" | "url" | "version">): AssetRef =>
-  p.template ? { key: p.template } : { url: p.url!, version: p.version ?? null };
+export const pieceRef = (
+  p: Pick<OutfitPiece, "template" | "url" | "version">,
+  bodyFrame?: AvatarConfig["bodyFrame"]
+): AssetRef => {
+  if (p.template) {
+    const femKey = `${p.template}_fem`;
+    return { key: bodyFrame === "fem" && assetEntry(femKey) ? femKey : p.template };
+  }
+  return { url: p.url!, version: p.version ?? null };
+};
 
 const warned = new Set<string>();
 
 /** Loads every garment in `pieces`; ones that fail are left out (and logged once). */
-export async function loadGarments(pieces: OutfitPiece[]): Promise<GarmentSource[]> {
+export async function loadGarments(
+  pieces: OutfitPiece[],
+  bodyFrame?: AvatarConfig["bodyFrame"]
+): Promise<GarmentSource[]> {
   const out = await Promise.all(
     pieces.map(async (piece) => {
       try {
-        return { piece, gltf: await loadAsset(pieceRef(piece)) };
+        return { piece, gltf: await loadAsset(pieceRef(piece, bodyFrame)) };
       } catch (e) {
         const id = `${piece.itemId}`;
         if (!warned.has(id)) {
@@ -44,10 +55,16 @@ export async function loadGarments(pieces: OutfitPiece[]): Promise<GarmentSource
 
 /** Asset keys of the appearance parts a look needs (null where the look has none, or the asset isn't bundled). */
 export function partKeys(avatar: AvatarConfig, hairMode?: HairMode | null) {
+  const isFem = avatar.bodyFrame === "fem";
   const h = hairAssetKey(avatar.hairStyle, hairMode);
   const f = facialHairAssetKey(avatar.facialHair);
+  const resolveKey = (k: string | null) => {
+    if (!k) return null;
+    if (isFem && assetEntry(`${k}_fem`)) return `${k}_fem`;
+    return assetEntry(k) ? k : null;
+  };
   // Tattoos render directly in the skin shader (tattoos.ts) on both hero and legacy rigs.
-  return { hair: h && assetEntry(h) ? h : null, facialHair: f && assetEntry(f) ? f : null, tattoos: [] as string[] };
+  return { hair: resolveKey(h), facialHair: resolveKey(f), tattoos: [] as string[] };
 }
 
 const loadPart = (key: string | null) =>
@@ -101,14 +118,14 @@ const outfitSig = (outfit: ResolvedOutfit) =>
 
 /** Everything the look needs, if it's all already in memory (no await, no flash). */
 function peekAll(avatar: AvatarConfig, outfit: ResolvedOutfit): Omit<AvatarAssets, "status" | "avatar" | "outfit"> | null {
-  const baseKey = baseEntry(avatar.base).key;
+  const baseKey = baseEntry(avatar.base, avatar.bodyFrame).key;
   const base = peekAsset({ key: baseKey });
   if (!base) return null;
   const parts = peekParts(avatar, outfit.hairMode);
   if (!parts) return null;
   const garments: GarmentSource[] = [];
   for (const piece of outfit.pieces) {
-    const gltf = peekAsset(pieceRef(piece));
+    const gltf = peekAsset(pieceRef(piece, avatar.bodyFrame));
     if (!gltf) return null;
     garments.push({ piece, gltf });
   }
@@ -125,7 +142,7 @@ type Loaded = { key: string; base: GLTF; parts: AppearanceParts; garments: Garme
  * without its clothes or an outfit missing a piece.
  */
 export function useAvatarAssets(avatar: AvatarConfig, outfit: ResolvedOutfit): AvatarAssets {
-  const baseKey = baseEntry(avatar.base).key;
+  const baseKey = baseEntry(avatar.base, avatar.bodyFrame).key;
   const keys = partKeys(avatar, outfit.hairMode);
   const key = `${baseKey}|${keys.hair ?? "-"}|${keys.facialHair ?? "-"}|${keys.tattoos.join("+") || "-"}|${outfitSig(outfit)}`;
 
@@ -137,7 +154,7 @@ export function useAvatarAssets(avatar: AvatarConfig, outfit: ResolvedOutfit): A
   useEffect(() => {
     if (!need) return;
     let alive = true;
-    Promise.all([loadAsset({ key: baseKey }), loadParts(avatar, outfit.hairMode), loadGarments(outfit.pieces)])
+    Promise.all([loadAsset({ key: baseKey }), loadParts(avatar, outfit.hairMode), loadGarments(outfit.pieces, avatar.bodyFrame)])
       .then(([base, parts, garments]) => alive && setLoaded({ key, base, parts, garments }))
       .catch((e) => {
         console.warn("[avatar] base model failed to load", e);

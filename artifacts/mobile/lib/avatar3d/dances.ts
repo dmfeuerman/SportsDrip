@@ -17,7 +17,7 @@
  *  - Every move eases in from and back out to the idle stance.
  */
 import * as THREE from "three";
-import { env, qe, Q, restHand, RELAXED_POLE, sample, Skeleton, smooth, V, type Parents, type Pose, type Rest } from "./reactions";
+import { env, poseFingers, qe, Q, restHand, RELAXED_POLE, sample, Skeleton, smooth, V, type FingerStyle, type Parents, type Pose, type Rest } from "./reactions";
 
 export type DanceId =
   | "two_step"
@@ -50,10 +50,14 @@ const SIDE: Array<{ s: Side; g: 1 | -1 }> = [
 const TAU = Math.PI * 2;
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
-/** Fast-in, soft-landing step (for hits): reaches ~90% in the first third. */
+/**
+ * Accent step (for hits): eases out of rest (no instant jolt), travels briskly
+ * and lands softly, front-weighted so it still reads as a hit.
+ */
 const hit = (t: number, a: number, b: number) => {
   const x = clamp01((t - a) / (b - a));
-  return 1 - Math.pow(1 - x, 3);
+  const s = x * x * (3 - 2 * x);
+  return 1 - (1 - s) * (1 - s);
 };
 /** Downbeat dip: 1 on the beat, 0 on the "and", with a little dwell at the bottom. */
 const dip = (b: number) => Math.pow(0.5 + 0.5 * Math.cos(TAU * b), 1.6);
@@ -96,6 +100,9 @@ const fitted = new WeakSet<Pose>();
 const AUTHORED = { halfShoulder: 0.188, arm: 0.542, leg: 0.818 };
 
 class Kit {
+  /** Clip time and length while a move is being built (set per frame by buildDanceClip). */
+  t = 0;
+  dur = 1;
   readonly ankle: Record<Side, THREE.Vector3>;
   readonly floorY: number;
   /** Width (x), arm-length (y, z) and leg-length scale from the authored body to this one. */
@@ -159,36 +166,16 @@ class Kit {
    *   fist    : curled fist (shimmy, floss, robot, shiver)
    *   point   : index extended, ring/pinky curled, thumb tucked (disco point, champion spin)
    */
-  fingers(p: Pose, s: Side, style: "relaxed" | "open" | "fist" | "point", w = 1) {
-    if (w <= 0 || !this.sk.has(`${s}HandIndex1`)) return;
-    const g = s === "Left" ? 1 : -1;
-    const [idx, rng, thm] =
-      style === "fist" ? [0.85, 0.95, 0.45]
-      : style === "open" ? [-0.28, -0.32, -0.22]
-      : style === "point" ? [-0.22, 0.92, 0.42]
-      : [0.08, 0.14, 0.06];
-    this.rot(p, `${s}HandIndex1`, 0, 0, -g * idx * w);
-    this.rot(p, `${s}HandRing1`, 0, 0, -g * rng * w);
-    this.rot(p, `${s}HandThumb1`, -0.18 * thm * w, 0, -g * thm * 0.75 * w);
+  /** Hand shape for a move (relaxed, open, fist, point) on the full finger rig (all three knuckles + thumb). */
+  fingers(p: Pose, s: Side, style: FingerStyle, w = 1) {
+    // Hands take their shape slowly: over ~0.9 s into the move and back out over the last ~1 s,
+    // so fingers curl and uncurl gently instead of snapping with the arms.
+    const settle = env(this.t, 0.05, 0.95, this.dur - 1.05, this.dur - 0.05);
+    poseFingers(this.sk, p, s, style, w * settle);
   }
 
-  /**
-   * Keeps the hands alive through a move: fingers that a move leaves alone get
-   * a loose relaxed curl, then every finger flexes and settles a little,
-   * index leading, ring/pinky trailing and the thumb lagging further, so the
-   * hand ripples like a real one instead of staying locked in one shape.
-   */
-  fingerLife(p: Pose, t: number) {
-    for (const { s, g } of SIDE) {
-      if (!this.sk.has(`${s}HandIndex1`)) continue;
-      if (!p.local.has(`${s}HandIndex1`)) this.fingers(p, s, "relaxed", 1);
-      const ph = g > 0 ? 0 : 1.9;
-      const wave = (lag: number, f1: number, f2: number) =>
-        0.6 * Math.sin(TAU * f1 * (t - lag) + ph) + 0.4 * Math.sin(TAU * f2 * (t - lag) + ph * 1.7);
-      this.rot(p, `${s}HandIndex1`, 0, 0, -g * (0.07 + 0.09 * wave(0, 0.83, 1.37)));
-      this.rot(p, `${s}HandRing1`, 0, 0, -g * (0.09 + 0.1 * wave(0.09, 0.83, 1.37)));
-      this.rot(p, `${s}HandThumb1`, -0.04 * wave(0.18, 0.61, 1.11), 0, -g * (0.03 + 0.06 * wave(0.18, 0.61, 1.11)));
-    }
+  /** Kept as a no-op so fingers do not move during dances. */
+  fingerLife(p: Pose, _t: number) {
     return p;
   }
 
@@ -251,8 +238,8 @@ interface MoveSpec {
   build: (k: Kit, t: number) => Pose;
 }
 
-/** Soft envelope every move uses: in over ~0.3s, out over the last ~0.45s. */
-const envelope = (t: number, dur: number) => env(t, 0.0, 0.32, dur - 0.5, dur - 0.04);
+/** Soft envelope every move uses: in over ~0.55s, out over the last ~0.7s, so the arms never rush out of or back into the idle stance. */
+const envelope = (t: number, dur: number) => env(t, 0.0, 0.55, dur - 0.75, dur - 0.04);
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Two-Step: step out, close, step out the other way, close. Weight travels
@@ -336,9 +323,9 @@ const HYPE_CLAP: MoveSpec = {
     const apart = ph < 0.5 ? smooth(ph, 0.04, 0.45) : 1 - smooth(ph, 0.55, 0.98);
     for (const { s, g } of SIDE) {
       k.rot(p, `${s}Shoulder`, -0.04 * high * on, 0, g * 0.32 * high * on);
-      const lowMeet = V(-0.11, -0.21, 0.4);
+      const lowMeet = V(-0.12, -0.21, 0.4);
       const lowOpen = V(0.06, -0.17, 0.33);
-      const hiMeet = V(-0.12, 0.36, 0.2);
+      const hiMeet = V(-0.13, 0.36, 0.2);
       const hiOpen = V(0.0, 0.34, 0.17);
       const meet = swing(lowMeet, hiMeet, high);
       const open = swing(lowOpen, hiOpen, high);
@@ -405,7 +392,7 @@ const RAISE_THE_ROOF: MoveSpec = {
     k.rot(p, "Hips", 0, 0.06 * side * on, -0.06 * side * on);
     // push: 1 at full extension just after the beat.
     const ph = ((b % 1) + 1) % 1;
-    const push = (ph < 0.4 ? hit(ph, 0, 0.36) : 1 - smooth(ph, 0.42, 0.98)) * smooth(t, 0.3, 0.55);
+    const push = (ph < 0.5 ? hit(ph, 0, 0.48) : 1 - smooth(ph, 0.5, 1.0)) * smooth(t, 0.3, 0.7);
     k.spineChain(p, () => [-0.05 * push * on, 0.05 * side * on, 0.1 * side * on]);
     k.rot(p, "Head", (-0.12 * push + 0.06 * dip(b - 0.2)) * on, 0, -0.05 * side * on);
     for (const { s, g } of SIDE) {
@@ -413,8 +400,9 @@ const RAISE_THE_ROOF: MoveSpec = {
       const low = V(0.13, 0.08, 0.14);
       const high = V(0.12, 0.37, 0.12);
       k.hand(p, s, swing(low, high, push), V(1, -0.4, -0.2), on, V(0, 0, 1));
-      // Wrists flex back on the push, heels of the hands leading.
-      k.rot(p, `${s}Hand`, 0, 0, g * 0.6 * push * on);
+      // Wrists flex back on the push, heels of the hands leading (following the arm a beat later).
+      const lagPush = (ph < 0.6 ? hit(ph, 0.06, 0.58) : 1 - smooth(ph, 0.6, 1.0)) * smooth(t, 0.3, 0.7);
+      k.rot(p, `${s}Hand`, 0, 0, g * 0.4 * lagPush * on);
       k.fingers(p, s, "open", on);
     }
     return p;
@@ -431,11 +419,12 @@ const THE_DAB: MoveSpec = {
     const p = k.pose();
     const on = envelope(t, this.duration);
     // dir +1 = dab to the character's right (left arm tucked, right arm out).
-    const d1 = hit(t, 0.98, 1.24) * (1 - smooth(t, 2.0, 2.25));
-    const d2 = hit(t, 2.22, 2.48) * (1 - smooth(t, 3.45, 3.85));
+    // The two dabs never overlap: the first is fully down before the second starts, so the arms never swap mid-air.
+    const d1 = hit(t, 0.86, 1.4) * (1 - smooth(t, 1.85, 2.25));
+    const d2 = hit(t, 2.27, 2.81) * (1 - smooth(t, 3.45, 3.95));
     const dir = d1 > 0.001 ? 1 : -1;
     const w = Math.max(d1, d2);
-    const settle = 0.015 * Math.sin((t - (dir > 0 ? 1.18 : 2.45)) * 18) * Math.exp(-6 * Math.max(0, t - (dir > 0 ? 1.18 : 2.45))) * w;
+    const settle = 0.015 * Math.sin((t - (dir > 0 ? 1.3 : 2.7)) * 18) * Math.exp(-6 * Math.max(0, t - (dir > 0 ? 1.3 : 2.7))) * w;
     const bounce = dip((t - 0.15) / 0.42) * (1 - smooth(t, 0.8, 1.0));
     k.foot(p, "Left", V(0.05 * on, 0, 0), { yaw: 0.15 * on });
     k.foot(p, "Right", V(-0.05 * on, 0, 0), { yaw: -0.15 * on });
@@ -459,6 +448,7 @@ const THE_DAB: MoveSpec = {
         // Straight out and up to the side, angled slightly forward to clear the shoulder.
         k.hand(p, s, swing(relaxedOff, V(0.46, 0.3, 0.14), w), V(0.2, -0.3, -1).lerp(V(0.6, -1, -0.5), 1 - w), on);
       }
+      k.fingers(p, s, "open", on);
     }
     return p;
   },
@@ -498,9 +488,11 @@ const SPRINKLER: MoveSpec = {
     k.rot(p, "Neck", 0.04 * tick * on, yaw * 0.15, 0);
     k.rot(p, "Head", (0.05 * tick - 0.03) * on, yaw * 0.2, 0.05 * on);
     // Left hand behind the head, elbow high and out.
-    k.hand(p, "Left", V(-0.1, 0.27, -0.08), V(0.85, -0.15, -0.5), on * smooth(t, 0, 0.6), undefined, V(1, 0, 0));
+    k.hand(p, "Left", V(-0.1, 0.27, -0.08), V(0.85, -0.15, -0.5), on * smooth(t, 0.1, 0.95), undefined, V(1, 0, 0));
+    k.fingers(p, "Left", "relaxed", on);
     // Right arm straight out in front, slightly down, with a little flick on each tick.
     k.hand(p, "Right", V(-0.05, -0.03 + 0.03 * tick, 0.5), V(0.2, -1, -0.2), on, V(-0.3, -1, 0));
+    k.fingers(p, "Right", "open", on);
     return p;
   },
 };
@@ -513,13 +505,13 @@ const DISCO_POINT: MoveSpec = {
   duration: 5.0,
   face: "grin",
   build(k, t) {
-    const BEAT = 0.55;
+    const BEAT = 0.7;
     const p = k.pose();
     const on = envelope(t, this.duration);
     const b = Math.max(0, (t - 0.35) / BEAT);
-    // up: 1 pointing high (even beats), 0 pointing low (odd beats). Snappy.
+    // up: 1 pointing high (even beats), 0 pointing low (odd beats); the arm sweeps across most of each beat.
     const ph = b % 2;
-    const up = ph < 1 ? hit(ph, 0, 0.42) : 1 - hit(ph - 1, 0, 0.42);
+    const up = ph < 1 ? hit(ph, 0, 1) : 1 - hit(ph - 1, 0, 1);
     const upK = THREE.MathUtils.clamp(up, 0, 1);
     const pop = upK * 2 - 1; // +1 up beat: hips out to the right; −1: hips left
     k.foot(p, "Left", V(0.05 * on, 0, 0.01), { yaw: 0.12 * on });
@@ -553,14 +545,14 @@ const THE_ROBOT: MoveSpec = {
     const p = k.pose();
     const on = envelope(t, this.duration);
     const TICK = 0.3;
-    // Each value holds, then snaps to the next in ~0.13s with a little mechanical ring.
+    // Each value holds briefly, then moves to the next in ~0.28s with a little mechanical ring.
     const snap = (keys: number[], t0: number) => {
       const x = Math.max(0, (t - t0) / TICK);
       const i = Math.min(keys.length - 1, Math.floor(x));
       const prev = keys[Math.max(0, i - 1)]!;
       const cur = keys[i]!;
       const f = (x - i) * TICK;
-      const k1 = hit(f, 0, 0.13);
+      const k1 = hit(f, 0, 0.28);
       const ring = Math.sin(f * 60) * Math.exp(-f * 30) * 0.08;
       return i === 0 ? cur : lerp(prev, cur, k1) + (cur - prev) * ring;
     };
@@ -583,13 +575,15 @@ const THE_ROBOT: MoveSpec = {
       const x = Math.max(0, (t - 0.4) / TICK);
       const i = Math.min(keys.length - 1, Math.floor(x));
       const from = keys[Math.max(0, i - 1)]!, to = keys[i]!;
-      const kk = i === 0 ? 1 : smooth((x - i) * TICK, 0, 0.17);
+      const kk = i === 0 ? 1 : smooth((x - i) * TICK, 0, 0.28);
       return { off: swing(A[from]!, A[to]!, kk), pole: P[from]!.clone().lerp(P[to]!, kk) };
     };
     const lA = arm([0, 1, 1, 1, 2, 2, 1, 1, 1, 3, 1, 1, 0, 0, 0, 0]);
     const rA = arm([0, 1, 1, 2, 2, 1, 1, 1, 3, 1, 1, 1, 0, 0, 0, 0]);
     k.hand(p, "Left", lA.off, lA.pole, on);
     k.hand(p, "Right", rA.off, rA.pole, on);
+    k.fingers(p, "Left", "open", on);
+    k.fingers(p, "Right", "open", on);
     return p;
   },
 };
@@ -631,7 +625,8 @@ const THE_FLOSS: MoveSpec = {
       // so the forearms pass in front of / behind the body instead of through it.
       const z = (isFront ? 0.4 : -0.38) * k.sArm * smooth(edge, 0, 0.35);
       const target = V(hip.x + span * x + 0.1 * g * k.sx, hip.y + (-0.14 + 0.04 * Math.abs(x)) * k.sArm, hip.z + z);
-      k.handAt(p, s, target, isFront ? V(g * 0.5, 0.1, 1) : V(g * 0.8, 0.1, -1), on);
+      // Elbow points the way the hand is passing (front or back), turning over smoothly at the sides.
+      k.handAt(p, s, target, V(g * 0.7, 0.1, z / (0.39 * k.sArm)), on);
       k.fingers(p, s, "fist", on);
     }
     return p;
@@ -656,7 +651,7 @@ const CHAMPION_SPIN: MoveSpec = {
     const inAir = t > T_OFF && t < T_LAND;
     const height = inAir ? 4 * 0.2 * airK * (1 - airK) : 0;
     const spin = TAU * smooth(airK, 0, 1);
-    const pose = smooth(t, T_LAND + 0.35, T_LAND + 0.65) * (1 - smooth(t, 3.4, 4.0));
+    const pose = smooth(t, T_LAND + 0.3, T_LAND + 0.95) * (1 - smooth(t, 3.4, 4.0));
     p.hips.y += height - 0.12 * crouch - 0.012 * on;
     const yaw = Q().setFromAxisAngle(V(0, 1, 0), spin);
     p.local.set("Hips", yaw.clone().multiply(qe(0.08 * crouch, -0.1 * pose, 0)));
@@ -677,7 +672,7 @@ const CHAMPION_SPIN: MoveSpec = {
     k.rot(p, "Head", -0.12 * crouch - 0.2 * pose, 0.15 * pose, 0);
     // Wind up: arms swing back; air: tucked to the chest; finish: right hand to the sky, left on the hip.
     const wind = smooth(t, 0.1, 0.5) * (1 - smooth(t, 0.5, T_OFF));
-    const tucked = smooth(t, T_OFF - 0.08, T_OFF + 0.08) * (1 - smooth(t, T_LAND - 0.05, T_LAND + 0.2));
+    const tucked = smooth(t, T_OFF - 0.16, T_OFF + 0.1) * (1 - smooth(t, T_LAND - 0.05, T_LAND + 0.3));
     for (const { s } of SIDE) {
       const relaxed = V(0.02, -0.48, 0.02);
       const back = V(0.06, -0.4, -0.22);
@@ -688,7 +683,15 @@ const CHAMPION_SPIN: MoveSpec = {
         k.rot(p, "RightShoulder", -0.04 * pose * on, 0, -0.34 * pose * on);
         off = swing(off, V(0.13, 0.4, 0.14), pose);
         pole = pole.lerp(V(1, -0.3, -0.4), pose);
-        k.fingers(p, s, pose > 0.3 ? "point" : "fist", on);
+        // Fist through wind-up and spin, unfurls briskly into #1 point as the arm rises,
+        // holds the #1 finger up while raised, and relaxes straight to idle as the arm lowers back to A-pose.
+        const pointUp = smooth(t, T_LAND + 0.32, T_LAND + 0.67);
+        const fistIn = smooth(t, 0.05, 0.45) * (1 - pointUp);
+        const pointHold = pointUp * (1 - smooth(t, 3.55, 4.05));
+        const relaxW = Math.max(0, 1 - fistIn - pointHold);
+        poseFingers(k.sk, p, s, "relaxed", relaxW);
+        poseFingers(k.sk, p, s, "fist", fistIn);
+        poseFingers(k.sk, p, s, "point", pointHold);
       } else {
         off = swing(off, V(0.0, -0.37, -0.02), pose);
         pole = pole.lerp(V(1, 0, -0.4), pose);
@@ -723,6 +726,7 @@ function shiverPose(k: Kit, t: number, on: number): Pose {
     k.rot(p, `${s}Shoulder`, -0.12 * on, 0, g * (0.28 + 0.05 * shake) * on);
     const tremble = V(0.006 * shake * g, 0.008 * shake, 0);
     k.hand(p, s, V(-0.3, -0.16, 0.2).add(tremble), V(0.9, -0.6, -0.2), on, V(-0.8, 0, -0.4));
+    poseFingers(k.sk, p, s, "fist", on);
   }
   return p;
 }
@@ -802,45 +806,63 @@ const IDLE_CHECK_WATCH: MoveSpec = {
 };
 
 /** Two slow rolls of the shoulders, up, back and down, arms hanging loose. */
+/**
+ * Two slow backward shoulder rolls (forward, up, back, down), the way someone
+ * loosens up while waiting. The collarbones do the work; the arms hang and
+ * just ride along, swinging back a little and turning the palms out as the
+ * chest opens, then settling. The chest lifts on the way up, the neck
+ * lengthens at the top.
+ */
 const IDLE_SHOULDER_ROLL: MoveSpec = {
-  duration: 3.6,
+  duration: 4.2,
   face: "cool",
   build(k, t) {
     const p = k.pose();
     const on = settle(t, this.duration);
     waitStance(k, p, t, on, 1);
-    const roll = smooth(t, 0.3, 0.7) * (1 - smooth(t, 2.9, 3.3));
-    const a = TAU * clamp01((t - 0.4) / 2.6) * 2;
-    const up = 0.5 - 0.5 * Math.cos(a);
+    const roll = smooth(t, 0.3, 0.8) * (1 - smooth(t, 3.4, 3.9));
+    const a = TAU * 2 * smooth(t, 0.45, 3.65);
+    const lift = (0.5 - 0.5 * Math.cos(a)) * roll; // 0 → 1 (top) → 0 each roll
+    const back = -Math.sin(a) * roll; // forward on the way up, back on the way down
+    const open = Math.max(0, back);
     for (const { s, g } of SIDE) {
-      k.rot(p, `${s}Shoulder`, -0.16 * Math.sin(a) * roll, 0, g * 0.24 * up * roll);
-      // The arms ride the roll: elbows soften and the hands come forward on the way up,
-      // then the arms straighten and stretch out and back as the shoulders roll back.
-      const back = Math.max(0, Math.sin(a)), fwd = Math.max(0, -Math.sin(a));
-      const off = V(0.02 + 0.12 * back + 0.04 * up, -0.48 + 0.07 * up * fwd + 0.02 * back, 0.02 + 0.1 * fwd - 0.16 * back);
-      k.hand(p, s, off, V(0.6, -0.2, -1).lerp(V(0.2, 0.4, -1), back), roll, V(-1, 0, 0.3).lerp(V(0.5, 0, -1), back));
-      k.fingers(p, s, "relaxed", on * (1 - back));
-      k.fingers(p, s, "open", back * roll);
+      // Collarbone: elevate (z) and retract / protract (y).
+      k.rot(p, `${s}Shoulder`, 0, g * 0.16 * back, g * 0.2 * lift);
     }
-    k.spineChain(p, () => [0.03 * Math.sin(a) * roll, 0, 0], [0, 0.3, 0.4, 0.3, 0.2]);
-    k.rot(p, "Head", 0.04 * up * roll, 0, 0.06 * Math.sin(a / 2) * roll);
+    k.spineChain(p, () => [-0.05 * lift - 0.03 * open, 0, 0], [0.15, 0.3, 0.4, 0.2, 0.15]);
+    k.rot(p, "Head", -0.05 * lift + 0.03 * open, 0, 0.04 * Math.sin(a / 2) * roll);
+    const c = k.chest(p);
+    for (const { s, g } of SIDE) {
+      // Arms hang from the moving shoulders and swing back a touch as the chest opens.
+      const hang = restHand(k.sk, s, p);
+      const off = V(g * 0.02 * open, 0.012 * lift, -0.04 * open + 0.02 * Math.max(0, -back)).applyQuaternion(c.q);
+      // Palms turn from facing the thighs to facing forward as the shoulders draw back.
+      const palm = V(-g, 0, 0).lerp(V(-g * 0.35, 0, 1), 0.7 * open).normalize().applyQuaternion(c.q);
+      k.handAt(p, s, hang.add(off), V(0, 0.2, -1).applyQuaternion(c.q), on, palm);
+      poseFingers(k.sk, p, s, "relaxed", 1 - 0.8 * open);
+      poseFingers(k.sk, p, s, "open", 0.8 * open);
+    }
     return p;
   },
 };
 
 /**
- * Arms crossed. Positions are in the chest's frame, measured from Spine2 on
- * the hero body (x toward the arm's own side, y up, z forward) and fitted to
- * other proportions by shoulder width and arm length. The right forearm goes
- * underneath, its hand cupping the left elbow; the left forearm rests on top,
- * its hand on the right upper arm. Each arm travels in along a curve out in
- * front of the body, the lower arm first, so neither passes through the torso
- * or the other arm; they leave in the opposite order.
+ * Arms crossed, folded in close: elbows by the sides, forearms level and
+ * stacked against the lower chest. The right forearm goes underneath, its hand
+ * tucked in under the left elbow; the left forearm lies on top of it, its
+ * fingers wrapped round the right arm just above the elbow. Positions are in the chest's frame from
+ * Spine2 on the hero body (x toward the arm's own side, y up, z forward),
+ * fitted to other proportions by shoulder width and arm length. The under arm
+ * folds in first and the top arm comes over it from the front; they unfold in
+ * the opposite order.
  */
 const CROSS = {
-  under: { wrist: V(-0.01, -0.075, 0.18), via: V(0.12, -0.2, 0.33), pole: V(0.72, -0.69, 0.04), palm: V(-0.2, 1, -0.2) },
-  over: { wrist: V(-0.01, 0.01, 0.21), via: V(0.14, -0.12, 0.42), pole: V(0.75, -0.57, 0.32), palm: V(-0.3, 0, -1) },
+  under: { wrist: V(-0.085, -0.115, 0.175), via: V(0.18, -0.26, 0.28), pole: V(0.55, -1.0, 0.35), palm: V(0.15, -0.25, -1.0), flex: 0.28, grip: 0.35, protract: 0.18, lift: -0.02 },
+  over: { wrist: V(-0.115, -0.055, 0.215), via: V(0.16, -0.08, 0.36), pole: V(0.65, -0.85, 0.45), palm: V(-0.2, -0.35, -1.0), flex: 0.32, grip: 0.45, protract: 0.18, lift: 0.0 },
 };
+const UNDER = "Right" as Side;
+/** Elbow hint while an arm is folding: down, a little out and back. */
+const ELBOW_DOWN = V(0.35, -1, -0.25).normalize();
 const HERO_HALF_SHOULDER = 0.2065;
 const HERO_ARM = 0.482;
 
@@ -851,48 +873,57 @@ const IDLE_ARMS_CROSSED: MoveSpec = {
     const p = k.pose();
     const dur = this.duration;
     const on = settle(t, dur);
-    const breath = waitStance(k, p, t, on, -1);
+    const breath = waitStance(k, p, t, on, 1);
     // A slow look off to the side and back, a little impatient tilt.
     const look = Math.sin((TAU * t) / 7.0);
     k.rot(p, "Head", 0.04 * on, 0.22 * look * on, 0.05 * on);
-    // Shoulders draw forward a touch, as they do when the arms fold.
-    for (const { s, g } of SIDE) k.rot(p, `${s}Shoulder`, 0, -g * 0.08 * on, g * 0.03 * on);
+    const specOf = (s: Side) => (s === UNDER ? CROSS.under : CROSS.over);
+    // Shoulders draw forward slightly as the arms fold so the forearms cross cleanly without strain.
+    for (const { s, g } of SIDE) {
+      const spec = specOf(s);
+      k.rot(p, `${s}Shoulder`, 0, -g * spec.protract * on, g * spec.lift * on);
+    }
 
     const w = k.sk.restWorld;
     const hw = w.get("LeftArm")!.distanceTo(w.get("RightArm")!) / 2;
     const arm = w.get("LeftArm")!.distanceTo(w.get("LeftForeArm")!) + w.get("LeftForeArm")!.distanceTo(w.get("LeftHand")!);
     const fx = hw / HERO_HALF_SHOULDER, fa = arm / HERO_ARM;
     const c = k.chest(p);
-    const spine2 = w.get("Spine2")!;
     // Chest-frame point (x toward side g) → world.
     const at = (v: THREE.Vector3, g: number) => V(v.x * g * fx, v.y * fa, v.z * fa).applyQuaternion(c.q).add(c.p);
     const dir = (v: THREE.Vector3, g: number) => V(v.x * g, v.y, v.z).applyQuaternion(c.q);
-    void spine2;
 
-    // Right arm (under) moves first and leaves last.
+    // The under arm folds in first; the top arm comes over it and leaves first.
     const kUnder = smooth(t, 0.15, 1.05) * (1 - smooth(t, dur - 1.15, dur - 0.2));
-    const kOver = smooth(t, 0.5, 1.45) * (1 - smooth(t, dur - 1.6, dur - 0.7));
+    const kOver = smooth(t, 0.4, 1.35) * (1 - smooth(t, dur - 1.7, dur - 0.8));
     for (const { s, g } of SIDE) {
-      const spec = s === "Right" ? CROSS.under : CROSS.over;
-      const kk = s === "Right" ? kUnder : kOver;
+      const spec = specOf(s);
+      const u = s === UNDER ? kUnder : kOver;
       const relaxed = restHand(k.sk, s, p);
-      const end = at(spec.wrist.clone().add(V(0, 0.004 * breath, 0)), g);
+      const end = at(spec.wrist.clone().add(V(0, 0.003 * breath, 0)), g);
       const via = at(spec.via, g);
-      // Quadratic curve relaxed → (out in front) → crossed.
-      const u = kk;
+      // Quadratic curve relaxed → (out in front) → folded.
       const target = relaxed.multiplyScalar((1 - u) * (1 - u)).add(via.multiplyScalar(2 * u * (1 - u))).add(end.multiplyScalar(u * u));
+      // Gentle palmward wrist flex so each hand wraps naturally onto the opposite arm.
+      k.rot(p, `${s}Hand`, 0, 0, -g * spec.flex * u);
       p.hands[s] = {
         target,
-        pole: RELAXED_POLE.clone().lerp(dir(spec.pole, g), u).normalize(),
+        // On the way in the elbow drops and stays by the side (no chicken wing), then settles into place.
+        pole: RELAXED_POLE.clone().multiplyScalar((1 - u) * (1 - u)).add(dir(ELBOW_DOWN, g).multiplyScalar(2 * u * (1 - u))).add(dir(spec.pole, g).normalize().multiplyScalar(u * u)).normalize(),
         palm: dir(spec.palm, g).normalize(),
         palmW: u,
       };
+      // Fingers close round the other arm: the top hand grips the upper arm, the under hand curls in under the elbow.
+      poseFingers(k.sk, p, s, "relaxed", 1 - u);
+      poseFingers(k.sk, p, s, "fist", spec.grip * u);
     }
-    // Under hand cups the elbow loosely; the top hand rests on the arm, fingers idly tapping.
-    k.fingers(p, "Right", "relaxed", on);
-    const tap = Math.max(0, Math.sin(TAU * 2.2 * t)) * smooth(t, 3.0, 3.2) * (1 - smooth(t, 4.4, 4.6));
-    k.fingers(p, "Left", "relaxed", on);
-    k.rot(p, "LeftHandIndex1", 0, 0, -0.35 * tap * kOver);
+    // The top hand's fingers drum on the arm for a moment, index first.
+    const over: Side = UNDER === "Left" ? "Right" : "Left";
+    const go = over === "Left" ? 1 : -1;
+    const drumming = smooth(t, 3.0, 3.2) * (1 - smooth(t, 4.4, 4.6)) * kOver;
+    for (const [f, lag] of [["Index", 0], ["Middle", 0.08], ["Ring", 0.16], ["Pinky", 0.24]] as const) {
+      k.rot(p, `${over}Hand${f}1`, 0, 0, go * 0.25 * Math.max(0, Math.sin(TAU * 2.2 * (t - lag))) * drumming);
+    }
     return p;
   },
 };
@@ -924,6 +955,9 @@ export const isDanceId = (id: string): id is DanceId => id in DANCES;
 /** Moves that loop until stopped instead of playing once. */
 export const LOOPING = new Set<DanceId>(["shiver_loop"]);
 
+/** Moves whose shake is the point: sampled as is, not smoothed (smoothing would erase the tremble). */
+const CRISP = new Set<DanceId>(["shiver", "shiver_loop"]);
+
 type Built = { clip: THREE.AnimationClip; face: DanceFace } | null;
 
 /**
@@ -949,7 +983,11 @@ export function buildDanceClip(id: DanceId, rest: Rest, parents: Parents): Built
     const sk = new Skeleton(rest, parents);
     const kit = new Kit(sk, rest.get("Hips")!.clone());
     const spec = DANCES[id];
-    out = { clip: sample(sk, `dance_${id}`, spec.duration, 30, (t) => kit.fingerLife(kit.fitHips(spec.build(kit, t)), t)), face: spec.face };
+    out = { clip: sample(sk, `dance_${id}`, spec.duration, 30, (t) => {
+      kit.t = t;
+      kit.dur = spec.duration;
+      return kit.fingerLife(kit.fitHips(spec.build(kit, t)), t);
+    }, { loop: LOOPING.has(id), smooth: !CRISP.has(id) }), face: spec.face };
   }
   shared.set(key, out);
   return out;

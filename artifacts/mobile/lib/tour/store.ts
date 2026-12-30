@@ -132,7 +132,7 @@ export function endTour(finished = false) {
 }
 
 /**
- * A returning player skipped a first-run tutorial: it's marked done and nothing
+ * The player skipped a first-run tutorial: it's marked done and nothing
  * is done on their behalf (no auto-placed bet).
  */
 export function skipTour() {

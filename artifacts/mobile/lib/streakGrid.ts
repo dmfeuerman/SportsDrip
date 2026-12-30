@@ -39,3 +39,16 @@ export function weekRecord(results: Record<string, DailyResult | undefined>, now
   }
   return { w, l };
 }
+
+/** Freezes banked; players who have never had the field start with one (functions/src/lib/streak.ts). */
+export function freezesOf(s: { freezes?: number } | null | undefined): number {
+  const n = s?.freezes;
+  return typeof n === "number" && Number.isFinite(n) ? Math.max(0, Math.min(2, Math.floor(n))) : 1;
+}
+
+/** Whether the streak still stands at `now`: picked today or yesterday, or the missed days are covered by freezes. */
+export function streakAliveAt(s: { count?: number; lastDay?: string; freezes?: number } | null | undefined, now: number): boolean {
+  if (!s?.lastDay || !(s.count && s.count > 0)) return false;
+  const days = Math.round((Date.parse(`${nyDayOf(now)}T00:00:00Z`) - Date.parse(`${s.lastDay}T00:00:00Z`)) / DAY);
+  return days >= 0 && days - 1 <= freezesOf(s);
+}

@@ -205,7 +205,7 @@ test("pot: the winner takes the whole pot, once, with a popup each side", async 
   finishGame("g1", 110, 100);
   const n = await Promise.all([settleChallengesForGame("g1"), settleChallengesForGame("g1"), sweepChallenges()]);
   assert.equal(n.reduce((a, b) => a + b, 0), 1);
-  assert.equal(balance("amy"), 1200);
+  assert.equal(balance("amy"), 1450, "the pot plus the first win of the day bonus (250)");
   assert.equal(balance("ben"), 800);
   assert.equal(ch(id).status, "settled");
   assert.equal(ch(id).winnerUid, "amy");
@@ -220,7 +220,7 @@ test("pot: the winner takes the whole pot, once, with a popup each side", async 
   assert.equal((lost.bet as { teamAbbr: string }).teamAbbr, "NYK");
 
   assert.equal(await settleChallengesForGame("g1"), 0);
-  assert.equal(balance("amy"), 1200);
+  assert.equal(balance("amy"), 1450);
 });
 
 test("odds: the friend who covers the price wins the pot when the pick loses", async () => {
@@ -231,7 +231,7 @@ test("odds: the friend who covers the price wins the pot when the pick loses", a
   finishGame("g1", 90, 99);
   await settleChallengesForGame("g1");
   assert.equal(balance("amy"), 900);
-  assert.equal(balance("ben"), 1100);
+  assert.equal(balance("ben"), 1350);
   assert.equal(ch(id).outcome, "opponent");
 });
 

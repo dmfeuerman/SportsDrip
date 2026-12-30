@@ -1,12 +1,31 @@
 // import { onSchedule } from "firebase-functions/v2/scheduler";
+import { runArena } from "./arena";
 import { onSchedule } from "../lib/onlineSchedule";
 import { logger } from "firebase-functions";
 import { db } from "../lib/economy";
 import { cancelUnstartedLeague, finalizeLeague, payoutLeague } from "../lib/leagueLifecycle";
+import { payFinishBonus } from "../lib/finishBonus";
 import { MIN_LEAGUE_PLAYERS } from "../lib/leagueConfig";
 import { expirePunishments } from "../lib/awards";
 import { closeMatchups } from "./weekly";
 import { chooseDailyPick } from "../callable/dailyPick";
+
+/** How long a finished season waits for games that kicked off before its end. */
+const FINISH_GRACE_MS = 8 * 3_600_000;
+
+/** A game that started before the league's end is still going: its bets should settle, not be voided. */
+async function gamesStillPlaying(league: FirebaseFirestore.QueryDocumentSnapshot, now: number): Promise<boolean> {
+  const endsAt = league.get("endsAt") as number;
+  if (now >= endsAt + FINISH_GRACE_MS) return false;
+  const [bets, picks] = await Promise.all([
+    league.ref.collection("leagueBets").where("status", "==", "pending").limit(200).get(),
+    league.ref.collection("picks").where("status", "==", "pending").limit(200).get(),
+  ]);
+  return [...bets.docs, ...picks.docs].some((b) => {
+    const at = (b.get("startsAt") as number | null) ?? 0;
+    return at > 0 && at < endsAt && at <= now;
+  });
+}
 
 /**
  * Ends leagues whose season is over and pays out anything still owed. Before
@@ -35,6 +54,7 @@ export async function sweepLeagues(now: number): Promise<{ ended: number; paid: 
   }
   for (const d of expired.docs) {
     try {
+      if (await gamesStillPlaying(d, now)) continue;
       // The last week of head-to-head (the playoff) closes at the season end.
       if (d.get("openMatchupWeek")) {
         await closeMatchups(d.id, Math.min(now, d.get("endsAt") as number));
@@ -42,6 +62,7 @@ export async function sweepLeagues(now: number): Promise<{ ended: number; paid: 
       await finalizeLeague(d.id, now);
       ended++;
       paid += await payoutLeague(d.id);
+      await payFinishBonus(d.id, now).catch((err) => logger.warn("finish bonus failed", { leagueId: d.id, error: String(err) }));
     } catch (err) {
       logger.error("finalizeLeague failed", { leagueId: d.id, err });
     }
@@ -57,6 +78,11 @@ export const leagueSweep = onSchedule(
     const now = Date.now();
     const r = await sweepLeagues(now);
     if (r.ended || r.paid || r.cancelled) logger.info("leagueSweep", r);
+    const arena = await runArena(now).catch((err) => {
+      logger.error("arena sweep failed", { error: String(err) });
+      return null;
+    });
+    if (arena?.closed || arena?.wars) logger.info("arena", arena);
     const day = await chooseDailyPick(now).catch((err) => {
       logger.warn("chooseDailyPick failed", { error: String(err) });
       return null;

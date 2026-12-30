@@ -283,7 +283,7 @@ export function useFriends(uid: string | null) {
    * friendRequests documents hold uids only, which is why the Friends screen
    * renders "Someone wants to be friends" and asks people to accept a stranger.
    * One getDoc per pending sender is bounded by how many requests a person has
-   * open, and users/{uid} is readable by any signed-in user, so this needs no
+   * open, and publicProfiles/{uid} is readable by any signed-in user, so this needs no
    * new callable.
    */
   const [senders, setSenders] = useState<Record<string, PublicUser>>({});
@@ -300,7 +300,7 @@ export function useFriends(uid: string | null) {
       await Promise.all(
         missing.slice(0, 25).map(async (id) => {
           try {
-            const snap = await getDoc(doc(db, "users", id));
+            const snap = await getDoc(doc(db, "publicProfiles", id));
             if (snap.exists()) found[id] = { uid: id, ...(snap.data() as object) } as PublicUser;
           } catch {
             // A deleted account leaves the row on the generic label.

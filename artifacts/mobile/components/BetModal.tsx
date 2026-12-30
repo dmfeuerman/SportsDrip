@@ -3,6 +3,8 @@ import { BlurView } from "expo-blur";
 import { TourModalLayer } from "@/components/tour/TourHost";
 import { TourTarget, useTourScroll } from "@/components/tour/TourTarget";
 import { tourEvent, tourPractice, tourStake, useTourState } from "@/lib/tour/store";
+import ScoringPick from "@/components/arena/ScoringPick";
+import RivalryLine from "@/components/RivalryLine";
 import TeamCrest from "@/components/TeamCrest";
 import { trackEvent } from "@/lib/analytics";
 import { haptic as buzz } from "@/lib/motion";
@@ -529,6 +531,10 @@ export default function BetModal({
                   </View>
                 ) : null}
 
+                {!friendMode && game && wallets.some((w) => w.id === walletId && w.kind === "league") ? <RivalryLine leagueId={walletId} gameId={game.id} /> : null}
+
+                {!friendMode && walletId === "credits" && game ? <ScoringPick gameId={game.id} startsAt={game.startsAt} odds={odds} /> : null}
+
                 {/* Luminous Pick Hero Card */}
                 <TourTarget id="slip.team">
                   <Animated.View entering={ZoomIn.springify().damping(14).stiffness(220)}>
@@ -842,9 +848,9 @@ export default function BetModal({
                     <View style={styles.extraRow}>
                       <MaterialCommunityIcons name="eye-off-outline" size={16} color={hidePick ? c.league : c.mutedForeground} />
                       <View style={{ flex: 1 }}>
-                        <Text style={[styles.extraTitle, { color: c.foreground }]}>Hide Pick Until Kickoff</Text>
+                        <Text style={[styles.extraTitle, { color: c.foreground }]}>Seal Pick Until Kickoff</Text>
                         <Text style={[styles.extraSub, { color: c.mutedForeground }]}>
-                          Keep off chat until game lock
+                          Your league sees you're in, not who you took
                         </Text>
                       </View>
                       <Switch

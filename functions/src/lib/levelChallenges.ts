@@ -12,7 +12,10 @@ import { xpForNext, xpMultiplier } from "./progression";
  */
 
 export type ChallengeMetric =
+  /** Settled bets (won, lost or pushed): a cancelled bet never counts. */
   | "bets"
+  /** Bets placed and not cancelled. */
+  | "betsPlaced"
   | "boxes"
   | "videos"
   | "referrals"
@@ -68,7 +71,7 @@ export const TUTORIAL_XP_BONUS = 3;
 
 const EXPLORE: Def[] = [
   { id: "x_freebet", minLevel: 1, metric: "freeBets", target: 1, weight: 1.2, title: "Lock in your Daily Free Bet", to: "/(tabs)", explore: true },
-  { id: "x_bet", minLevel: 1, metric: "bets", target: 1, weight: 1.2, title: "Place your first bet", to: "/(tabs)/games", explore: true },
+  { id: "x_bet", minLevel: 1, metric: "betsPlaced", target: 1, weight: 1.2, title: "Place your first bet", to: "/(tabs)/games", explore: true },
   { id: "x_hat", minLevel: 1, metric: "ownedHat", target: 1, weight: 1.2, title: "Buy a hat in the Drip Shop", to: "/customize?category=hat", explore: true },
   { id: "x_friend", minLevel: 1, metric: "friends", target: 1, weight: 1.2, title: "Add a friend", to: "/(tabs)/leagues?seg=friends", explore: true },
   { id: "x_theme", minLevel: 1, metric: "theme", target: 1, weight: 0.8, title: "Change the app color in your Locker", to: "/(tabs)/avatar", explore: true },
@@ -89,11 +92,11 @@ const EXPLORE: Def[] = [
 type Goal = { key: string; metric: ChallengeMetric; weight: number; to: string; when: (l: number) => boolean; target: (l: number) => number; title: (n: number) => string; lifetime?: boolean };
 const FRIENDS = "/(tabs)/leagues?seg=friends";
 const GOALS: Goal[] = [
-  { key: "bets", metric: "bets", weight: 1, to: "/(tabs)/games", when: () => true, target: (l) => 3 + l, title: (n) => `Place ${n} bets` },
+  { key: "bets", metric: "bets", weight: 1, to: "/(tabs)/games", when: () => true, target: (l) => 3 + l, title: (n) => `Finish ${n} bets` },
   { key: "wins", metric: "wins", weight: 1.5, to: "/(tabs)/games", when: () => true, target: (l) => 1 + Math.ceil(l / 2), title: (n) => `Win ${n} bet${n > 1 ? "s" : ""}` },
   { key: "freeBets", metric: "freeBets", weight: 1, to: "/(tabs)", when: () => true, target: (l) => Math.min(7, 2 + Math.floor(l / 3)), title: (n) => `Use ${n} Daily Free Bets` },
   { key: "boxes", metric: "boxes", weight: 0.8, to: "/(tabs)", when: () => true, target: (l) => 2 + Math.floor(l / 3), title: (n) => `Open ${n} prize boxes` },
-  { key: "parlays", metric: "parlays", weight: 1.3, to: "/(tabs)/games", when: (l) => l % 2 === 0, target: (l) => 1 + Math.floor(l / 4), title: (n) => `Place ${n} parlay${n > 1 ? "s" : ""}` },
+  { key: "parlays", metric: "parlays", weight: 1.3, to: "/(tabs)/games", when: (l) => l % 2 === 0, target: (l) => 1 + Math.floor(l / 4), title: (n) => `Finish ${n} parlay${n > 1 ? "s" : ""}` },
   { key: "items", metric: "items", weight: 1, to: "/customize?category=hat", when: () => true, target: (l) => 1 + Math.floor(l / 6), title: (n) => `Buy ${n} Drip Shop item${n > 1 ? "s" : ""}` },
   { key: "videos", metric: "videos", weight: 0.6, to: "/(tabs)", when: (l) => l % 2 === 1, target: (l) => 1 + Math.floor(l / 5), title: (n) => `Watch ${n} bonus video${n > 1 ? "s" : ""}` },
   { key: "addFriend", metric: "friends", weight: 1.3, to: FRIENDS, when: (l) => l % 3 === 2, target: () => 1, title: () => "Add a new friend" },
