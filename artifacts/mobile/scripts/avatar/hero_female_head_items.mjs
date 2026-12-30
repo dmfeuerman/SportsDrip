@@ -390,7 +390,7 @@ console.log("--- Building Female-Fitted Hair & Under-Hat Scalp Caps ---");
  * caps/beanies with ZERO bald gap, stays strictly inside the cap/snapback strap, and
  * NEVER touches the forehead or eyebrow ridge.
  */
-function buildFemaleScalpCap({ yBackTop, yFrontTop, yBackBot = 0.045, yFrontBot = 0.125, offset = 0.0018 }) {
+function buildFemaleScalpCap({ yBackTop, yFrontTop, yBackBot = 0.044, offset = 0.0018 }) {
   const [hx, hy, hz] = femHead.headJoint;
   const nV = femHead.pos.length / 3;
   const lPos = new Float32Array(nV * 3);
@@ -402,12 +402,17 @@ function buildFemaleScalpCap({ yBackTop, yFrontTop, yBackBot = 0.045, yFrontBot 
   const inScalp = (x, y, z) => {
     const tZ = Math.max(0, Math.min(1, (z - -0.09) / 0.17));
     const yTop = yBackTop + (yFrontTop - yBackTop) * tZ;
-    const yBot = yBackBot + (yFrontBot - yBackBot) * sstep(-0.02, 0.06, z);
-    // Exclude ears
-    if (Math.abs(x) > 0.074 && y < 0.110 && z > -0.035 && z < 0.025) return false;
-    // Strict forehead/brow exclusion: keep temples covered up to the cap rim, never touch center brow
-    if (Math.abs(x) < 0.056 && z > 0.045 && y < 0.145) return false;
-    if (z > 0.070) return false;
+    // Natural female temple-to-nape hairline: fills cleanly above the ear and temples up into the hat rim
+    // while staying strictly above the eyebrows and forehead center.
+    const yBot =
+      yBackBot +
+      (0.108 - yBackBot) * sstep(-0.028, 0.028, z) +
+      0.018 * sstep(0.028, 0.068, z);
+    // Cleanly exclude only the protruding female ear so the scalp right above the ear stays 100% solid
+    if (Math.abs(x) > 0.074 && y < 0.115 && z > -0.036 && z < 0.020) return false;
+    // Keep center forehead & eyebrows completely clean while filling the side temples up into the hat rim
+    if (z > 0.068) return false;
+    if (z > 0.048 && Math.abs(x) < 0.048) return false;
     return y >= yBot && y <= yTop;
   };
   const outPos = [], outNorm = [], outUv = [], outIdx = [];
@@ -423,10 +428,10 @@ function buildFemaleScalpCap({ yBackTop, yFrontTop, yBackBot = 0.045, yFrontBot 
   };
   for (let t = 0; t < femHead.idx.length; t += 3) {
     const a = femHead.idx[t], b = femHead.idx[t + 1], c = femHead.idx[t + 2];
-    const okA = inScalp(lPos[a * 3], lPos[a * 3 + 1], lPos[a * 3 + 2]);
-    const okB = inScalp(lPos[b * 3], lPos[b * 3 + 1], lPos[b * 3 + 2]);
-    const okC = inScalp(lPos[c * 3], lPos[c * 3 + 1], lPos[c * 3 + 2]);
-    if (okA && okB && okC) {
+    const cx = (lPos[a * 3] + lPos[b * 3] + lPos[c * 3]) / 3;
+    const cy = (lPos[a * 3 + 1] + lPos[b * 3 + 1] + lPos[c * 3 + 1]) / 3;
+    const cz = (lPos[a * 3 + 2] + lPos[b * 3 + 2] + lPos[c * 3 + 2]) / 3;
+    if (inScalp(cx, cy, cz)) {
       outIdx.push(addV(a), addV(b), addV(c));
     }
   }
@@ -438,10 +443,14 @@ function buildFemaleScalpCap({ yBackTop, yFrontTop, yBackBot = 0.045, yFrontBot 
   };
 }
 
-function clipHairMeshFem(pos, norm, uv, indices, { yBack, yFront, tuckBand = 0.026, maxRadiusX = 0.075, maxRadiusZ = 0.088, zCenter = -0.005, stripFrontBrow = true }) {
+function clipHairMeshFem(pos, norm, uv, indices, { yBack, yFront, rimBack = 0.105, rimFront = 0.120, tuckBand = 0.062, maxRadiusX = 0.077, maxRadiusZ = 0.095, zCenter = 0.002, stripFrontBrow = true, stripSideBuns = false }) {
   const cutYAtZ = (z) => {
-    const t = Math.max(0, Math.min(1, (z - -0.08) / 0.16));
+    const t = Math.max(0, Math.min(1, (z - -0.09) / 0.18));
     return yBack + (yFront - yBack) * t;
+  };
+  const rimYAtZ = (z) => {
+    const t = Math.max(0, Math.min(1, (z - -0.09) / 0.18));
+    return rimBack + (rimFront - rimBack) * t;
   };
   const signedDist = (v) => v.y - cutYAtZ(v.z);
   const lerpVert = (a, b, t) => {
@@ -459,12 +468,15 @@ function clipHairMeshFem(pos, norm, uv, indices, { yBack, yFront, tuckBand = 0.0
     u: uv ? uv[i * 2] : 0, v: uv ? uv[i * 2 + 1] : 0,
   });
   const [hx, hy, hz] = femHead.headJoint;
+  // Only drop truly embedded center-brow spikes; never punch holes through outer face-framing strands
   const inBrowZone = (v) => {
     if (!stripFrontBrow) return false;
-    if (Math.abs(v.x) >= 0.048 || v.y <= 0.082 || v.y >= 0.132 || v.z <= 0.072) return false;
+    if (Math.abs(v.x) >= 0.038 || v.y <= 0.078 || v.y >= 0.126 || v.z <= 0.074) return false;
     const h = nearestOnHead(femHead, v.x + hx, v.y + hy, v.z + hz);
-    return h.sd < 0.0045;
+    return h.sd < 0.0012;
   };
+  // Strip high lateral twin-bun protrusions (hair_ponytail) that would otherwise leave sliced fins sticking out of hats
+  const inSideBun = (v) => stripSideBuns && Math.abs(v.x) > 0.084 && v.y > 0.086 && v.z < 0.015;
 
   const outVerts = [], outIdx = [];
   const vMap = new Map();
@@ -479,8 +491,8 @@ function clipHairMeshFem(pos, norm, uv, indices, { yBack, yFront, tuckBand = 0.0
   };
   for (let t = 0; t < indices.length; t += 3) {
     const tri = [getVert(indices[t]), getVert(indices[t + 1]), getVert(indices[t + 2])];
-    // Drop any triangle intruding into the forehead/eyebrow ridge under hats/headbands
     if (inBrowZone(tri[0]) || inBrowZone(tri[1]) || inBrowZone(tri[2])) continue;
+    if (inSideBun(tri[0]) || inSideBun(tri[1]) || inSideBun(tri[2])) continue;
     const d = tri.map(signedDist);
     if (d[0] > 1e-6 && d[1] > 1e-6 && d[2] > 1e-6) continue;
     const poly = [];
@@ -502,24 +514,39 @@ function clipHairMeshFem(pos, norm, uv, indices, { yBack, yFront, tuckBand = 0.0
   } else {
     for (const v of outVerts) {
       const yCut = cutYAtZ(v.z);
+      const yRim = rimYAtZ(v.z);
       const distBelow = yCut - v.y;
-      // Only tuck hair inside the hat rim ABOVE ear/temple level (y > 0.102) so side strands never clip into the ear
-      if (v.y > 0.102 || distBelow < tuckBand) {
-        const kRim = distBelow < tuckBand ? 1 - Math.max(0, distBelow) / tuckBand : 0;
-        const kHigh = sstep(0.102, 0.114, v.y);
-        const k = v.y > 0.102 ? Math.max(kRim, kHigh) : kRim * sstep(0.096, 0.106, v.y);
+      // Smoothly taper hair inward into the hat's inner crown, reaching 100% containment right at the hat rim
+      if (distBelow < tuckBand || v.y >= yRim - 0.022) {
+        const k = Math.max(0, Math.min(1, 1 - distBelow / tuckBand));
         const smooth = k * k * (3 - 2 * k);
+        const fullClamp = sstep(yRim - 0.022, yRim - 0.002, v.y);
+        const blend = Math.max(smooth, fullClamp);
         const dx = v.x, dz = v.z - zCenter;
-        const rNorm = Math.hypot(dx / maxRadiusX, dz / maxRadiusZ);
-        if (rNorm > 1.0 && smooth > 1e-4) {
-          const scale = (1.0 + (rNorm - 1.0) * (1.0 - smooth)) / rNorm;
+        const crownShrink = 1 - 0.06 * sstep(yRim, yCut, v.y);
+        const rx = maxRadiusX * crownShrink;
+        const rz = maxRadiusZ * crownShrink;
+        const rNorm = Math.hypot(dx / rx, dz / rz);
+        if (rNorm > 1.0 && blend > 1e-4) {
+          const scale = (1.0 + (rNorm - 1.0) * (1.0 - blend)) / rNorm;
           v.x = dx * scale;
           v.z = zCenter + dz * scale;
         }
       }
-      // Hard back-rim clamp above y=0.095 so zero hair pokes out behind the cap rim or snapback strap
-      if (v.y > 0.095 && v.z < -0.089) {
-        v.z = -0.089;
+      // Smooth back-rim clearance so nothing pokes out behind the cap/beanie rim or snapback keyhole
+      if (v.y > yRim - 0.016 && v.z < -0.094) {
+        const bBlend = sstep(yRim - 0.016, yRim - 0.001, v.y);
+        v.z = v.z + (-0.094 - v.z) * bBlend;
+      }
+      // Never let tucked hair collapse inside the female skull/temples/cheeks
+      if (v.y > 0.035 && v.y < 0.145 && v.z > -0.088) {
+        const h = nearestOnHead(femHead, v.x + hx, v.y + hy, v.z + hz);
+        if (h.sd < 0.0016 && h.dist < 0.022) {
+          const push = 0.0018 - h.sd;
+          v.x += h.nx * push;
+          v.y += h.ny * push;
+          v.z += h.nz * push;
+        }
       }
     }
   }
@@ -567,16 +594,16 @@ function clearFemaleSkull(pos, idx) {
       }
     }
   }
-  // Remove any stray hair triangles embedded inside the brow/eyebrow region
+  // Remove only stray hair triangles genuinely embedded inside the center brow/eyebrow skin
   const cleanIdx = [];
   for (let t = 0; t < idx.length; t += 3) {
     const a = idx[t], b = idx[t + 1], c = idx[t + 2];
     let bad = false;
     for (const k of [a, b, c]) {
       const lx = out[k * 3], ly = out[k * 3 + 1], lz = out[k * 3 + 2];
-      if (Math.abs(lx) < 0.056 && ly > 0.075 && ly < 0.135 && lz > 0.068) {
+      if (Math.abs(lx) < 0.038 && ly > 0.078 && ly < 0.126 && lz > 0.074) {
         const h = nearestOnHead(femHead, lx + hx, ly + hy, lz + hz);
-        if (h.sd < 0.0035) { bad = true; break; }
+        if (h.sd < 0.0012) { bad = true; break; }
       }
     }
     if (!bad) cleanIdx.push(a, b, c);
@@ -584,8 +611,8 @@ function clearFemaleSkull(pos, idx) {
   return { pos: out, idx: cleanIdx };
 }
 
-const FEM_SCALP_CAPPED = buildFemaleScalpCap({ yBackTop: 0.136, yFrontTop: 0.124, yBackBot: 0.042, yFrontBot: 0.122, offset: 0.0018 });
-const FEM_SCALP_COVERED = buildFemaleScalpCap({ yBackTop: 0.132, yFrontTop: 0.126, yBackBot: 0.042, yFrontBot: 0.122, offset: 0.0018 });
+const FEM_SCALP_CAPPED = buildFemaleScalpCap({ yBackTop: 0.146, yFrontTop: 0.142, yBackBot: 0.044, offset: 0.0018 });
+const FEM_SCALP_COVERED = buildFemaleScalpCap({ yBackTop: 0.148, yFrontTop: 0.150, yBackBot: 0.044, offset: 0.0018 });
 
 const HAIR_STYLES = [
   "hair_buzz", "hair_short_crop", "hair_fade", "hair_curls",
@@ -717,10 +744,11 @@ for (const style of HAIR_STYLES) {
     variants.Hair_covered = FEM_SCALP_COVERED;
     variants.Hair_helmet = clipHairMeshFem(fittedPos, fittedNorm, fittedUv, fittedIdx, { yBack: 0.036, yFront: 0.036, tuckBand: 0.020, maxRadiusX: 0.075, maxRadiusZ: 0.088 });
   } else {
-    // Extend cleanly up under the hat rim (matching male Hair_capped) with zero temple gap and zero poke-through
-    const cappedStyle = clipHairMeshFem(fittedPos, fittedNorm, fittedUv, fittedIdx, { yBack: 0.112, yFront: 0.128, tuckBand: 0.022, maxRadiusX: 0.076, maxRadiusZ: 0.087, zCenter: -0.004 });
-    const coveredStyle = clipHairMeshFem(fittedPos, fittedNorm, fittedUv, fittedIdx, { yBack: 0.114, yFront: 0.132, tuckBand: 0.022, maxRadiusX: 0.075, maxRadiusZ: 0.085, zCenter: -0.004 });
-    const helmetStyle = clipHairMeshFem(fittedPos, fittedNorm, fittedUv, fittedIdx, { yBack: 0.036, yFront: 0.036, tuckBand: 0.020, maxRadiusX: 0.075, maxRadiusZ: 0.088, zCenter: -0.005 });
+    // Flow smoothly up inside the hat crown, reaching full containment right at the hat rim
+    const stripSideBuns = style === "hair_ponytail";
+    const cappedStyle = clipHairMeshFem(fittedPos, fittedNorm, fittedUv, fittedIdx, { yBack: 0.146, yFront: 0.142, rimBack: 0.104, rimFront: 0.114, tuckBand: 0.062, maxRadiusX: 0.082, maxRadiusZ: 0.096, zCenter: 0.002, stripSideBuns });
+    const coveredStyle = clipHairMeshFem(fittedPos, fittedNorm, fittedUv, fittedIdx, { yBack: 0.148, yFront: 0.152, rimBack: 0.115, rimFront: 0.133, tuckBand: 0.065, maxRadiusX: 0.076, maxRadiusZ: 0.093, zCenter: 0.002, stripSideBuns });
+    const helmetStyle = clipHairMeshFem(fittedPos, fittedNorm, fittedUv, fittedIdx, { yBack: 0.036, yFront: 0.036, rimBack: 0.030, rimFront: 0.030, tuckBand: 0.020, maxRadiusX: 0.076, maxRadiusZ: 0.088, zCenter: 0.000 });
     variants.Hair_capped = mergeHairGeo(FEM_SCALP_CAPPED, cappedStyle);
     variants.Hair_covered = mergeHairGeo(FEM_SCALP_COVERED, coveredStyle);
     variants.Hair_helmet = helmetStyle;

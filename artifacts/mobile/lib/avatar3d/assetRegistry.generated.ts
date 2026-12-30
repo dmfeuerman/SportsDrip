@@ -434,7 +434,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     module: require("@/assets/avatar/hair_afro_fem.glb"),
     kind: "hair",
     version: 1,
-    bytes: 337308,
+    bytes: 377760,
   },
   "hair_braids": {
     module: require("@/assets/avatar/hair_braids.glb"),
@@ -446,7 +446,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     module: require("@/assets/avatar/hair_braids_fem.glb"),
     kind: "hair",
     version: 1,
-    bytes: 785964,
+    bytes: 828524,
   },
   "hair_buzz": {
     module: require("@/assets/avatar/hair_buzz.glb"),
@@ -458,7 +458,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     module: require("@/assets/avatar/hair_buzz_fem.glb"),
     kind: "hair",
     version: 1,
-    bytes: 43032,
+    bytes: 47584,
   },
   "hair_curls": {
     module: require("@/assets/avatar/hair_curls.glb"),
@@ -470,7 +470,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     module: require("@/assets/avatar/hair_curls_fem.glb"),
     kind: "hair",
     version: 1,
-    bytes: 205772,
+    bytes: 231468,
   },
   "hair_fade": {
     module: require("@/assets/avatar/hair_fade.glb"),
@@ -482,7 +482,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     module: require("@/assets/avatar/hair_fade_fem.glb"),
     kind: "hair",
     version: 1,
-    bytes: 74076,
+    bytes: 82796,
   },
   "hair_long": {
     module: require("@/assets/avatar/hair_long.glb"),
@@ -494,7 +494,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     module: require("@/assets/avatar/hair_long_fem.glb"),
     kind: "hair",
     version: 1,
-    bytes: 251376,
+    bytes: 267644,
   },
   "hair_ponytail": {
     module: require("@/assets/avatar/hair_ponytail.glb"),
@@ -506,7 +506,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     module: require("@/assets/avatar/hair_ponytail_fem.glb"),
     kind: "hair",
     version: 1,
-    bytes: 227280,
+    bytes: 248544,
   },
   "hair_short_crop": {
     module: require("@/assets/avatar/hair_short_crop.glb"),
@@ -518,7 +518,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     module: require("@/assets/avatar/hair_short_crop_fem.glb"),
     kind: "hair",
     version: 1,
-    bytes: 74028,
+    bytes: 84184,
   },
   "hair_under_hat": {
     module: require("@/assets/avatar/hair_under_hat.glb"),
@@ -530,7 +530,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     module: require("@/assets/avatar/hair_under_hat_fem.glb"),
     kind: "hair",
     version: 1,
-    bytes: 74492,
+    bytes: 79336,
   },
   "hat_beanie": {
     module: require("@/assets/avatar/hat_beanie.glb"),
@@ -656,7 +656,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "outerwear",
     hairMode: null,
     excludes: [],
-    bytes: 230848,
+    bytes: 230852,
   },
   "outerwear_varsity": {
     module: require("@/assets/avatar/outerwear_varsity.glb"),
@@ -674,7 +674,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "outerwear",
     hairMode: null,
     excludes: [],
-    bytes: 304716,
+    bytes: 308404,
   },
   "outerwear_varsity_open": {
     module: require("@/assets/avatar/outerwear_varsity_open.glb"),
@@ -692,7 +692,7 @@ export const AVATAR_ASSETS: Record<string, AvatarAssetEntry> = {
     slot: "outerwear",
     hairMode: null,
     excludes: [],
-    bytes: 271200,
+    bytes: 277100,
   },
   "shoes_boots": {
     module: require("@/assets/avatar/shoes_boots.glb"),

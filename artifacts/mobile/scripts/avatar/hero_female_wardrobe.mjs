@@ -768,12 +768,13 @@ function femOpenFrontCutFn(x, y, z) {
 /** Smooth curved set-in sleeve armhole seam for varsity jackets (torso <= 0, sleeves >= 0). */
 function femVarsityArmholeFn(x, y, z) {
   const ax = Math.abs(x);
-  // Keep the entire front bust/chest (z > 0.018, y < 1.42) 100% torso (never yellow on side of bust),
-  // while curving cleanly from shoulder tip (0.158 at y=1.47) down to the true armpit crease (0.138 at y=1.32).
-  const bustProtect = 0.055 * sstep(0.012, 0.055, z) * (1 - sstep(1.39, 1.45, y));
+  // Keep the front bust/chest 100% torso while curving smoothly from shoulder tip (0.154 at y=1.47)
+  // down to the armpit crease (0.136 at y=1.32), staying at 0.136 past the inner forearm (y=1.18..1.32)
+  // and widening to 0.220 at y=1.00 (outside the hip ~0.195, inside the lower forearm/wrist ~0.250).
+  const bustProtect = 0.036 * sstep(0.025, 0.068, z) * (1 - sstep(1.37, 1.42, y)) * sstep(1.20, 1.26, y);
   const seamX = y >= 1.32
-    ? 0.138 + 0.022 * sstep(1.32, 1.47, y) + bustProtect
-    : 0.138 + 0.090 * sstep(1.30, 1.00, y) + bustProtect;
+    ? 0.136 + 0.018 * sstep(1.32, 1.47, y) + bustProtect
+    : 0.136 + 0.084 * sstep(1.18, 1.00, y) + bustProtect;
   return ax - seamX;
 }
 
@@ -1177,18 +1178,321 @@ const femTopGlbs = [
   "top_hoodie_fem", "top_sweater_fem", "top_sweatshirt_fem",
 ].map((name) => ({ glb: readGlb(readFileSync(join(ASSETS, `${name}.glb`))), excludeHood: name === "top_hoodie_fem" }));
 
+const femJoggersGlb = readGlb(readFileSync(join(ASSETS, "bottom_joggers_fem.glb")));
+const femSweatpantsGlb = readGlb(readFileSync(join(ASSETS, "bottom_sweatpants_fem.glb")));
+
 const femUnderLayerEnv = buildTorsoUnderLayerEnvelope(
-  [{ glb: femPantsGlb, excludeHood: false }, { glb: femShortsGlb, excludeHood: false }, ...femTopGlbs],
+  [
+    { glb: femPantsGlb, excludeHood: false },
+    { glb: femShortsGlb, excludeHood: false },
+    { glb: femJoggersGlb, excludeHood: false },
+    { glb: femSweatpantsGlb, excludeHood: false },
+    ...femTopGlbs,
+  ],
   0.90,
   1.50
 );
+
+/**
+ * Tailored outerwear sculpting pass specifically for the female varsity jacket:
+ *   1. Unified structured chest bridge (zero center cleavage dip or molded cup outline)
+ *      with a smooth vertical drape from bust apex to the slim hourglass waist.
+ *   2. Realistic sleeve volume along upper arms & forearms, rounded shoulder caps,
+ *      subtle elbow ease, and natural fabric blousing just above the snug ribbed cuffs.
+ *   3. Straight, ripple-free lower hem ready for the snug ribbed waistband.
+ */
+function tailorVarsityJacketMesh(pos, origPos, origNrm, clipped, armJointSet, { openFront = false, botY = 0.968 }) {
+  const nV = pos.length / 3;
+  const adj = Array.from({ length: nV }, () => new Set());
+  for (let t = 0; t < clipped.idx.length; t += 3) {
+    const a = clipped.idx[t], b = clipped.idx[t + 1], c = clipped.idx[t + 2];
+    adj[a].add(b); adj[a].add(c);
+    adj[b].add(a); adj[b].add(c);
+    adj[c].add(a); adj[c].add(b);
+  }
+
+  // 1. Unified bust bridge across the full upper chest (eliminates cleavage trench & molded cup outline)
+  const N_Y = 28;
+  const yMinB = 1.22, yMaxB = 1.44;
+  const bustZByY = new Float32Array(N_Y);
+  for (let b = 0; b < N_Y; b++) {
+    const yb = yMinB + ((b + 0.5) / N_Y) * (yMaxB - yMinB);
+    let maxZ = -Infinity;
+    for (let i = 0; i < nV; i++) {
+      if (vertexArmWeight(clipped, i, armJointSet) >= 0.22) continue;
+      const ax = Math.abs(pos[i * 3]), y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+      if (z > 0.03 && Math.abs(y - yb) < 0.014 && ax >= 0.044 && ax <= 0.105 && z > maxZ) maxZ = z;
+    }
+    bustZByY[b] = maxZ > -Infinity ? maxZ : 0;
+  }
+  const sampleBustZ = (y) => {
+    const f = clamp(((y - yMinB) / (yMaxB - yMinB)) * N_Y - 0.5, 0, N_Y - 1);
+    const i0 = Math.floor(f), i1 = Math.min(N_Y - 1, i0 + 1);
+    const t = f - i0;
+    return bustZByY[i0] * (1 - t) + bustZByY[i1] * t;
+  };
+
+  if (!openFront) {
+    for (let i = 0; i < nV; i++) {
+      if (vertexArmWeight(clipped, i, armJointSet) >= 0.22) continue;
+      if (clipped.tag[i] !== 0 && clipped.tag[i] !== 1) continue;
+      const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+      if (z < 0.03 || y < 1.22 || y > 1.43 || Math.abs(x) > 0.098) continue;
+      const bz = sampleBustZ(y);
+      if (bz <= 0.05) continue;
+      const xMask = 1 - sstep(0.055, 0.098, Math.abs(x));
+      const yMask = sstep(1.22, 1.265, y) * (1 - sstep(1.39, 1.43, y));
+      const bridgeZ = bz - 0.0003 * (1 - Math.abs(x) / 0.098);
+      if (z < bridgeZ) {
+        pos[i * 3 + 2] = z + (bridgeZ - z) * xMask * yMask;
+      }
+    }
+  }
+
+  // 2. Smooth vertical jacket drape from bust apex (y = 1.345) down to slim hourglass waist (y = 1.135)
+  //    Covers full front + lateral underbust width (|x| <= 0.160) so both front & side have ZERO underbust shelf.
+  const N_X = 32;
+  const xSpan = 0.168;
+  const apexZ = new Float32Array(N_X);
+  const waistZ = new Float32Array(N_X);
+  for (let b = 0; b < N_X; b++) {
+    const xb = -xSpan + ((b + 0.5) / N_X) * (2 * xSpan);
+    let aMax = -Infinity, wMax = -Infinity;
+    for (let i = 0; i < nV; i++) {
+      if (vertexArmWeight(clipped, i, armJointSet) >= 0.24) continue;
+      const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+      if (z < 0.01 || Math.abs(x - xb) > 0.018) continue;
+      if (y >= 1.315 && y <= 1.365 && z > aMax) aMax = z;
+      if (y >= 1.115 && y <= 1.155 && z > wMax) wMax = z;
+    }
+    apexZ[b] = aMax > -Infinity ? aMax : 0;
+    waistZ[b] = wMax > -Infinity ? wMax : 0;
+  }
+  const sampleCol = (arr, x) => {
+    const f = clamp(((x + xSpan) / (2 * xSpan)) * N_X - 0.5, 0, N_X - 1);
+    const i0 = Math.floor(f), i1 = Math.min(N_X - 1, i0 + 1);
+    const t = f - i0;
+    return arr[i0] * (1 - t) + arr[i1] * t;
+  };
+
+  const yApex = 1.345, yWaist = 1.135;
+  for (let i = 0; i < nV; i++) {
+    if (vertexArmWeight(clipped, i, armJointSet) >= 0.24 || clipped.tag[i] !== 0) continue;
+    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+    if (z < 0.010 || y <= yWaist || y >= yApex || Math.abs(x) > 0.160) continue;
+    const az = sampleCol(apexZ, x);
+    const wz = sampleCol(waistZ, x);
+    if (az <= 0.04 || wz <= 0.03 || az <= wz) continue;
+    const t = clamp((y - yWaist) / (yApex - yWaist), 0, 1);
+    const drapeCurve = 0.58 * t + 0.42 * (t * t * (3 - 2 * t));
+    const drapeZ = wz + (az - wz) * drapeCurve;
+    if (z < drapeZ) {
+      const sideFade = 1 - sstep(0.125, 0.160, Math.abs(x));
+      const botFade = sstep(yWaist, yWaist + 0.022, y);
+      const topFade = 1 - sstep(yApex - 0.014, yApex, y);
+      const w = sideFade * botFade * topFade * (openFront ? 0.78 : 1.0);
+      pos[i * 3 + 2] = z + (drapeZ - z) * w;
+    }
+  }
+
+  // 3. Multi-pass structured torso smoothing (front + side chest + gentle back waist drape)
+  //    Strictly outward-biased on bust peaks so bust never collapses into skin or under-shirt.
+  for (let pass = 0; pass < 18; pass++) {
+    const nextX = new Float32Array(nV);
+    const nextZ = new Float32Array(nV);
+    for (let i = 0; i < nV; i++) {
+      nextX[i] = pos[i * 3];
+      nextZ[i] = pos[i * 3 + 2];
+    }
+    for (let i = 0; i < nV; i++) {
+      if (vertexArmWeight(clipped, i, armJointSet) >= 0.22 || clipped.tag[i] !== 0) continue;
+      const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+      const nb = adj[i];
+      if (nb.size === 0) continue;
+      let avgX = 0, avgZ = 0;
+      for (const j of nb) {
+        avgX += pos[j * 3];
+        avgZ += pos[j * 3 + 2];
+      }
+      avgX /= nb.size;
+      avgZ /= nb.size;
+
+      if (y >= 1.09 && y <= 1.44 && z >= 0.010) {
+        const sMask = (1 - sstep(0.135, 0.168, Math.abs(x))) * sstep(1.09, 1.14, y) * (1 - sstep(1.40, 1.44, y));
+        const deltaZ = avgZ - z;
+        const factorZ = deltaZ >= 0 ? 0.65 : 0.08;
+        nextZ[i] = z + deltaZ * factorZ * sMask;
+        if (y >= 1.18 && y <= 1.40) {
+          const yLat = sstep(1.18, 1.24, y) * (1 - sstep(1.36, 1.40, y));
+          const deltaX = avgX - x;
+          const xBlend = (!openFront && Math.abs(x) < 0.085) ? 0.45 : 0.28;
+          let nxVal = x + deltaX * xBlend * yLat * sMask;
+          if (origPos[i * 3] > 0.002 && nxVal < 0.001) nxVal = 0.001;
+          if (origPos[i * 3] < -0.002 && nxVal > -0.001) nxVal = -0.001;
+          nextX[i] = nxVal;
+        }
+      }
+      // Smooth the lower-back hollow (z < -0.02, y in [0.97, 1.28]) so the back drapes naturally without duck-tail flare
+      if (y >= 0.97 && y <= 1.28 && z < -0.02) {
+        const backMask = sstep(0.97, 1.01, y) * (1 - sstep(1.22, 1.28, y)) * (1 - sstep(0.12, 0.17, Math.abs(x)));
+        const deltaZ = avgZ - z;
+        if (deltaZ < 0) {
+          nextZ[i] = z + deltaZ * 0.72 * backMask;
+        }
+      }
+    }
+    for (let i = 0; i < nV; i++) {
+      pos[i * 3] = nextX[i];
+      pos[i * 3 + 2] = nextZ[i];
+    }
+  }
+
+  // Smooth open-front placket boundary vertices (tag === 4) so the front opening is a clean vertical line
+  if (openFront) {
+    for (let pass = 0; pass < 14; pass++) {
+      const nx = new Float32Array(nV), nz = new Float32Array(nV);
+      for (let i = 0; i < nV; i++) { nx[i] = pos[i * 3]; nz[i] = pos[i * 3 + 2]; }
+      for (let i = 0; i < nV; i++) {
+        if (clipped.tag[i] !== 4) continue;
+        const nb = [...adj[i]].filter((j) => clipped.tag[j] === 4);
+        if (nb.length === 0) continue;
+        let ax = 0, az = 0;
+        for (const j of nb) { ax += pos[j * 3]; az += pos[j * 3 + 2]; }
+        ax /= nb.length; az /= nb.length;
+        nx[i] = pos[i * 3] * 0.5 + ax * 0.5;
+        nz[i] = pos[i * 3 + 2] * 0.5 + az * 0.5;
+      }
+      for (let i = 0; i < nV; i++) { pos[i * 3] = nx[i]; pos[i * 3 + 2] = nz[i]; }
+    }
+  }
+
+  // 4. Realistic sleeve volume, rounded shoulder caps, subtle elbow ease & cuff blousing
+  //    Volume-preserving Taubin smoothing on arm vertices + strict radial floor off skin & tee sleeves.
+  const armBlendArr = new Float32Array(nV);
+  for (let i = 0; i < nV; i++) {
+    armBlendArr[i] = sstep(0.18, 0.42, vertexArmWeight(clipped, i, armJointSet));
+  }
+
+  const armCenter = (x, y, z) => {
+    const uDist = upperArmDist(x, y, z);
+    const fDist = forearmDist(x, y, z);
+    if (fDist > 0) {
+      const t = clamp(fDist, 0, FORE_ARM_LEN);
+      return [L_ELBOW[0] + FORE_ARM_DIR[0] * t, L_ELBOW[1] + FORE_ARM_DIR[1] * t, L_ELBOW[2] + FORE_ARM_DIR[2] * t, uDist, fDist];
+    }
+    const t = clamp(uDist, 0, UPPER_ARM_LEN);
+    return [L_ARM[0] + UPPER_ARM_DIR[0] * t, L_ARM[1] + UPPER_ARM_DIR[1] * t, L_ARM[2] + UPPER_ARM_DIR[2] * t, uDist, fDist];
+  };
+
+  for (let pass = 0; pass < 8; pass++) {
+    for (const lam of [0.45, -0.47]) {
+      const nx = new Float32Array(nV), ny = new Float32Array(nV), nz = new Float32Array(nV);
+      for (let i = 0; i < nV; i++) { nx[i] = pos[i * 3]; ny[i] = pos[i * 3 + 1]; nz[i] = pos[i * 3 + 2]; }
+      for (let i = 0; i < nV; i++) {
+        const b = armBlendArr[i];
+        if (b <= 0.01 || clipped.tag[i] !== 0) continue;
+        const nb = adj[i];
+        if (nb.size === 0) continue;
+        let ax = 0, ay = 0, az = 0;
+        for (const j of nb) { ax += pos[j * 3]; ay += pos[j * 3 + 1]; az += pos[j * 3 + 2]; }
+        ax /= nb.size; ay /= nb.size; az /= nb.size;
+        const w = lam * b;
+        nx[i] = pos[i * 3] + (ax - pos[i * 3]) * w;
+        ny[i] = pos[i * 3 + 1] + (ay - pos[i * 3 + 1]) * w;
+        nz[i] = pos[i * 3 + 2] + (az - pos[i * 3 + 2]) * w;
+      }
+      for (let i = 0; i < nV; i++) { pos[i * 3] = nx[i]; pos[i * 3 + 1] = ny[i]; pos[i * 3 + 2] = nz[i]; }
+    }
+  }
+
+  // Apply structured shoulder-cap rounding, elbow ease, cuff blousing, AND hard radial floor above skin + tee
+  for (let i = 0; i < nV; i++) {
+    const b = armBlendArr[i];
+    if (b <= 0.01) continue;
+    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+    const side = x >= 0 ? 1 : -1;
+    const ax = Math.abs(x);
+
+    const [cx, cy, cz, uDist, fDist] = armCenter(x, y, z);
+    const rx = ax - cx, ry = y - cy, rz = z - cz;
+    const rad = Math.hypot(rx, ry, rz);
+    if (rad < 1e-4) continue;
+    const rnx = rx / rad, rny = ry / rad, rnz = rz / rad;
+    const ang = Math.atan2(rz, rx);
+
+    const ox = Math.abs(origPos[i * 3]), oy = origPos[i * 3 + 1], oz = origPos[i * 3 + 2];
+    const [ocx, ocy, ocz] = armCenter(origPos[i * 3], oy, oz);
+    const skinRad = Math.hypot(ox - ocx, oy - ocy, oz - ocz);
+
+    const cuffSeam = FORE_ARM_LEN * 0.78;
+    const inCuff = sstep(cuffSeam - 0.008, cuffSeam + 0.014, fDist);
+    let targetEase = 0.0155 * (1 - inCuff) + 0.0085 * inCuff;
+
+    // A. Rounded shoulder cap ease (clears top_tee_fem short sleeves cleanly)
+    const shCap = sstep(-0.030, 0.010, uDist) * (1 - sstep(0.065, 0.130, uDist)) * sstep(1.34, 1.44, y);
+    targetEase += 0.0055 * shCap;
+
+    // B. Subtle elbow ease + gentle organic fabric fold
+    const elbowZone = Math.exp(-Math.pow((fDist + 0.008) / 0.044, 2));
+    const elbowCrease = 0.0014 * Math.sin((fDist + 0.008) * 90) * (0.4 + 0.6 * Math.max(0, rnz));
+    targetEase += (0.0030 + elbowCrease) * elbowZone;
+
+    // C. Natural sleeve blousing/gathering just above the ribbed cuff (peaks ~1.5cm above cuff seam)
+    const blouseUp = sstep(FORE_ARM_LEN * 0.48, FORE_ARM_LEN * 0.70, fDist);
+    const blouseDrop = 1 - sstep(FORE_ARM_LEN * 0.73, cuffSeam + 0.003, fDist);
+    const gatherWave = 1.0 + 0.18 * Math.sin(ang * 5.0);
+    targetEase += 0.0055 * blouseUp * blouseDrop * gatherWave;
+
+    const targetRad = skinRad + targetEase;
+    const finalRad = rad + (Math.max(rad, targetRad) - rad) * b;
+    const clampedRad = inCuff > 0.1
+      ? Math.max(skinRad + 0.0075, rad + (targetRad - rad) * b)
+      : finalRad;
+
+    const delta = clampedRad - rad;
+    pos[i * 3] = side * (ax + rnx * delta);
+    pos[i * 3 + 1] = y + rny * delta;
+    pos[i * 3 + 2] = z + rnz * delta;
+  }
+
+  // 5. Straighten & tame any outward skirt-like flare on the lower hip/waistband zone (botY .. botY + 0.085)
+  const bandTopY = botY + 0.085;
+  for (let i = 0; i < nV; i++) {
+    if (vertexArmWeight(clipped, i, armJointSet) >= 0.22) continue;
+    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+    if (y < botY - 0.01 || y > bandTopY) continue;
+    const r = Math.hypot(x, z);
+    if (r < 1e-4) continue;
+    const cinch = 1 - sstep(botY, botY + 0.045, y);
+    const pullIn = 0.0025 * cinch;
+    const newR = Math.max(0.05, r - pullIn);
+    const s = newR / r;
+    pos[i * 3] = x * s;
+    pos[i * 3 + 2] = z * s;
+  }
+
+  // 6. Hard safety floor: guarantee ZERO torso skin poke-through anywhere (min 8.5mm outside original body normal)
+  for (let i = 0; i < nV; i++) {
+    if (vertexArmWeight(clipped, i, armJointSet) >= 0.25) continue;
+    const x0 = origPos[i * 3], y0 = origPos[i * 3 + 1], z0 = origPos[i * 3 + 2];
+    const nx = origNrm[i * 3], ny = origNrm[i * 3 + 1], nz = origNrm[i * 3 + 2];
+    const sd = (pos[i * 3] - x0) * nx + (pos[i * 3 + 1] - y0) * ny + (pos[i * 3 + 2] - z0) * nz;
+    const floor = 0.0085;
+    if (sd < floor) {
+      const push = floor - sd;
+      pos[i * 3] += nx * push;
+      if (clipped.tag[i] === 0) pos[i * 3 + 1] += ny * push;
+      pos[i * 3 + 2] += nz * push;
+    }
+  }
+}
 
 console.log("--- Building Female Outerwear ---");
 const FEM_JACKET_SPECS = [
   { name: "outerwear_bomber_fem", kind: "bomber", open: false, botY: 0.968, torsoOff: 0.0088, waistOff: 0.0092, armOff: 0.0082, gap: 0.0046, hides: ["chest", "abdomen", "waist", "upperArms", "elbows"] },
   { name: "outerwear_bomber_open_fem", kind: "bomber", open: true, botY: 0.968, torsoOff: 0.0088, waistOff: 0.0092, armOff: 0.0082, gap: 0.0046, hides: ["upperArms", "elbows"] },
-  { name: "outerwear_varsity_fem", kind: "varsity", open: false, botY: 0.968, torsoOff: 0.0088, waistOff: 0.0092, armOff: 0.0082, gap: 0.0046, hides: ["chest", "abdomen", "waist", "upperArms", "elbows"] },
-  { name: "outerwear_varsity_open_fem", kind: "varsity", open: true, botY: 0.968, torsoOff: 0.0088, waistOff: 0.0092, armOff: 0.0082, gap: 0.0046, hides: ["upperArms", "elbows"] },
+  { name: "outerwear_varsity_fem", kind: "varsity", open: false, botY: 0.968, torsoOff: 0.0096, waistOff: 0.0094, armOff: 0.0155, gap: 0.0048, hides: ["chest", "abdomen", "waist", "upperArms", "elbows"] },
+  { name: "outerwear_varsity_open_fem", kind: "varsity", open: true, botY: 0.968, torsoOff: 0.0096, waistOff: 0.0094, armOff: 0.0155, gap: 0.0048, hides: ["upperArms", "elbows"] },
   { name: "outerwear_puffer_fem", kind: "puffer", open: false, botY: 0.964, torsoOff: 0.0112, waistOff: 0.0118, armOff: 0.0098, gap: 0.0052, hides: ["chest", "abdomen", "waist", "upperArms", "elbows"] },
   { name: "outerwear_puffer_open_fem", kind: "puffer", open: true, botY: 0.964, torsoOff: 0.0112, waistOff: 0.0118, armOff: 0.0098, gap: 0.0052, hides: ["upperArms", "elbows"] },
 ];
@@ -1254,13 +1558,20 @@ for (const spec of FEM_JACKET_SPECS) {
     offsetPos[i * 3 + 2] = pz;
   }
 
-  applyNaturalChestDrape(offsetPos, origPos, origNrm, clipped, FEM_ARM_JOINT_SET, {
-    bridgeStrength: 0.96,
-    underBustDrape: 0.92,
-    drapePower: 0.52,
-    smoothPasses: 10,
-    openFront: spec.open,
-  });
+  if (spec.kind === "varsity") {
+    tailorVarsityJacketMesh(offsetPos, origPos, origNrm, clipped, FEM_ARM_JOINT_SET, {
+      openFront: spec.open,
+      botY: spec.botY,
+    });
+  } else {
+    applyNaturalChestDrape(offsetPos, origPos, origNrm, clipped, FEM_ARM_JOINT_SET, {
+      bridgeStrength: 0.96,
+      underBustDrape: 0.92,
+      drapePower: 0.52,
+      smoothPasses: 10,
+      openFront: spec.open,
+    });
+  }
 
   // Push cleanly outside all female tops & bottoms with extra buffer before smoothing
   enforceTorsoUnderLayerClearance(offsetPos, clipped, FEM_ARM_JOINT_SET, femUnderLayerEnv, spec.gap + 0.0012, spec.botY - 0.015, 1.49);
@@ -1269,32 +1580,52 @@ for (const spec of FEM_JACKET_SPECS) {
   applyNaturalChestDrape(offsetPos, origPos, origNrm, clipped, FEM_ARM_JOINT_SET, {
     bridgeStrength: 0,
     underBustDrape: 0,
-    smoothPasses: 5,
+    smoothPasses: spec.kind === "varsity" ? 4 : 5,
     openFront: spec.open,
   });
-  smoothHemBandXZ(offsetPos, clipped, FEM_ARM_JOINT_SET, spec.botY - 0.01, 1.12, 5);
+  smoothHemBandXZ(offsetPos, clipped, FEM_ARM_JOINT_SET, spec.botY - 0.01, 1.12, spec.kind === "varsity" ? 10 : 5);
 
-  // Final hard-guarantee clearance pass AFTER all smoothing so under-shirts can NEVER poke through
+  // Final hard-guarantee clearance pass AFTER all smoothing so under-shirts, bottoms, & skin can NEVER poke through
   enforceTorsoUnderLayerClearance(offsetPos, clipped, FEM_ARM_JOINT_SET, femUnderLayerEnv, spec.gap, spec.botY - 0.015, 1.49);
+  if (spec.kind === "varsity") {
+    for (let i = 0; i < nV; i++) {
+      if (vertexArmWeight(clipped, i, FEM_ARM_JOINT_SET) >= 0.25) continue;
+      const x0 = origPos[i * 3], y0 = origPos[i * 3 + 1], z0 = origPos[i * 3 + 2];
+      const nx = origNrm[i * 3], ny = origNrm[i * 3 + 1], nz = origNrm[i * 3 + 2];
+      const sd = (offsetPos[i * 3] - x0) * nx + (offsetPos[i * 3 + 1] - y0) * ny + (offsetPos[i * 3 + 2] - z0) * nz;
+      const floor = 0.0095;
+      if (sd < floor) {
+        const push = floor - sd;
+        offsetPos[i * 3] += nx * push;
+        if (clipped.tag[i] === 0) offsetPos[i * 3 + 1] += ny * push;
+        offsetPos[i * 3 + 2] += nz * push;
+      }
+    }
+  }
 
   const shellMesh = { ...clipped, pos: offsetPos };
   const bodyNoCuffs = clipMesh(shellMesh, femCuffSeamFn, 30);
   const cuffsOnly = clipMesh(shellMesh, (x, y, z) => -femCuffSeamFn(x, y, z), 31);
-  const cuffMesh = extrudePatch(cuffsOnly, 0.0020, 0.0005);
+  const cuffMesh = extrudePatch(cuffsOnly, spec.kind === "varsity" ? 0.0022 : 0.0020, 0.0005);
 
   const useHemBand = spec.kind === "bomber" || spec.kind === "varsity";
   const hemLineY = spec.botY + 0.036;
   const mainShell = useHemBand ? clipMesh(bodyNoCuffs, (_x, y) => hemLineY - y, 32) : bodyNoCuffs;
   const hemOnly = useHemBand ? clipMesh(bodyNoCuffs, (_x, y) => y - hemLineY, 33) : null;
   const hemMesh = hemOnly
-    ? extrudePatch(hemOnly, 0.0018, 0.0005, (_x, y) => -0.0012 * (1 - sstep(spec.botY, spec.botY + 0.022, y)))
+    ? extrudePatch(
+        hemOnly,
+        spec.kind === "varsity" ? 0.0022 : 0.0018,
+        0.0005,
+        (_x, y) => (spec.kind === "varsity" ? -0.0018 : -0.0012) * (1 - sstep(spec.botY, spec.botY + 0.024, y))
+      )
     : null;
 
   const collarMesh = buildFemaleCollar(shellMesh, {
     height: spec.kind === "puffer" ? 0.024 : 0.015,
-    thick: spec.kind === "puffer" ? 0.0085 : 0.0062,
-    inward: spec.kind === "puffer" ? 0.0085 : 0.0065,
-    smoothPasses: 12,
+    thick: spec.kind === "puffer" ? 0.0085 : 0.0064,
+    inward: spec.kind === "puffer" ? 0.0085 : 0.0062,
+    smoothPasses: spec.kind === "varsity" ? 16 : 12,
   });
 
   let openPlacketMesh = null;
